@@ -1,0 +1,434 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin XCBuildConfiguration section */
+	0301FCAE0076C5FA0BC6A9EF /* XCBuildConfiguration */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = { ALWAYS_SEARCH_USER_PATHS = "NO"; CLANG_ENABLE_MODULES = "YES"; CLANG_ENABLE_OBJC_ARC = "YES"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = "Manual"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; ENABLE_NS_ASSERTIONS = "NO"; GCC_C_LANGUAGE_STANDARD = "gnu17"; MACOSX_DEPLOYMENT_TARGET = "13.0"; SDKROOT = "macosx"; SWIFT_COMPILATION_MODE = "wholemodule"; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = "5.0"; };
+		name = "Release";
+	};
+/* End XCBuildConfiguration section */
+
+/* Begin PBXFileReference section */
+	06613B273157B30EBCF5767D /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		explicitFileType = "wrapper.app-extension";
+		includeInIndex = "0";
+		path = "CCFDDLWidget.appex";
+		sourceTree = "BUILT_PRODUCTS_DIR";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXSourcesBuildPhase section */
+	075E7DF971D82A5F18F6B11C /* PBXSourcesBuildPhase */ = {
+		isa = PBXSourcesBuildPhase;
+		buildActionMask = "2147483647";
+		files = ("ED71DE521486D9396F2380A9", "19377D28C11F1B4887E0CC72");
+		runOnlyForDeploymentPostprocessing = "0";
+	};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXGroup section */
+	139363E72819083888FDEAE9 /* PBXGroup */ = {
+		isa = PBXGroup;
+		children = ("5D4A5D3EDBE8121D2319FA38");
+		path = "Shared";
+		sourceTree = "<group>";
+	};
+/* End PBXGroup section */
+
+/* Begin PBXBuildFile section */
+	19377D28C11F1B4887E0CC72 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "5D4A5D3EDBE8121D2319FA38";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXBuildFile section */
+	236C4F8A3473AC8654C99308 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "5D4A5D3EDBE8121D2319FA38";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+	26782311FEBE3BD22FBF21AB /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "AppDelegate.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXResourcesBuildPhase section */
+	26E524A529EA10BFBB700641 /* PBXResourcesBuildPhase */ = {
+		isa = PBXResourcesBuildPhase;
+		buildActionMask = "2147483647";
+		files = ();
+		runOnlyForDeploymentPostprocessing = "0";
+	};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXNativeTarget section */
+	27451FCBE369F99CB84DFE00 /* PBXNativeTarget */ = {
+		isa = PBXNativeTarget;
+		buildConfigurationList = "FA3E5460833759F4F5BC6DD4";
+		buildPhases = ("60B664FA58B4A5E03E709960", "8D21750A42F84E48B0774686", "26E524A529EA10BFBB700641", "E546AB9CE7A34F85D1686098");
+		buildRules = ();
+		dependencies = ("70A3AC99AFE5C5D748F5D956");
+		name = "CCFDDLReminder";
+		productName = "CCFDDLReminder";
+		productReference = "AB2E1F399DA822FBBA6C8E5D";
+		productType = "com.apple.product-type.application";
+	};
+/* End PBXNativeTarget section */
+
+/* Begin PBXFileReference section */
+	31AA4B303BB456FC500ED9DB /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "text.plist.xml";
+		path = "Info.plist";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin XCConfigurationList section */
+	388C81DB06DA9416BE91A80E /* XCConfigurationList */ = {
+		isa = XCConfigurationList;
+		buildConfigurations = ("FAEE1A6D4DD2FF12F9DB1082", "0301FCAE0076C5FA0BC6A9EF");
+		defaultConfigurationIsVisible = "0";
+		defaultConfigurationName = "Release";
+	};
+/* End XCConfigurationList section */
+
+/* Begin XCBuildConfiguration section */
+	409F8139F7216468860990D9 /* XCBuildConfiguration */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = { CODE_SIGN_ENTITLEMENTS = "CCFDDLWidget/CCFDDLWidget.entitlements"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = "Manual"; COMBINE_HIDPI_IMAGES = "YES"; INFOPLIST_FILE = "CCFDDLWidget/Info.plist"; MACOSX_DEPLOYMENT_TARGET = "14.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.ccfddl.reminder.widget"; PRODUCT_NAME = "$(TARGET_NAME)"; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks"); SKIP_INSTALL = "YES"; SWIFT_VERSION = "5.0"; ENABLE_HARDENED_RUNTIME = "NO"; ENABLE_APP_SANDBOX = "YES"; };
+		name = "Debug";
+	};
+/* End XCBuildConfiguration section */
+
+/* Begin PBXTargetDependency section */
+	475C2A6A9D7A4CF299FF60C4 /* PBXTargetDependency */ = {
+		isa = PBXTargetDependency;
+		target = "AC771612DC29F59638B54760";
+		targetProxy = "None";
+	};
+/* End PBXTargetDependency section */
+
+/* Begin PBXProject section */
+	48C3803766AEAA16C41F652A /* PBXProject */ = {
+		isa = PBXProject;
+		attributes = { BuildIndependentTargetsInParallel = "1"; LastSwiftUpdateCheck = "1500"; LastUpgradeCheck = "1500"; TargetAttributes = { 27451FCBE369F99CB84DFE00 = { CreatedOnToolsVersion = "15.0"; }; AC771612DC29F59638B54760 = { CreatedOnToolsVersion = "15.0"; }; }; };
+		buildConfigurationList = "388C81DB06DA9416BE91A80E";
+		compatibilityVersion = "Xcode 14.0";
+		developmentRegion = "zh-Hans";
+		hasScannedForEncodings = "0";
+		knownRegions = ("en", "Base", "zh-Hans");
+		mainGroup = "956934E60556FDCE0710C957";
+		productRefGroup = "CC0F68FE2D81F9614883F277";
+		projectDirPath = "";
+		projectRoot = "";
+		targets = ("27451FCBE369F99CB84DFE00", "AC771612DC29F59638B54760");
+	};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+	53EF75042B8BB738C00AF081 /* PBXResourcesBuildPhase */ = {
+		isa = PBXResourcesBuildPhase;
+		buildActionMask = "2147483647";
+		files = ();
+		runOnlyForDeploymentPostprocessing = "0";
+	};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXGroup section */
+	56A1B566039BA486F2D6DC66 /* PBXGroup */ = {
+		isa = PBXGroup;
+		children = ("EC0B3666FDC57377AF99532D", "26782311FEBE3BD22FBF21AB", "6A636082CCAEA19A8D89DC7F", "6518A8D9EEF7E5F6BCF460ED", "31AA4B303BB456FC500ED9DB", "CE1EB89103368759019AAAE1");
+		path = "CCFDDLReminder";
+		sourceTree = "<group>";
+	};
+/* End PBXGroup section */
+
+/* Begin PBXFileReference section */
+	5D4A5D3EDBE8121D2319FA38 /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "SharedModels.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXSourcesBuildPhase section */
+	60B664FA58B4A5E03E709960 /* PBXSourcesBuildPhase */ = {
+		isa = PBXSourcesBuildPhase;
+		buildActionMask = "2147483647";
+		files = ("BCAFC7BBDB2498B38C5300C3", "C5126BC41E024E410064135D", "C678E2C2E4320376C9C4A3CA", "E6BB490E0786A8E8BF79C434", "236C4F8A3473AC8654C99308");
+		runOnlyForDeploymentPostprocessing = "0";
+	};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXFileReference section */
+	6518A8D9EEF7E5F6BCF460ED /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "SettingsView.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXFileReference section */
+	6A636082CCAEA19A8D89DC7F /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "Models.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin XCConfigurationList section */
+	6C16B121FE3DFCC800920C70 /* XCConfigurationList */ = {
+		isa = XCConfigurationList;
+		buildConfigurations = ("409F8139F7216468860990D9", "FFEF40D4CED8B5CE6FED8F94");
+		defaultConfigurationIsVisible = "0";
+		defaultConfigurationName = "Release";
+	};
+/* End XCConfigurationList section */
+
+/* Begin PBXContainerItemProxy section */
+	6F3F52F2DE97748909086844 /* PBXContainerItemProxy */ = {
+		isa = PBXContainerItemProxy;
+		containerPortal = "48C3803766AEAA16C41F652A";
+		proxyType = "1";
+		remoteGlobalIDString = "AC771612DC29F59638B54760";
+		remoteInfo = "CCFDDLWidget";
+	};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+	70A3AC99AFE5C5D748F5D956 /* PBXTargetDependency */ = {
+		isa = PBXTargetDependency;
+		target = "AC771612DC29F59638B54760";
+		targetProxy = "6F3F52F2DE97748909086844";
+	};
+/* End PBXTargetDependency section */
+
+/* Begin PBXFileReference section */
+	7AA35CAD19BFACE9AB0A87CB /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "text.plist.xml";
+		path = "Info.plist";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+	8D21750A42F84E48B0774686 /* PBXFrameworksBuildPhase */ = {
+		isa = PBXFrameworksBuildPhase;
+		buildActionMask = "2147483647";
+		files = ();
+		runOnlyForDeploymentPostprocessing = "0";
+	};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXFileReference section */
+	9399F14CFB0C7C2B2F1A58A9 /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "text.plist.entitlements";
+		path = "CCFDDLWidget.entitlements";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+	956934E60556FDCE0710C957 /* PBXGroup */ = {
+		isa = PBXGroup;
+		children = ("56A1B566039BA486F2D6DC66", "C792E50BBAF870AA0D2AC73A", "139363E72819083888FDEAE9", "CC0F68FE2D81F9614883F277");
+		sourceTree = "<group>";
+	};
+/* End PBXGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+	A76ACA834696C7AB3AA1BB1B /* PBXFrameworksBuildPhase */ = {
+		isa = PBXFrameworksBuildPhase;
+		buildActionMask = "2147483647";
+		files = ();
+		runOnlyForDeploymentPostprocessing = "0";
+	};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXFileReference section */
+	AB2E1F399DA822FBBA6C8E5D /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		explicitFileType = "wrapper.application";
+		includeInIndex = "0";
+		path = "CCFDDLReminder.app";
+		sourceTree = "BUILT_PRODUCTS_DIR";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXNativeTarget section */
+	AC771612DC29F59638B54760 /* PBXNativeTarget */ = {
+		isa = PBXNativeTarget;
+		buildConfigurationList = "6C16B121FE3DFCC800920C70";
+		buildPhases = ("075E7DF971D82A5F18F6B11C", "A76ACA834696C7AB3AA1BB1B", "53EF75042B8BB738C00AF081");
+		buildRules = ();
+		dependencies = ();
+		name = "CCFDDLWidget";
+		productName = "CCFDDLWidget";
+		productReference = "06613B273157B30EBCF5767D";
+		productType = "com.apple.product-type.app-extension";
+	};
+/* End PBXNativeTarget section */
+
+/* Begin PBXBuildFile section */
+	BCAFC7BBDB2498B38C5300C3 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "EC0B3666FDC57377AF99532D";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXBuildFile section */
+	C5126BC41E024E410064135D /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "26782311FEBE3BD22FBF21AB";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXBuildFile section */
+	C678E2C2E4320376C9C4A3CA /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "6A636082CCAEA19A8D89DC7F";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXGroup section */
+	C792E50BBAF870AA0D2AC73A /* PBXGroup */ = {
+		isa = PBXGroup;
+		children = ("E409DEC0ECC0482C27CF4FCD", "7AA35CAD19BFACE9AB0A87CB", "9399F14CFB0C7C2B2F1A58A9");
+		path = "CCFDDLWidget";
+		sourceTree = "<group>";
+	};
+/* End PBXGroup section */
+
+/* Begin PBXGroup section */
+	CC0F68FE2D81F9614883F277 /* PBXGroup */ = {
+		isa = PBXGroup;
+		children = ("AB2E1F399DA822FBBA6C8E5D", "06613B273157B30EBCF5767D");
+		name = "Products";
+		sourceTree = "<group>";
+	};
+/* End PBXGroup section */
+
+/* Begin PBXFileReference section */
+	CE1EB89103368759019AAAE1 /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "text.plist.entitlements";
+		path = "CCFDDLReminder.entitlements";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXFileReference section */
+	E409DEC0ECC0482C27CF4FCD /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "CCFDDLWidget.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+	E546AB9CE7A34F85D1686098 /* PBXCopyFilesBuildPhase */ = {
+		isa = PBXCopyFilesBuildPhase;
+		buildActionMask = "2147483647";
+		dstPath = "";
+		dstSubfolderSpec = "13";
+		files = ("F8FE563F0D487319F1BB4C5C");
+		runOnlyForDeploymentPostprocessing = "0";
+		name = "Embed Foundation Extensions";
+	};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXBuildFile section */
+	E6BB490E0786A8E8BF79C434 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "6518A8D9EEF7E5F6BCF460ED";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+	EC0B3666FDC57377AF99532D /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "main.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXBuildFile section */
+	ED71DE521486D9396F2380A9 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "E409DEC0ECC0482C27CF4FCD";
+	};
+/* End PBXBuildFile section */
+
+/* Begin XCBuildConfiguration section */
+	EF8C6C8FD29FE646E9123687 /* XCBuildConfiguration */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = { CODE_SIGN_ENTITLEMENTS = "CCFDDLReminder/CCFDDLReminder.entitlements"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = "Manual"; COMBINE_HIDPI_IMAGES = "YES"; INFOPLIST_FILE = "CCFDDLReminder/Info.plist"; MACOSX_DEPLOYMENT_TARGET = "14.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.ccfddl.reminder"; PRODUCT_NAME = "$(TARGET_NAME)"; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks"); SWIFT_VERSION = "5.0"; ENABLE_HARDENED_RUNTIME = "NO"; ENABLE_APP_SANDBOX = "NO"; };
+		name = "Release";
+	};
+/* End XCBuildConfiguration section */
+
+/* Begin PBXBuildFile section */
+	F8FE563F0D487319F1BB4C5C /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "06613B273157B30EBCF5767D";
+		settings = { ATTRIBUTES = ("RemoveHeadersOnCopy"); };
+	};
+/* End PBXBuildFile section */
+
+/* Begin XCConfigurationList section */
+	FA3E5460833759F4F5BC6DD4 /* XCConfigurationList */ = {
+		isa = XCConfigurationList;
+		buildConfigurations = ("FF1556ED71A09F49625D7330", "EF8C6C8FD29FE646E9123687");
+		defaultConfigurationIsVisible = "0";
+		defaultConfigurationName = "Release";
+	};
+/* End XCConfigurationList section */
+
+/* Begin XCBuildConfiguration section */
+	FAEE1A6D4DD2FF12F9DB1082 /* XCBuildConfiguration */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = { ALWAYS_SEARCH_USER_PATHS = "NO"; CLANG_ENABLE_MODULES = "YES"; CLANG_ENABLE_OBJC_ARC = "YES"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = "Manual"; DEBUG_INFORMATION_FORMAT = "dwarf"; ENABLE_TESTABILITY = "YES"; GCC_C_LANGUAGE_STANDARD = "gnu17"; GCC_OPTIMIZATION_LEVEL = "0"; GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1", "$(inherited)"); MACOSX_DEPLOYMENT_TARGET = "13.0"; ONLY_ACTIVE_ARCH = "YES"; SDKROOT = "macosx"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = "5.0"; };
+		name = "Debug";
+	};
+/* End XCBuildConfiguration section */
+
+/* Begin XCBuildConfiguration section */
+	FF1556ED71A09F49625D7330 /* XCBuildConfiguration */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = { CODE_SIGN_ENTITLEMENTS = "CCFDDLReminder/CCFDDLReminder.entitlements"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = "Manual"; COMBINE_HIDPI_IMAGES = "YES"; INFOPLIST_FILE = "CCFDDLReminder/Info.plist"; MACOSX_DEPLOYMENT_TARGET = "14.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.ccfddl.reminder"; PRODUCT_NAME = "$(TARGET_NAME)"; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks"); SWIFT_VERSION = "5.0"; ENABLE_HARDENED_RUNTIME = "NO"; ENABLE_APP_SANDBOX = "NO"; };
+		name = "Debug";
+	};
+/* End XCBuildConfiguration section */
+
+/* Begin XCBuildConfiguration section */
+	FFEF40D4CED8B5CE6FED8F94 /* XCBuildConfiguration */ = {
+		isa = XCBuildConfiguration;
+		buildSettings = { CODE_SIGN_ENTITLEMENTS = "CCFDDLWidget/CCFDDLWidget.entitlements"; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = "Manual"; COMBINE_HIDPI_IMAGES = "YES"; INFOPLIST_FILE = "CCFDDLWidget/Info.plist"; MACOSX_DEPLOYMENT_TARGET = "14.0"; PRODUCT_BUNDLE_IDENTIFIER = "com.ccfddl.reminder.widget"; PRODUCT_NAME = "$(TARGET_NAME)"; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks", "@executable_path/../../../../Frameworks"); SKIP_INSTALL = "YES"; SWIFT_VERSION = "5.0"; ENABLE_HARDENED_RUNTIME = "NO"; ENABLE_APP_SANDBOX = "YES"; };
+		name = "Release";
+	};
+/* End XCBuildConfiguration section */
+
+	};
+	rootObject = 48C3803766AEAA16C41F652A /* Project object */;
+}

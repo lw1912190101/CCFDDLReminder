@@ -1,0 +1,16 @@
+.DS_Store
+*.log
+*.xcuserstate
+xcuserdata/
+*.noindex/
+.history.noindex/
+.build-artifacts.noindex/
+build/
+dist/
+backups/
+releases/
+previews/
+__pycache__/
+*.pyc
+使用说明.md
+实现方案.md
