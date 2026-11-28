@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>CCF 桌面小组件</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      padding: 6px;
+    }
+    .widget {
+      width: 100%;
+      height: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .w-header {
+      -webkit-app-region: drag;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: move;
+    }
+    .w-main-conf { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .w-sub { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .w-big-num { font-size: 32px; font-weight: 800; line-height: 1; }
+    .w-big-unit { font-size: 11.5px; font-weight: 700; margin-left: 4px; }
+    .w-date { font-size: 11px; color: var(--text-secondary); }
+    .w-split { display: flex; gap: 12px; flex: 1; min-height: 0; }
+    .w-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+    .w-vdiv { width: 1px; background: var(--border); }
+    .w-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 0; border-top: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .w-row:hover { opacity: 0.8; }
+    .w-rail { width: 2.5px; height: 24px; border-radius: 2px; flex-shrink: 0; }
+    .clickable { cursor: pointer; }
+    .clickable:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div id="widget" class="widget"></div>
+  <script src="widget.js"></script>
+</body>
+</html>

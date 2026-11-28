@@ -21,5 +21,9 @@ ditto "$STAGING/CCFDDLReminder.app" "$TARGET"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$TARGET"
 pluginkit -a "$TARGET/Contents/PlugIns/CCFDDLWidget.appex"
 pluginkit -e use -i com.ccfddl.reminder.widget
-open "$TARGET" --args "$@"
+if [ $# -gt 0 ]; then
+    open "$TARGET" --args "$@"
+else
+    open "$TARGET"
+fi
 echo "已安装 ${VERSION}：${TARGET}"

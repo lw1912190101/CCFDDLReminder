@@ -1,0 +1,56 @@
+{
+  "name": "ccfddl-reminder-windows",
+  "productName": "CCFDDLReminder",
+  "version": "2.1.0",
+  "description": "Windows 任务栏倒计时与 CCF 会议截止提醒工具，支持 385 会议库可视化选择与桌面悬浮小组件",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/test.js",
+    "dist:win": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "author": "CCFDDLReminder",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ccfddl.reminder.windows",
+    "productName": "CCFDDLReminder",
+    "copyright": "CCFDDLReminder",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "artifactName": "${productName}-${version}-Windows-x64-Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CCF 会议截止提醒"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Windows-x64-Portable.${ext}"
+    }
+  }
+}

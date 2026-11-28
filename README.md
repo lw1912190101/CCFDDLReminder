@@ -4,143 +4,76 @@
 
 # CCFDDLReminder
 
-macOS 菜单栏会议截止提醒工具，带 **WidgetKit 原生桌面小组件**。会议数据来自 [ccfddl.com](https://ccfddl.com)。
+跨平台（**macOS 原生 Swift + Windows 桌面版**）CCF 会议截止提醒工具，支持菜单栏/任务栏常驻倒计时、**385 个 CCF 会议可视化勾选**与桌面小组件。会议数据来自 [ccfddl.com](https://ccfddl.com)。
 
-[下载安装](https://github.com/lw1912190101/CCFDDLReminder/releases/latest) · [版本记录](CHANGELOG.md)
+[下载安装](https://github.com/lw1912190101/CCFDDLReminder/releases/latest) · [Windows 版说明](windows/README.md) · [版本记录](CHANGELOG.md)
 
-## 功能
+## 功能亮点
 
-- 菜单栏显示近期截止日期和倒计时。
-- 原生桌面小组件支持小、中、大三种尺寸，适配透明、着色及深浅色外观。
-- 按 CCF A/B/C 级别、研究关键词、截止类型及会议黑白名单筛选。
-- 截止时间按本机时区显示，不足一天显示小时或分钟。
-- 每日定时更新会议数据，可设置通知时间与提前提醒天数。
-- 检查 GitHub 软件更新；可选择每天自动检查，发现新版本主动提醒，并打开下载页。
-- 数据与设置保存在本机，未包含作者的会议偏好或缓存。
+- **385 个 CCF 会议可视化库（选会议）**：不用记会议缩写——按 CCF A/B/C 级别、10 大官方学科与搜索浏览全部约 385 个 CCF 会议，直观查看近期截稿并一键勾选加入白名单或黑名单，支持批量勾选。
+- **焦点倒计时面板与顶部状态栏**：顶部状态栏常驻显示「会议简称 + 倒计时」（如 `ACL 38天`）；左键打开现代毛玻璃面板，首屏突出显示「下一场截稿」焦点卡片与紧迫度进度条，下方按 7 天内/30 天内/更远期分组，支持实时搜全库、星标收藏、内嵌展开会议详情、一键导出 `.ics` 加入 Apple / Outlook 日历。
+- **精准无漏报解析**：原生抓取解析 `ccfddl.com` RSS，完整支持 `AoE`、`PT`、`ET`、`UTC±H:MM` 等时区与夏令时，自动提取轮次/赛道备注，不再遗漏主截稿日。
+- **原生桌面小组件**：macOS 提供 WidgetKit 原生小/中/大三种尺寸，适配透明与着色模式，支持紧迫度进度条、左侧色条、点击直达官网及“仅展示收藏”模式。
+- **Windows 完整桌面版（`windows/`）**：内置**任务栏嵌入式倒计时胶囊条**（贴合 Windows 任务栏右下角常驻显示 `ACL 38天`）、**动态数字托盘图标**、385 会议库选择器、桌面悬浮小组件、Windows 通知与开机自启，支持本地 `build_windows.bat` 一键打包 `.exe` 及 GitHub Actions 云端自动构建。
+- **原生系统通知与开机自启**：macOS 使用 `UNUserNotificationCenter` 预排未来 7 天每日提醒与 `SMAppService` 登录启动；网络恢复与休眠唤醒后自动重试刷新。
 
 ## 系统要求
 
 | 项目 | 要求 |
 | --- | --- |
 | 处理器 | Apple 芯片 Mac，arm64 |
-| 系统 | macOS 14 或更新版本；本地验证环境为 macOS 27.2 |
-| 数据更新 | 网络连接与可用的 `/usr/bin/python3` |
-| 软件更新检查 | 能访问 GitHub API |
-
-当前下载包不支持 Intel Mac 或 Windows。接收者无需安装完整 Xcode，但如果 `/usr/bin/python3` 不可用，需要安装 Apple Command Line Tools。
+| 系统 | macOS 14 或更新版本 |
+| 外部依赖 | **无**（纯原生 Swift 应用，无需安装 Python 或 Command Line Tools） |
 
 ## 下载和安装
 
 1. 打开 [最新版本下载页](https://github.com/lw1912190101/CCFDDLReminder/releases/latest)。
-2. 在 **Assets** 中下载 `CCFDDLReminder-版本号-macOS-AppleSilicon.zip`。`Source code` 是源码，不是安装包。
-3. 解压后，将 `CCFDDLReminder.app` 拖到“应用程序”，也可以放到当前用户的 `~/Applications`。只保留一份正式安装。
-4. 双击启动。应用入口位于屏幕顶部菜单栏，没有常驻 Dock 图标。
-5. 点击菜单栏图标 → **立即更新数据**，完成首次会议数据获取。
-6. 打开 **偏好设置**，选择关心的会议级别、截止类型和研究方向。
+2. 在 **Assets** 中下载 `CCFDDLReminder-版本号-macOS-AppleSilicon.zip`。
+3. 解压后将 `CCFDDLReminder.app` 拖到“应用程序”或 `~/Applications`，只保留一份正式安装。
+4. 双击启动。应用入口位于屏幕顶部菜单栏，首次启动会自动拉取最新会议数据。
+5. 点击菜单栏图标打开面板，或点击右上角齿轮打开 **偏好设置**，配置 CCF 级别、学科领域、白名单、通知时间与开机自启。
 
 ### 首次打开的系统提示
 
-当前发布包使用本地签名，尚无 Apple Developer ID 签名或公证。macOS 可能阻止首次启动。请先确认下载来自本仓库，按 [Apple 官方说明](https://support.apple.com/102445) 中“隐私与安全性”的应用打开方式处理。无需关闭全局系统安全保护。
-
-### Python 依赖
-
-若数据更新失败且系统没有 Python 3，可以在“终端”运行：
-
-```sh
-xcode-select --install
-```
-
-按 Apple 安装提示完成 Command Line Tools 安装，随后重新启动应用并更新数据。Python 脚本仅使用标准库，无需额外安装 pip 包。
+当前发布包使用本地签名，尚无 Apple Developer ID 签名或公证。首次打开若遇系统拦截，可参考 [Apple 官方说明](https://support.apple.com/102445) 在“隐私与安全性”中允许打开。
 
 ## 添加原生桌面小组件
 
-桌面右键 → **编辑小组件** → 搜索 **CCF** → 选择 **CCF 会议截止提醒** → 添加喜欢的尺寸。
+桌面右键 → **编辑小组件** → 搜索 **CCF** → 选择 **CCF 会议截止提醒** → 添加小、中、大任意尺寸。
 
-小组件跟随主应用的筛选条件显示未来截止日期。主应用退出后，小组件仍由 macOS 管理；系统决定实际刷新时机。通知提前天数只影响临近提醒，不限制小组件显示的未来会议范围。
+小组件默认跟随主应用筛选条件，也可以在 **偏好设置 → 提醒与显示** 中开启“小组件仅展示已收藏会议”。点击小组件中的任意会议即可直达官网。
 
-## 更新软件
+## 本地数据位置
 
-从 **1.3.0** 起：
-
-1. 点击菜单栏图标 → **检查软件更新…**。
-2. 发现新版时，点击 **打开下载页**，在 GitHub Releases 下载新 ZIP。
-3. 从菜单栏退出应用，将新版拖到原安装位置，确认替换，再启动。
-
-应用也会每天自动检查一次；可在 **偏好设置 → 软件更新** 中关闭。自动检查只在应用运行时进行，发现新版本才提示；不会自动替换应用。
-
-会议缓存和偏好位于应用包以外，正常替换应用会保留它们。**1.2.x 用户需先从 Releases 手动安装一次 1.3.0**，才能获得更新检查入口。
-
-“立即更新数据”用于刷新会议截止日期，与“检查软件更新”不同。
-
-## 常见问题
-
-**安装后找不到小组件**
-
-确认应用已移到固定安装位置并至少启动一次，关闭后重新打开“编辑小组件”。只保留一份 `.app`，不要从源码构建目录或解压目录长期运行副本。系统仍未识别时，可退出登录后重试。
-
-**升级后小组件空白或显示旧版布局**
-
-先确认菜单栏里的数据更新正常，再移除旧小组件并重新添加。WidgetKit 刷新存在系统调度延迟。当前版本采用适用于本地签名的扩展沙盒缓存同步方式，尚未在所有 macOS 版本或其他 Mac 上验证。
-
-**为什么搜索到重复应用**
-
-系统会索引多份完整 `.app`。将应用安装到固定位置后，删除解压目录中的应用副本，保留 ZIP 备份即可。本项目构建脚本会清理临时应用，并把构建 ZIP 放进不参与搜索的目录。
-
-## 本地数据与后台任务
-
-- 数据和偏好：`~/Library/Application Support/CCFDDLReminder/`
+- 数据与偏好：`~/Library/Application Support/CCFDDLReminder/`
 - 小组件缓存：`~/Library/Containers/com.ccfddl.reminder.widget/Data/Library/Application Support/CCFDDLReminder/`
-- 每日任务：`~/Library/LaunchAgents/com.ccfddl.reminder.plist`
 
-首次运行会为当前用户安装每日更新任务；“退出”只关闭菜单栏进程，不取消每日任务。卸载时，先退出应用，再卸载任务：
+> 从 `1.3.x` 升级到 `2.0.0` 时，原有偏好与会议白名单会自动无缝迁移，并自动清理旧版 `~/Library/LaunchAgents/com.ccfddl.reminder.plist` 定时任务。
 
-```sh
-launchctl unload "$HOME/Library/LaunchAgents/com.ccfddl.reminder.plist"
-```
+## 从源码构建与测试
 
-之后删除该 plist 和应用。数据目录可自行选择保留或删除。
-
-## 从源码构建
-
-需要适用的 Xcode 和 Command Line Tools：
+需要 Xcode：
 
 ```sh
 git clone https://github.com/lw1912190101/CCFDDLReminder.git
 cd CCFDDLReminder
+swiftc Shared/SharedModels.swift Shared/CCFDDLParser.swift tests/main.swift -o /tmp/ccfddl-tests && /tmp/ccfddl-tests
 bash scripts/make_app.sh
 bash install.sh
 ```
 
-构建 ZIP 位于 `.build-artifacts.noindex/`，安装脚本备份旧版后替换 `~/Applications/CCFDDLReminder.app`。不要直接运行生成的临时构建副本。
-
-### 测试
-
-```sh
-python3 -m unittest discover -s tests -v
-swiftc Shared/SharedModels.swift tests/main.swift -o /tmp/ccfddl-tests
-/tmp/ccfddl-tests
-```
-
-### 项目结构
+## 项目结构
 
 ```text
-CCFDDLReminder/       菜单栏应用、设置与软件更新检查
-CCFDDLWidget/         原生小组件与外观布局
-Shared/              数据模型、筛选与版本比较
-scripts/             数据抓取、构建、图标与发布打包
-assets/              应用图标
-tests/               回归检查
+CCFDDLReminder/       macOS 菜单栏应用、Popover 面板、385 会议库选择器与设置
+CCFDDLWidget/         macOS WidgetKit 原生桌面小组件
+Shared/               macOS 共享数据模型、筛选、ICS 导出与纯 Swift RSS 解析引擎
+windows/              Windows 桌面版（任务栏倒计时条、托盘面板、会议库、悬浮小组件）
+scripts/              macOS Xcode 工程生成、构建、图标与发布打包脚本
+assets/               应用图标
+tests/                macOS Swift 自动化回归测试
+.github/workflows/    Windows 自动构建 .exe 工作流
 ```
-
-### 发布新版本
-
-维护者同步更新主应用与小组件 `Info.plist` 的版本号和构建号，更新 `CHANGELOG.md`，提交修改后运行：
-
-```sh
-bash scripts/publish_release.sh
-```
-
-脚本执行测试、构建、打包，推送 main 与版本标签并创建 GitHub Release；需要已登录且有仓库写权限的 GitHub CLI。发布到 GitHub 的新稳定版会被应用的更新检查发现。发布脚本不进行 Apple 公证。
 
 ## 数据来源
 

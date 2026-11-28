@@ -23,11 +23,17 @@ APP_SOURCES = [
     "CCFDDLReminder/main.swift",
     "CCFDDLReminder/AppDelegate.swift",
     "CCFDDLReminder/Models.swift",
+    "CCFDDLReminder/MenuBarPopoverView.swift",
+    "CCFDDLReminder/ConferenceCatalogView.swift",
     "CCFDDLReminder/SettingsView.swift",
 ]
 # 共享源文件（主 App 和 Widget 都编译）
 SHARED_SOURCES = [
     "Shared/SharedModels.swift",
+]
+# 仅主 App 编译的 Shared 模块（RSS 解析）
+APP_SHARED_SOURCES = [
+    "Shared/CCFDDLParser.swift",
 ]
 # Widget target 源文件
 WIDGET_SOURCES = [
@@ -84,6 +90,11 @@ shared_file_refs = []
 for path in SHARED_SOURCES:
     ref = file_ref(path)
     shared_file_refs.append(ref)
+
+app_shared_file_refs = []
+for path in APP_SHARED_SOURCES:
+    ref = file_ref(path)
+    app_shared_file_refs.append(ref)
 
 widget_file_refs = []
 for path in WIDGET_SOURCES:
@@ -177,7 +188,7 @@ objects[widget_group] = {
 shared_group = uid("group-shared")
 objects[shared_group] = {
     "isa": "PBXGroup",
-    "children": shared_file_refs,
+    "children": shared_file_refs + app_shared_file_refs,
     "path": "Shared",
     "sourceTree": "<group>",
 }
@@ -253,7 +264,7 @@ def copy_files_phase(name):
     }
     return pid
 
-app_sources_phase = sources_phase(app_file_refs + shared_file_refs, "app")
+app_sources_phase = sources_phase(app_file_refs + shared_file_refs + app_shared_file_refs, "app")
 widget_sources_phase = sources_phase(widget_file_refs + shared_file_refs, "widget")
 app_resources_phase = resources_phase("app", [])
 widget_resources_phase = resources_phase("widget", [])

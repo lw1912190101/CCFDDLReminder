@@ -20,8 +20,7 @@ xcodebuild -project "$ROOT/CCFDDLReminder.xcodeproj" -scheme CCFDDLReminder \
 }
 BUNDLE="$STAGING/CCFDDLReminder.app"
 cp -R "$STAGING/build/Build/Products/Release/CCFDDLReminder.app" "$BUNDLE"
-mkdir -p "$BUNDLE/Contents/Resources/scripts"
-cp "$ROOT/scripts/fetcher.py" "$ROOT/scripts/storage.py" "$ROOT/scripts/daily_update.py" "$BUNDLE/Contents/Resources/scripts/"
+mkdir -p "$BUNDLE/Contents/Resources"
 cp "$ROOT/assets/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
 codesign --force --sign - --entitlements "$ROOT/CCFDDLWidget/CCFDDLWidget.entitlements" "$BUNDLE/Contents/PlugIns/CCFDDLWidget.appex"
 codesign --force --sign - "$BUNDLE"

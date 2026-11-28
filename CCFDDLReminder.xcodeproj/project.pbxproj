@@ -36,7 +36,7 @@
 /* Begin PBXGroup section */
 	139363E72819083888FDEAE9 /* PBXGroup */ = {
 		isa = PBXGroup;
-		children = ("5D4A5D3EDBE8121D2319FA38");
+		children = ("5D4A5D3EDBE8121D2319FA38", "82322C0624512C76F0D8E27F");
 		path = "Shared";
 		sourceTree = "<group>";
 	};
@@ -139,6 +139,15 @@
 	};
 /* End PBXProject section */
 
+/* Begin PBXFileReference section */
+	48F39EB2C7AEB141C07FD350 /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "ConferenceCatalogView.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
 /* Begin PBXResourcesBuildPhase section */
 	53EF75042B8BB738C00AF081 /* PBXResourcesBuildPhase */ = {
 		isa = PBXResourcesBuildPhase;
@@ -151,11 +160,18 @@
 /* Begin PBXGroup section */
 	56A1B566039BA486F2D6DC66 /* PBXGroup */ = {
 		isa = PBXGroup;
-		children = ("EC0B3666FDC57377AF99532D", "26782311FEBE3BD22FBF21AB", "6A636082CCAEA19A8D89DC7F", "6518A8D9EEF7E5F6BCF460ED", "31AA4B303BB456FC500ED9DB", "CE1EB89103368759019AAAE1");
+		children = ("EC0B3666FDC57377AF99532D", "26782311FEBE3BD22FBF21AB", "6A636082CCAEA19A8D89DC7F", "5F735EB70FEB58931829DDBE", "48F39EB2C7AEB141C07FD350", "6518A8D9EEF7E5F6BCF460ED", "31AA4B303BB456FC500ED9DB", "CE1EB89103368759019AAAE1");
 		path = "CCFDDLReminder";
 		sourceTree = "<group>";
 	};
 /* End PBXGroup section */
+
+/* Begin PBXBuildFile section */
+	58C901AEA2D9B9BA55A0971B /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "48F39EB2C7AEB141C07FD350";
+	};
+/* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 	5D4A5D3EDBE8121D2319FA38 /* PBXFileReference */ = {
@@ -166,11 +182,20 @@
 	};
 /* End PBXFileReference section */
 
+/* Begin PBXFileReference section */
+	5F735EB70FEB58931829DDBE /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "MenuBarPopoverView.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
 /* Begin PBXSourcesBuildPhase section */
 	60B664FA58B4A5E03E709960 /* PBXSourcesBuildPhase */ = {
 		isa = PBXSourcesBuildPhase;
 		buildActionMask = "2147483647";
-		files = ("BCAFC7BBDB2498B38C5300C3", "C5126BC41E024E410064135D", "C678E2C2E4320376C9C4A3CA", "E6BB490E0786A8E8BF79C434", "236C4F8A3473AC8654C99308");
+		files = ("BCAFC7BBDB2498B38C5300C3", "C5126BC41E024E410064135D", "C678E2C2E4320376C9C4A3CA", "E8F04593F4F3969F759C46FF", "58C901AEA2D9B9BA55A0971B", "E6BB490E0786A8E8BF79C434", "236C4F8A3473AC8654C99308", "D1E832A5289E9FBD9D8C6544");
 		runOnlyForDeploymentPostprocessing = "0";
 	};
 /* End PBXSourcesBuildPhase section */
@@ -225,6 +250,15 @@
 		isa = PBXFileReference;
 		lastKnownFileType = "text.plist.xml";
 		path = "Info.plist";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXFileReference section */
+	82322C0624512C76F0D8E27F /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "CCFDDLParser.swift";
 		sourceTree = "<group>";
 	};
 /* End PBXFileReference section */
@@ -336,6 +370,13 @@
 	};
 /* End PBXFileReference section */
 
+/* Begin PBXBuildFile section */
+	D1E832A5289E9FBD9D8C6544 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "82322C0624512C76F0D8E27F";
+	};
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 	E409DEC0ECC0482C27CF4FCD /* PBXFileReference */ = {
 		isa = PBXFileReference;
@@ -361,6 +402,13 @@
 	E6BB490E0786A8E8BF79C434 /* PBXBuildFile */ = {
 		isa = PBXBuildFile;
 		fileRef = "6518A8D9EEF7E5F6BCF460ED";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXBuildFile section */
+	E8F04593F4F3969F759C46FF /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "5F735EB70FEB58931829DDBE";
 	};
 /* End PBXBuildFile section */
 

@@ -1,0 +1,71 @@
+name: Build Windows App
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '可选：将构建好的 Windows 安装包上传到指定 Release 标签（如 v2.1.0）'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Windows parser & store unit tests
+        working-directory: windows
+        run: node tests/test.js
+
+      - name: Install dependencies
+        working-directory: windows
+        run: npm install
+
+      - name: Build Windows installer and portable exe
+        working-directory: windows
+        run: npm run dist:win
+
+      - name: Generate SHA-256 checksums
+        working-directory: windows/dist
+        shell: pwsh
+        run: |
+          Get-ChildItem -Filter "*.exe" | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($_.Name)" | Out-File -FilePath "$($_.FullName).sha256" -Encoding ascii -NoNewline
+          }
+          Get-ChildItem -Filter "*.exe*" | Format-Table Name, Length
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: CCFDDLReminder-Windows
+          path: |
+            windows/dist/*.exe
+            windows/dist/*.exe.sha256
+
+      - name: Attach Windows installers to GitHub Release
+        if: github.event_name == 'release' || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        working-directory: windows/dist
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -File | Where-Object { $_.Name -like "*.exe" -or $_.Name -like "*.exe.sha256" } | ForEach-Object { $_.FullName }
+          if ($files.Count -eq 0) {
+            Write-Error "No Windows .exe artifacts found to upload."
+            exit 1
+          }
+          gh release upload "$env:TARGET_TAG" @files --clobber

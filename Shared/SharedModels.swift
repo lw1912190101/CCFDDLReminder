@@ -1,8 +1,72 @@
 import Foundation
 
-/// 会议 DDL 条目模型（与 Python 抓取脚本输出的 JSON 结构一致）
-public struct ConferenceItem: Codable, Identifiable, Hashable {
-    public var id: String { guid.isEmpty ? "\(conference)|\(type)|\(deadline_ts ?? 0)" : guid }
+/// 截止紧迫度分级
+public enum DeadlineUrgency: Int, Comparable, Sendable {
+    case expired = 0
+    case critical = 1   // < 3 天
+    case soon = 2       // < 7 天
+    case upcoming = 3   // < 30 天
+    case later = 4      // >= 30 天
+
+    public static func < (lhs: DeadlineUrgency, rhs: DeadlineUrgency) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+}
+
+/// 顶部菜单栏显示模式
+public enum MenuBarDisplayMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    case nameAndCountdown = "nameAndCountdown"
+    case countdownOnly = "countdownOnly"
+    case iconOnly = "iconOnly"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .nameAndCountdown: return "会议简称 + 倒计时"
+        case .countdownOnly: return "仅显示倒计时"
+        case .iconOnly: return "仅显示图标"
+        }
+    }
+}
+
+/// CCF 官方 10 大研究领域目录
+public struct CCFDomain: Identifiable, Hashable, Sendable {
+    public let abbr: String
+    public let name: String
+    public let shortName: String
+
+    public var id: String { abbr }
+
+    public static let all: [CCFDomain] = [
+        CCFDomain(abbr: "AI", name: "人工智能", shortName: "人工智能"),
+        CCFDomain(abbr: "SE", name: "软件工程/系统软件/程序设计语言", shortName: "软件工程与系统"),
+        CCFDomain(abbr: "SC", name: "网络与信息安全", shortName: "网络与信息安全"),
+        CCFDomain(abbr: "DS", name: "计算机体系结构/并行与分布计算/存储系统", shortName: "体系结构与存储"),
+        CCFDomain(abbr: "CG", name: "计算机图形学与多媒体", shortName: "图形学与多媒体"),
+        CCFDomain(abbr: "DB", name: "数据库/数据挖掘/内容检索", shortName: "数据库与数据挖掘"),
+        CCFDomain(abbr: "NW", name: "计算机网络", shortName: "计算机网络"),
+        CCFDomain(abbr: "HI", name: "人机交互与普适计算", shortName: "人机交互与普适"),
+        CCFDomain(abbr: "CT", name: "计算机科学理论", shortName: "计算机科学理论"),
+        CCFDomain(abbr: "MX", name: "交叉/综合/新兴", shortName: "交叉/综合/新兴"),
+    ]
+
+    public static let byAbbr: [String: CCFDomain] = Dictionary(
+        uniqueKeysWithValues: all.map { ($0.abbr, $0) }
+    )
+
+    public static func displayName(for abbr: String?) -> String? {
+        guard let abbr = abbr?.uppercased() else { return nil }
+        return byAbbr[abbr]?.name
+    }
+}
+
+/// 会议 DDL 条目模型
+public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
+    public var id: String {
+        if !guid.isEmpty { return guid }
+        return "\(conference)|\(type)|\(Int(deadline_ts ?? 0))"
+    }
 
     public let title: String
     public let conference: String
@@ -16,57 +80,359 @@ public struct ConferenceItem: Codable, Identifiable, Hashable {
     public let location: String?
     public let website: String?
     public let dblp: String?
+    public let note: String?
 
-    public struct Category: Codable, Hashable {
+    public struct Category: Codable, Hashable, Sendable {
         public let abbr: String?
         public let name: String?
+
+        public init(abbr: String?, name: String?) {
+            self.abbr = abbr
+            self.name = name
+        }
     }
     public let category: Category
 
-    public struct Levels: Codable, Hashable {
+    public struct Levels: Codable, Hashable, Sendable {
         public let ccf: String?
         public let core: String?
         public let thcpl: String?
+
+        public init(ccf: String?, core: String? = nil, thcpl: String? = nil) {
+            self.ccf = ccf
+            self.core = core
+            self.thcpl = thcpl
+        }
     }
     public let ccf: Levels
 
-    /// 剩余时间描述
+    public init(
+        title: String,
+        conference: String,
+        type: String,
+        link: String,
+        guid: String,
+        deadline: String?,
+        deadline_ts: Double?,
+        full_name: String?,
+        date: String?,
+        location: String?,
+        website: String?,
+        dblp: String?,
+        note: String? = nil,
+        category: Category,
+        ccf: Levels
+    ) {
+        self.title = title
+        self.conference = conference
+        self.type = type
+        self.link = link
+        self.guid = guid
+        self.deadline = deadline
+        self.deadline_ts = deadline_ts
+        self.full_name = full_name
+        self.date = date
+        self.location = location
+        self.website = website
+        self.dblp = dblp
+        self.note = note
+        self.category = category
+        self.ccf = ccf
+    }
+
+    public var deadlineDate: Date? {
+        guard let ts = deadline_ts, ts.isFinite else { return nil }
+        return Date(timeIntervalSince1970: ts)
+    }
+
+    /// 优先返回会议官网，其次回退到 RSS 条目链接（仅允许 http/https）
+    public var preferredURL: URL? {
+        for raw in [website, link] {
+            guard let candidate = raw?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !candidate.isEmpty,
+                  let url = URL(string: candidate),
+                  let scheme = url.scheme?.lowercased(),
+                  scheme == "http" || scheme == "https" else {
+                continue
+            }
+            return url
+        }
+        return nil
+    }
+
+    public var dblpURL: URL? {
+        guard let raw = dblp?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty,
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else {
+            return nil
+        }
+        return url
+    }
+
+    /// 统一中文截止类型文案
+    public var displayType: String {
+        Self.localizedDeadlineType(type)
+    }
+
+    public static func localizedDeadlineType(_ raw: String) -> String {
+        switch raw {
+        case "Paper Submission": return "论文投稿"
+        case "Abstract Deadline": return "摘要提交"
+        case "Rebuttal": return "作者答辩"
+        case "Notification": return "录用通知"
+        case "Conference Opening": return "会议开幕"
+        case "Camera Ready": return "终稿提交"
+        case "Workshop": return "研讨会"
+        case "Deadline": return "投稿截止"
+        case "Other": return "其他"
+        default: return raw
+        }
+    }
+
+    /// 去掉末尾年份后的基础会议简称（如 "CVPR 2027" -> "CVPR"，用于会议库聚合与精确匹配）
+    public var baseConferenceName: String {
+        Self.extractBaseConferenceName(conference)
+    }
+
+    public static func extractBaseConferenceName(_ raw: String) -> String {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let range = text.range(of: #"\s+20\d{2}$"#, options: .regularExpression) {
+            text.removeSubrange(range)
+        }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 用于顶部菜单栏的精简会议名（如 "ACM SIGGRAPH 2027" -> "SIGGRAPH"，"ICML 2027" -> "ICML"）
+    public var shortConferenceName: String {
+        var text = baseConferenceName
+        // 去掉常见前缀机构词
+        for prefix in ["ACM/IEEE ", "IEEE/ACM ", "IEEE/CVF ", "ACM ", "IEEE ", "USENIX ", "IFIP ", "SIAM "] {
+            if text.hasPrefix(prefix) && text.count > prefix.count + 2 {
+                text = String(text.dropFirst(prefix.count))
+                break
+            }
+        }
+        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.count > 14 {
+            return String(text.prefix(13)) + "…"
+        }
+        return text.isEmpty ? conference : text
+    }
+
+    /// 剩余时间详细描述（如 "3 天 5 时"、"12 小时"、"45 分钟"）
     public func remaining(now: Date = Date()) -> String {
-        guard let ts = deadline_ts else { return "未知" }
-        let dl = Date(timeIntervalSince1970: ts)
+        guard let dl = deadlineDate else { return "未知" }
         let delta = dl.timeIntervalSince(now)
         if delta <= 0 { return "已截止" }
         if delta < 60 { return "不足 1 分钟" }
-        let days = Int(delta) / 86400
-        let hours = (Int(delta) % 86400) / 3600
+        let totalSeconds = Int(delta)
+        let days = totalSeconds / 86400
+        let hours = (totalSeconds % 86400) / 3600
         if days > 0 {
             return hours > 0 ? "\(days) 天 \(hours) 时" : "\(days) 天"
         }
-        if hours > 0 { return "\(hours) 小时" }
-        let minutes = Int(delta) / 60
+        if hours > 0 {
+            let minutes = (totalSeconds % 3600) / 60
+            return minutes > 0 && hours < 6 ? "\(hours) 时 \(minutes) 分" : "\(hours) 小时"
+        }
+        let minutes = totalSeconds / 60
         return "\(minutes) 分钟"
     }
 
-    /// 剩余天数（用于倒计时大字）
+    /// 顶部菜单栏紧凑倒计时（如 "3天"、"12时"、"45分"）
+    public func compactRemaining(now: Date = Date()) -> String {
+        guard let dl = deadlineDate else { return "" }
+        let delta = dl.timeIntervalSince(now)
+        if delta <= 0 { return "已截止" }
+        if delta < 60 { return "<1分" }
+        let totalSeconds = Int(delta)
+        let days = totalSeconds / 86400
+        if days >= 1 {
+            return "\(days)天"
+        }
+        let hours = totalSeconds / 3600
+        if hours >= 1 {
+            return "\(hours)时"
+        }
+        let minutes = max(1, totalSeconds / 60)
+        return "\(minutes)分"
+    }
+
+    /// 剩余天数（用于小组件大字倒计时）
     public func remainingDays(now: Date = Date()) -> Int {
-        guard let ts = deadline_ts else { return 0 }
-        let delta = Date(timeIntervalSince1970: ts).timeIntervalSince(now)
+        guard let dl = deadlineDate else { return 0 }
+        let delta = dl.timeIntervalSince(now)
         return max(0, Int(delta) / 86400)
+    }
+
+    /// 紧迫度分级
+    public func urgency(now: Date = Date()) -> DeadlineUrgency {
+        guard let dl = deadlineDate else { return .later }
+        let delta = dl.timeIntervalSince(now)
+        if delta <= 0 { return .expired }
+        if delta < 3 * 86400 { return .critical }
+        if delta < 7 * 86400 { return .soon }
+        if delta < 30 * 86400 { return .upcoming }
+        return .later
+    }
+
+    /// 生成标准 RFC 5545 iCalendar (.ics) 文本，便于一键导入 Apple 日历
+    public func calendarICS(now: Date = Date()) -> String? {
+        guard let dl = deadlineDate else { return nil }
+        let utcFmt = DateFormatter()
+        utcFmt.locale = Locale(identifier: "en_US_POSIX")
+        utcFmt.timeZone = TimeZone(secondsFromGMT: 0)
+        utcFmt.dateFormat = "yyyyMMdd'T'HHmmss'Z'"
+
+        let start = dl.addingTimeInterval(-3600)
+        let dtStamp = utcFmt.string(from: now)
+        let dtStart = utcFmt.string(from: start)
+        let dtEnd = utcFmt.string(from: dl)
+
+        func escape(_ raw: String) -> String {
+            raw
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: ";", with: "\\;")
+                .replacingOccurrences(of: ",", with: "\\,")
+                .replacingOccurrences(of: "\r\n", with: "\\n")
+                .replacingOccurrences(of: "\n", with: "\\n")
+        }
+
+        let levelPrefix = ccf.ccf.map { "[CCF-\($0)] " } ?? ""
+        let summary = "\(levelPrefix)\(conference) · \(displayType)"
+
+        var descParts: [String] = []
+        if let full = full_name, !full.isEmpty { descParts.append(full) }
+        if let note = note, !note.isEmpty { descParts.append("备注：\(note)") }
+        if let date = date, !date.isEmpty { descParts.append("会议日期：\(date)") }
+        if let loc = location, !loc.isEmpty { descParts.append("地点：\(loc)") }
+        if let deadline = deadline, !deadline.isEmpty { descParts.append("原始截止时间：\(deadline)") }
+        if let url = preferredURL { descParts.append("官网：\(url.absoluteString)") }
+        let description = descParts.joined(separator: "\n")
+
+        let uidRaw = id.replacingOccurrences(of: " ", with: "_")
+        var lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//CCFDDLReminder//macOS//ZH",
+            "CALSCALE:GREGORIAN",
+            "BEGIN:VEVENT",
+            "UID:\(escape(uidRaw))@ccfddlreminder",
+            "DTSTAMP:\(dtStamp)",
+            "DTSTART:\(dtStart)",
+            "DTEND:\(dtEnd)",
+            "SUMMARY:\(escape(summary))",
+        ]
+        if !description.isEmpty {
+            lines.append("DESCRIPTION:\(escape(description))")
+        }
+        if let loc = location, !loc.isEmpty {
+            lines.append("LOCATION:\(escape(loc))")
+        }
+        if let url = preferredURL {
+            lines.append("URL:\(url.absoluteString)")
+        }
+        lines.append(contentsOf: [
+            "BEGIN:VALARM",
+            "TRIGGER:-P3D",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:\(escape(summary)) 还有 3 天截止",
+            "END:VALARM",
+            "BEGIN:VALARM",
+            "TRIGGER:-P1D",
+            "ACTION:DISPLAY",
+            "DESCRIPTION:\(escape(summary)) 明天截止",
+            "END:VALARM",
+            "END:VEVENT",
+            "END:VCALENDAR",
+        ])
+        return lines.joined(separator: "\r\n") + "\r\n"
+    }
+}
+
+/// 全量会议库目录条目（从 RSS 全部历史与未来条目聚合，供“会议库选择界面”浏览勾选）
+public struct ConferenceCatalogEntry: Codable, Identifiable, Hashable, Sendable {
+    public var id: String { name.lowercased() }
+
+    public let name: String
+    public let full_name: String?
+    public let category: ConferenceItem.Category
+    public let ccf: ConferenceItem.Levels
+    public let website: String?
+    public let dblp: String?
+    public let latest_year: Int?
+
+    public init(
+        name: String,
+        full_name: String?,
+        category: ConferenceItem.Category,
+        ccf: ConferenceItem.Levels,
+        website: String?,
+        dblp: String?,
+        latest_year: Int?
+    ) {
+        self.name = name
+        self.full_name = full_name
+        self.category = category
+        self.ccf = ccf
+        self.website = website
+        self.dblp = dblp
+        self.latest_year = latest_year
+    }
+
+    public var preferredURL: URL? {
+        guard let raw = website?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty,
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else {
+            return nil
+        }
+        return url
+    }
+
+    public var dblpURL: URL? {
+        guard let raw = dblp?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty,
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https" else {
+            return nil
+        }
+        return url
     }
 }
 
 /// 数据文件根结构
-public struct DataRoot: Codable {
+public struct DataRoot: Codable, Sendable {
     public let fetched_at: String?
     public let source: String?
     public let count: Int?
     public let items: [ConferenceItem]
+    public let catalog: [ConferenceCatalogEntry]?
+
+    public init(
+        fetched_at: String?,
+        source: String?,
+        count: Int?,
+        items: [ConferenceItem],
+        catalog: [ConferenceCatalogEntry]? = nil
+    ) {
+        self.fetched_at = fetched_at
+        self.source = source
+        self.count = count
+        self.items = items
+        self.catalog = catalog
+    }
 }
 
-/// 用户偏好设置（与 Python storage.py 保持一致）
-public struct Preferences: Codable, Equatable {
+/// 用户偏好设置（完全兼容旧版 preferences.json，支持缺失字段自动补齐）
+public struct Preferences: Codable, Equatable, Sendable {
     public var ccf_levels: [String] = ["A", "B"]
     public var include_no_ccf: Bool = false
+    public var categories: [String] = []
     public var keywords: [String] = []
     public var excluded_conferences: [String] = []
     public var included_conferences: [String] = []
@@ -76,12 +442,48 @@ public struct Preferences: Codable, Equatable {
     public var notify_hour: Int = 9
     public var notify_minute: Int = 0
     public var max_menu_items: Int = 10
-    public var countdown_max_days: Int = 30
-    public var desktop_widget_enabled: Bool = false
-    public var desktop_widget_size: String = "medium"
-    public var desktop_widget_floating: Bool = false
+    public var menubar_display_mode: String = MenuBarDisplayMode.nameAndCountdown.rawValue
+    public var starred_ids: [String] = []
+    public var hidden_ids: [String] = []
+    public var widget_starred_only: Bool = false
+    public var skipped_release_version: String? = nil
 
     public init() {}
+
+    public var menuBarMode: MenuBarDisplayMode {
+        get { MenuBarDisplayMode(rawValue: menubar_display_mode) ?? .nameAndCountdown }
+        set { menubar_display_mode = newValue.rawValue }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case ccf_levels, include_no_ccf, categories, keywords
+        case excluded_conferences, included_conferences, deadline_types
+        case remind_days_ahead, notify_daily, notify_hour, notify_minute
+        case max_menu_items, menubar_display_mode
+        case starred_ids, hidden_ids, widget_starred_only, skipped_release_version
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Preferences()
+        ccf_levels = try c.decodeIfPresent([String].self, forKey: .ccf_levels) ?? d.ccf_levels
+        include_no_ccf = try c.decodeIfPresent(Bool.self, forKey: .include_no_ccf) ?? d.include_no_ccf
+        categories = try c.decodeIfPresent([String].self, forKey: .categories) ?? d.categories
+        keywords = try c.decodeIfPresent([String].self, forKey: .keywords) ?? d.keywords
+        excluded_conferences = try c.decodeIfPresent([String].self, forKey: .excluded_conferences) ?? d.excluded_conferences
+        included_conferences = try c.decodeIfPresent([String].self, forKey: .included_conferences) ?? d.included_conferences
+        deadline_types = try c.decodeIfPresent([String].self, forKey: .deadline_types) ?? d.deadline_types
+        remind_days_ahead = try c.decodeIfPresent(Int.self, forKey: .remind_days_ahead) ?? d.remind_days_ahead
+        notify_daily = try c.decodeIfPresent(Bool.self, forKey: .notify_daily) ?? d.notify_daily
+        notify_hour = try c.decodeIfPresent(Int.self, forKey: .notify_hour) ?? d.notify_hour
+        notify_minute = try c.decodeIfPresent(Int.self, forKey: .notify_minute) ?? d.notify_minute
+        max_menu_items = try c.decodeIfPresent(Int.self, forKey: .max_menu_items) ?? d.max_menu_items
+        menubar_display_mode = try c.decodeIfPresent(String.self, forKey: .menubar_display_mode) ?? d.menubar_display_mode
+        starred_ids = try c.decodeIfPresent([String].self, forKey: .starred_ids) ?? d.starred_ids
+        hidden_ids = try c.decodeIfPresent([String].self, forKey: .hidden_ids) ?? d.hidden_ids
+        widget_starred_only = try c.decodeIfPresent(Bool.self, forKey: .widget_starred_only) ?? d.widget_starred_only
+        skipped_release_version = try c.decodeIfPresent(String.self, forKey: .skipped_release_version) ?? d.skipped_release_version
+    }
 }
 
 /// 数据访问层：主 App 与 Widget 共享，从 Application Support 读取 JSON
@@ -105,13 +507,11 @@ public final class SharedDataStore {
         preferencesFile = appSupportDir.appendingPathComponent("preferences.json")
     }
 
-    /// 读取会议数据
     public func loadData() -> DataRoot? {
         guard let data = try? Data(contentsOf: dataFile) else { return nil }
         return try? JSONDecoder().decode(DataRoot.self, from: data)
     }
 
-    /// 读取偏好
     public func loadPreferences() -> Preferences {
         if let data = try? Data(contentsOf: preferencesFile),
            let prefs = Self.decodePreferences(data) {
@@ -121,75 +521,153 @@ public final class SharedDataStore {
     }
 
     public static func decodePreferences(_ data: Data) -> Preferences? {
-        guard let saved = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let defaults = try? JSONEncoder().encode(Preferences()),
-              var merged = try? JSONSerialization.jsonObject(with: defaults) as? [String: Any] else { return nil }
-        merged.merge(saved) { _, new in new }
-        guard let combined = try? JSONSerialization.data(withJSONObject: merged) else { return nil }
-        return try? JSONDecoder().decode(Preferences.self, from: combined)
+        try? JSONDecoder().decode(Preferences.self, from: data)
     }
 
-    /// 按偏好过滤会议（与 Python 过滤逻辑一致）
-    public func filter(_ items: [ConferenceItem], with prefs: Preferences) -> [ConferenceItem] {
-        let levels = Set(prefs.ccf_levels)
+    /// 按偏好过滤未来会议条目
+    public func filter(
+        _ items: [ConferenceItem],
+        with prefs: Preferences,
+        now: Date = Date(),
+        respectHidden: Bool = true
+    ) -> [ConferenceItem] {
+        let nowTs = now.timeIntervalSince1970
+        let levels = Set(prefs.ccf_levels.map { $0.uppercased() })
+        let categories = Set(prefs.categories.map { $0.uppercased() })
         let types = Set(prefs.deadline_types)
-        let included = prefs.included_conferences.map { $0.lowercased() }
-        let excluded = prefs.excluded_conferences.map { $0.lowercased() }
-        let keywords = prefs.keywords.map { $0.lowercased() }
+        let included = prefs.included_conferences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
+        let excluded = prefs.excluded_conferences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
+        let keywords = prefs.keywords.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
+        let hidden = respectHidden ? Set(prefs.hidden_ids) : Set<String>()
 
         return items.filter { item in
-            guard let ts = item.deadline_ts, ts.isFinite, ts > Date().timeIntervalSince1970 else { return false }
-            // 级别
-            if let ccf = item.ccf.ccf {
+            guard let ts = item.deadline_ts, ts.isFinite, ts > nowTs else { return false }
+            if !hidden.isEmpty && hidden.contains(item.id) { return false }
+
+            // 1. CCF 级别
+            if let ccf = item.ccf.ccf?.uppercased(), !ccf.isEmpty {
                 if !levels.isEmpty && !levels.contains(ccf) { return false }
             } else {
                 if !prefs.include_no_ccf { return false }
             }
-            // 类型
-            if !types.isEmpty && !types.contains(item.type) { return false }
-            // 黑白名单
-            let conf = item.conference.lowercased()
-            if !included.isEmpty {
-                if !included.contains(where: { conf.contains($0) }) { return false }
-            } else if !excluded.isEmpty {
-                if excluded.contains(where: { conf.contains($0) }) { return false }
+
+            // 2. CCF 官方学科领域
+            if !categories.isEmpty {
+                let abbr = item.category.abbr?.uppercased() ?? ""
+                if !categories.contains(abbr) { return false }
             }
-            // 关键词
+
+            // 3. 截止类型（兼容旧缓存中归类为 "Deadline" 的主截稿）
+            if !types.isEmpty {
+                let matchedDirect = types.contains(item.type)
+                let matchedLegacyDeadline = item.type == "Deadline" && types.contains("Paper Submission")
+                if !matchedDirect && !matchedLegacyDeadline { return false }
+            }
+
+            // 4. 会议黑白名单（精确简称优先 + 词边界匹配，避免 "SC"/"VR" 等短简称误匹配无关会议）
+            if !included.isEmpty {
+                if !included.contains(where: { Self.matchesConferenceName(item.conference, baseName: item.baseConferenceName, query: $0) }) {
+                    return false
+                }
+            } else if !excluded.isEmpty {
+                if excluded.contains(where: { Self.matchesConferenceName(item.conference, baseName: item.baseConferenceName, query: $0) }) {
+                    return false
+                }
+            }
+
+            // 5. 关键词
             if !keywords.isEmpty {
                 let haystack = [
-                    item.conference, item.full_name ?? "",
-                    item.category.name ?? "", item.category.abbr ?? "", item.title,
+                    item.conference,
+                    item.full_name ?? "",
+                    item.category.name ?? "",
+                    item.category.abbr ?? "",
+                    item.title,
+                    item.note ?? "",
                 ].joined(separator: " ").lowercased()
                 if !keywords.contains(where: { haystack.contains($0) }) { return false }
             }
+
             return true
         }.sorted { ($0.deadline_ts ?? 0) < ($1.deadline_ts ?? 0) }
     }
 
-    /// 即将到期（在 remind_days_ahead 天内）
-    public func upcoming(now: Date = Date()) -> [ConferenceItem] {
+    /// 临近到期（在 remind_days_ahead 天内截止）
+    public func upcoming(_ items: [ConferenceItem], with prefs: Preferences, now: Date = Date()) -> [ConferenceItem] {
+        let nowTs = now.timeIntervalSince1970
+        let horizon = nowTs + Double(max(1, prefs.remind_days_ahead)) * 86400
+        return filter(items, with: prefs, now: now).filter { item in
+            guard let ts = item.deadline_ts else { return false }
+            return ts > nowTs && ts <= horizon
+        }
+    }
+
+    /// 已收藏的未来会议（不受筛选条件隐藏，但自动剔除已过期）
+    public func starred(_ items: [ConferenceItem], with prefs: Preferences, now: Date = Date()) -> [ConferenceItem] {
+        let nowTs = now.timeIntervalSince1970
+        let starredSet = Set(prefs.starred_ids)
+        guard !starredSet.isEmpty else { return [] }
+        return items.filter { item in
+            guard let ts = item.deadline_ts, ts.isFinite, ts > nowTs else { return false }
+            return starredSet.contains(item.id)
+        }.sorted { ($0.deadline_ts ?? 0) < ($1.deadline_ts ?? 0) }
+    }
+
+    /// 供桌面小组件读取的展示条目（遵循收藏优先开关，否则返回全部符合筛选的未来截止）
+    public func widgetItems(now: Date = Date()) -> [ConferenceItem] {
         guard let root = loadData() else { return [] }
-        return filter(root.items, with: loadPreferences())
+        let prefs = loadPreferences()
+        if prefs.widget_starred_only {
+            let favs = starred(root.items, with: prefs, now: now)
+            if !favs.isEmpty { return favs }
+        }
+        return filter(root.items, with: prefs, now: now)
+    }
+
+    /// 兼容旧调用：返回桌面小组件条目
+    public func upcoming(now: Date = Date()) -> [ConferenceItem] {
+        widgetItems(now: now)
+    }
+
+    /// 会议名称匹配：精确基础名匹配或独立词边界匹配（兼容手打简称，同时防止短缩写误伤）
+    public static func matchesConferenceName(_ conference: String, baseName: String, query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !q.isEmpty else { return false }
+        let baseLower = baseName.lowercased()
+        let confLower = conference.lowercased()
+        if baseLower == q || confLower == q { return true }
+        // 词边界匹配（允许前后为非字母数字字符，如空格、斜杠、连字符或起止位置）
+        let escaped = NSRegularExpression.escapedPattern(for: q)
+        let pattern = "(?<![a-z0-9])\(escaped)(?![a-z0-9])"
+        if let regex = try? NSRegularExpression(pattern: pattern, options: []) {
+            let range = NSRange(confLower.startIndex..., in: confLower)
+            if regex.firstMatch(in: confLower, range: range) != nil {
+                return true
+            }
+        }
+        // 对于长度 >= 5 的较长输入，仍允许子串兜底
+        return q.count >= 5 && confLower.contains(q)
     }
 }
 
-/// GitHub stable-release metadata; shared so version parsing can be tested without UI.
-struct SoftwareRelease: Decodable {
-    let tag_name: String
-    let body: String?
-    let draft: Bool
-    let prerelease: Bool
+/// GitHub 稳定版本元数据与语义化版本比较
+public struct SoftwareRelease: Decodable, Sendable {
+    public let tag_name: String
+    public let body: String?
+    public let draft: Bool
+    public let prerelease: Bool
 
-    static func versionParts(_ value: String) -> [Int]? {
+    public static func versionParts(_ value: String) -> [Int]? {
         let text = value.hasPrefix("v") ? String(value.dropFirst()) : value
         let parts = text.split(separator: ".", omittingEmptySubsequences: false)
-        guard (1...3).contains(parts.count), parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) else { return nil }
+        guard (1...3).contains(parts.count),
+              parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) else { return nil }
         let numbers = parts.compactMap { Int($0) }
         guard numbers.count == parts.count else { return nil }
         return numbers + Array(repeating: 0, count: 3 - numbers.count)
     }
 
-    static func isNewer(_ candidate: String, than installed: String) -> Bool {
+    public static func isNewer(_ candidate: String, than installed: String) -> Bool {
         guard let remote = versionParts(candidate), let local = versionParts(installed) else { return false }
         return local.lexicographicallyPrecedes(remote)
     }
