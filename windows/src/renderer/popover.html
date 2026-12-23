@@ -10,8 +10,8 @@
       height: 100%;
       background: transparent;
       overflow: hidden;
-      padding: 6px;
     }
+    body { padding: 6px; }
     .shell {
       width: 100%;
       height: 100%;
@@ -31,10 +31,11 @@
     }
     .header-info { flex: 1; min-width: 0; }
     .header-title-row { display: flex; align-items: center; gap: 6px; }
-    .tabs-row [data-tab] { border: 0; border-radius: 0; font-size: 12px; padding: 5px 8px; background: transparent; }
+    .tabs-row [data-tab] { transition: none; border: 0; border-radius: 0; font-size: 12px; padding: 5px 8px; background: transparent; }
     .tabs-row [data-tab].active { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
     .tabs-row [data-tab]:hover { color: var(--accent); }
     .header-sub { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #btnCatalog { border-radius: 9px; padding: 6px 11px; }
     .header-actions { display: flex; align-items: center; gap: 4px; }
 
     .update-banner {
@@ -100,27 +101,37 @@
 
     /* 首屏焦点卡片 */
     .hero {
-      background: linear-gradient(transparent 53%, rgba(0,0,0,.55)), #042429 url("../../assets/Summit.png") center / cover;
+      background: #042429; position: relative; isolation: isolate; overflow: hidden;
       color: white;
       padding: 11px 16px 0;
-      border-radius: 15px;
+      border-radius: 16px;
+      box-shadow: 0 3px 10px #0002;
       display: flex;
       flex-direction: column;
       min-height: 202px;
       margin-bottom: 8px;
     }
+    .detail-art { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px;
+      padding: 12px 42% 12px 12px; min-height: 112px; display: flex; flex-direction: column;
+      justify-content: center; color: white; background: #042429; margin-bottom: 7px; }
+    .detail-art strong { font: bold 17px Georgia, serif; margin-bottom: 4px; }
     .hero-top, .hero-actions { display: flex; align-items: center; gap: 15px; }
     .hero-top { font-size: 11px; font-weight: 600; letter-spacing: .6px; }
-    .hero-top .icon-btn { color: white; font-size: 16px; padding: 0 3px; }
+    .hero-meta { display:flex; align-items:center; gap:9px; }
+    .hero-meta b { background:#ffffff25; padding:2px 7px; border-radius:5px; font-size:10.5px; }
+    .hero-top .icon-btn { color: white; font-size: 16px; background: #0006; border-radius: 50%; width: 24px; height: 24px; padding: 0; }
     .hero-title, .hero-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .hero-title { max-width: 70%; font-size: 26px; font-weight: bold; line-height: 1.15; }
+    .hero-title { max-width: 64%; text-shadow: 0 1px 4px #0009; font-size: 26px; font-weight: bold; line-height: 1.15; }
     .hero-note { font-size: 11px; max-width: 55%; }
     .hero-count-row { margin-top: auto; padding-top: 7px; color: #ffe1ab; }
     .hero.critical .hero-count-row, .hero.soon .hero-count-row { color: #ffb08a; }
     .hero-big { font-size: 37px; font-weight: 500; line-height: 1.1; }
     .hero-unit { margin-right: 6px; }
     .hero-date { font-weight: 500; font-size: 11px; margin: 3px 0 13px; }
-    .hero .progress-track { height: 1.5px; background: #ffffff40; }
+    .hero .progress-track { height: 1.5px; background: #ffffff40; overflow: visible; }
+    .hero .progress-fill { position: relative; }
+    .hero .progress-fill.started::after { content: ""; position: absolute; background: #ffe1ab;
+      right: -2px; top: 50%; transform: translateY(-50%); width: 5px; height: 5px; border-radius: 50%; }
     .hero-actions { min-height: 38px; }
     .hero-actions button { color: white; font-size: 11.5px; border: 0; background: transparent; cursor: pointer; padding: 5px 0; }
     .hero-actions button:hover, .hero-top .icon-btn.starred { color: #ffe1ab; }
@@ -135,6 +146,7 @@
       padding: 4px 2px 0;
     }
 
+    .section-hdr::after { content:""; height:1px; flex:1; margin-left:5px; background:var(--border); }
     .row-card {
       display: flex;
       align-items: center;
@@ -142,13 +154,27 @@
       cursor: pointer;
     }
     .row-card:hover { background: var(--input-bg); }
-    .calendar-day { width: 45px; text-align: center; border-right: 1px solid var(--border-strong); color: var(--text-secondary); font-size: 10px; }
-    .calendar-day strong { display: block; font: 20px Georgia, serif; color: var(--text); }
-
+    .calendar-day, .empty-art {
+      position:relative; isolation:isolate; overflow:hidden; color:white; text-shadow:0 1px 3px #0009;
+    }
+    .calendar-day {
+      width: 73px; height:44px; border-radius:9px; flex:none; padding:5px 0 0 8px;
+      background:#042429; font-size:10px; line-height:1.2; font-weight:600;
+    }
+    .calendar-day strong { display:block; font: bold 19px Georgia, serif; }
+    .empty-art {
+      background:#042429 url("../../assets/Summit.png") center / cover; width:min(300px,100%); height:144px;
+      padding:15px; border-radius:14px; text-align:left; display:flex; flex-direction:column;
+      justify-content:flex-end; font-size:12px; margin-bottom:8px;
+    }
+    .empty-art strong { font:bold 22px Georgia,serif; line-height:1.3; }
+    .row-card:has(.row-expand) { align-items:flex-start; }
+    .row-card:has(.row-expand) .calendar-day { margin-top:10px; }
+    .row-body .badge { font-weight:500; font-size:10px; background:none; color:var(--text-secondary); padding:0; }
     .row-body {
       flex: 1;
       min-width: 0;
-      padding: 8.5px 10px;
+      padding: 9px 3px 9px 12px;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -169,6 +195,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .row-line3 .mono, .row-tools { flex: none; }
     .row-line3 {
       display: flex;
       align-items: center;
@@ -185,6 +212,10 @@
       padding: 2px 4px;
       border-radius: 5px;
       font-size: 12px;
+    }
+    .row-tools .icon-btn { height:19px; display:flex; align-items:center; }
+    @media (hover:hover) {
+      .row-card:not(:hover):not(:focus-within):not(:has(.row-expand)) .row-tools button:not(.starred):not([data-action=expand]) { opacity:0; }
     }
     .icon-btn:hover { background: var(--input-bg); color: var(--text); }
     .icon-btn.starred { color: var(--orange); }
@@ -212,7 +243,7 @@
       gap: 8px;
     }
     .empty-icon { font-size: 30px; opacity: 0.65; }
-    .empty-title { font-size: 13.5px; font-weight: 700; }
+    .empty-title { font-size: 15px; font-weight: 700; }
     .empty-desc { font-size: 11.5px; color: var(--text-secondary); }
     .empty-btns { display: flex; gap: 8px; margin-top: 6px; }
 
@@ -252,7 +283,7 @@
         <div id="headerSub" class="header-sub">正在加载…</div>
       </div>
       <div class="header-actions">
-        <button id="btnCatalog" class="pill active" title="选择关注或排除的会议">＋ 选会议</button>
+        <button id="btnCatalog" class="btn btn-primary" title="选择关注或排除的会议">＋ 选会议</button>
         <button id="btnRefresh" class="btn btn-ghost" title="立即更新数据">↻</button>
         <button id="btnSettings" class="btn btn-ghost" title="偏好设置">⚙</button>
       </div>
@@ -268,8 +299,8 @@
       </div>
 
       <div class="tabs-row">
-        <button class="pill active" data-tab="upcoming" id="tabUpcoming">临近 0</button>
         <button class="pill" data-tab="all" id="tabAll">全部 0</button>
+        <button class="pill" data-tab="upcoming" id="tabUpcoming">临近 0</button>
         <button class="pill" data-tab="starred" id="tabStarred">收藏 0</button>
         <div class="spacer"></div>
         <div class="level-group">
@@ -302,6 +333,7 @@
       </div>
     </div>
   </div>
+  <script src="scenery.js"></script>
   <script src="popover.js"></script>
 </body>
 </html>

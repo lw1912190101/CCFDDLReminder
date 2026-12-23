@@ -96,22 +96,20 @@ struct CCFWidgetEntryView: View {
 
     private var fullColor: Bool { renderingMode == .fullColor }
     @Environment(\.colorScheme) private var colorScheme
-    private var pine: Color {
-        colorScheme == .dark ? Color(red: 0.52, green: 0.83, blue: 0.75)
-                             : Color(red: 0.03, green: 0.36, blue: 0.33)
-    }
-    private var detailColor: Color { fullColor ? .secondary : .primary }
+    @Environment(\.showsWidgetContainerBackground) private var showsBackground
+    private var illustrated: Bool { fullColor && showsBackground && !entry.items.isEmpty }
+    private var detailColor: Color { illustrated ? .white.opacity(0.91) : .primary }
 
     private func urgencyColor(for item: ConferenceItem) -> Color {
-        guard fullColor else { return .primary }
+        guard illustrated else { return .primary }
         switch item.urgency(now: entry.date) {
-        case .critical, .expired: return .red
-        case .soon: return .orange
-        case .upcoming, .later: return pine
+        case .critical, .expired: return Color(red: 1, green: 0.60, blue: 0.51)
+        case .soon: return Color(red: 1, green: 0.76, blue: 0.52)
+        case .upcoming, .later: return Color(red: 1, green: 0.88, blue: 0.65)
         }
     }
 
-    private var ccfBadgeColor: Color { fullColor ? pine : .primary }
+    private var ccfBadgeColor: Color { illustrated ? .white : .primary }
 
     var body: some View {
         Group {
@@ -143,16 +141,11 @@ struct CCFWidgetEntryView: View {
             }
         }
         .padding(16)
+        .environment(\.colorScheme, illustrated ? .dark : colorScheme)
         .containerBackground(for: .widget) {
             if fullColor, let first = entry.items.first {
-                ZStack {
-                    Color(nsColor: .windowBackgroundColor)
-                    LinearGradient(
-                        colors: [urgencyColor(for: first).opacity(0.11), Color.clear],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                }
+                ConferenceLandscape(conference: first.conference)
+                    .overlay(.black.opacity(family != .systemSmall && entry.items.count > 1 ? 0.62 : 0.45))
             } else {
                 Color(nsColor: .windowBackgroundColor)
             }
@@ -219,6 +212,7 @@ struct CCFWidgetEntryView: View {
     private func optionalLink<Content: View>(to url: URL?, @ViewBuilder content: () -> Content) -> some View {
         if let url = url {
             Link(destination: url, label: content)
+                .buttonStyle(.plain)
         } else {
             content()
         }
@@ -229,7 +223,7 @@ struct CCFWidgetEntryView: View {
         let ratio = min(1.0, max(0.08, 1.0 - remaining / (30.0 * 86400.0)))
         return GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(.primary.opacity(fullColor ? 0.09 : 0.25))
+                Capsule().fill(.primary.opacity(0.25))
                 Capsule()
                     .fill(urgencyColor(for: item))
                     .frame(width: max(6, geo.size.width * ratio))

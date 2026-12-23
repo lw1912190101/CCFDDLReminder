@@ -51,6 +51,8 @@ function render(state) {
   const nowMs = state.nowMs || Date.now();
   const labels = state.deadlineTypeLabels || {};
 
+  root.classList.toggle('illustrated', items.length > 0);
+  root.classList.toggle('dense', size !== 'small' && items.length > 1);
   if (!items.length) {
     root.innerHTML = `
       <div class="w-header"><span>CCF DDL</span></div>
@@ -163,6 +165,7 @@ function render(state) {
     `;
   }
 
+  root.insertAdjacentHTML('afterbegin', landscapeMarkup(first.conference));
   root.querySelectorAll('[data-url]').forEach((el) => {
     el.onclick = () => {
       if (el.dataset.url) window.ccfApi.openExternal(el.dataset.url);

@@ -28,15 +28,25 @@
 	075E7DF971D82A5F18F6B11C /* PBXSourcesBuildPhase */ = {
 		isa = PBXSourcesBuildPhase;
 		buildActionMask = "2147483647";
-		files = ("ED71DE521486D9396F2380A9", "19377D28C11F1B4887E0CC72");
+		files = ("ED71DE521486D9396F2380A9", "19377D28C11F1B4887E0CC72", "AB571A8675010A6F959BE25B");
 		runOnlyForDeploymentPostprocessing = "0";
 	};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXFileReference section */
+	099CCD4D6EDDD55889F3FD9B /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "folder";
+		name = "Landscapes";
+		path = "windows/assets/Landscapes";
+		sourceTree = "SOURCE_ROOT";
+	};
+/* End PBXFileReference section */
+
 /* Begin PBXGroup section */
 	139363E72819083888FDEAE9 /* PBXGroup */ = {
 		isa = PBXGroup;
-		children = ("5D4A5D3EDBE8121D2319FA38", "82322C0624512C76F0D8E27F");
+		children = ("5D4A5D3EDBE8121D2319FA38", "C4E86546BDEA4DF1A8AE1F92", "82322C0624512C76F0D8E27F");
 		path = "Shared";
 		sourceTree = "<group>";
 	};
@@ -69,7 +79,7 @@
 	26E524A529EA10BFBB700641 /* PBXResourcesBuildPhase */ = {
 		isa = PBXResourcesBuildPhase;
 		buildActionMask = "2147483647";
-		files = ("854FB461B6F8323AC2BCD31B");
+		files = ("854FB461B6F8323AC2BCD31B", "B89FCFE90ED29B56CFD7EA43");
 		runOnlyForDeploymentPostprocessing = "0";
 	};
 /* End PBXResourcesBuildPhase section */
@@ -114,6 +124,13 @@
 	};
 /* End XCBuildConfiguration section */
 
+/* Begin PBXBuildFile section */
+	4472275BAD3B653EAF9054F9 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "C4E86546BDEA4DF1A8AE1F92";
+	};
+/* End PBXBuildFile section */
+
 /* Begin PBXTargetDependency section */
 	475C2A6A9D7A4CF299FF60C4 /* PBXTargetDependency */ = {
 		isa = PBXTargetDependency;
@@ -152,7 +169,7 @@
 	53EF75042B8BB738C00AF081 /* PBXResourcesBuildPhase */ = {
 		isa = PBXResourcesBuildPhase;
 		buildActionMask = "2147483647";
-		files = ();
+		files = ("EEE16C6161211C940DCE9F7D");
 		runOnlyForDeploymentPostprocessing = "0";
 	};
 /* End PBXResourcesBuildPhase section */
@@ -195,7 +212,7 @@
 	60B664FA58B4A5E03E709960 /* PBXSourcesBuildPhase */ = {
 		isa = PBXSourcesBuildPhase;
 		buildActionMask = "2147483647";
-		files = ("BCAFC7BBDB2498B38C5300C3", "C5126BC41E024E410064135D", "C678E2C2E4320376C9C4A3CA", "E8F04593F4F3969F759C46FF", "58C901AEA2D9B9BA55A0971B", "E6BB490E0786A8E8BF79C434", "236C4F8A3473AC8654C99308", "D1E832A5289E9FBD9D8C6544");
+		files = ("BCAFC7BBDB2498B38C5300C3", "C5126BC41E024E410064135D", "C678E2C2E4320376C9C4A3CA", "E8F04593F4F3969F759C46FF", "58C901AEA2D9B9BA55A0971B", "E6BB490E0786A8E8BF79C434", "236C4F8A3473AC8654C99308", "4472275BAD3B653EAF9054F9", "D1E832A5289E9FBD9D8C6544");
 		runOnlyForDeploymentPostprocessing = "0";
 	};
 /* End PBXSourcesBuildPhase section */
@@ -291,7 +308,7 @@
 /* Begin PBXGroup section */
 	956934E60556FDCE0710C957 /* PBXGroup */ = {
 		isa = PBXGroup;
-		children = ("56A1B566039BA486F2D6DC66", "C792E50BBAF870AA0D2AC73A", "139363E72819083888FDEAE9", "CC0F68FE2D81F9614883F277", "B022DF737EE4175AC89F6F07");
+		children = ("56A1B566039BA486F2D6DC66", "C792E50BBAF870AA0D2AC73A", "139363E72819083888FDEAE9", "CC0F68FE2D81F9614883F277", "B022DF737EE4175AC89F6F07", "099CCD4D6EDDD55889F3FD9B");
 		sourceTree = "<group>";
 	};
 /* End PBXGroup section */
@@ -314,6 +331,13 @@
 		sourceTree = "BUILT_PRODUCTS_DIR";
 	};
 /* End PBXFileReference section */
+
+/* Begin PBXBuildFile section */
+	AB571A8675010A6F959BE25B /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "C4E86546BDEA4DF1A8AE1F92";
+	};
+/* End PBXBuildFile section */
 
 /* Begin PBXNativeTarget section */
 	AC771612DC29F59638B54760 /* PBXNativeTarget */ = {
@@ -340,11 +364,27 @@
 /* End PBXFileReference section */
 
 /* Begin PBXBuildFile section */
+	B89FCFE90ED29B56CFD7EA43 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "099CCD4D6EDDD55889F3FD9B";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXBuildFile section */
 	BCAFC7BBDB2498B38C5300C3 /* PBXBuildFile */ = {
 		isa = PBXBuildFile;
 		fileRef = "EC0B3666FDC57377AF99532D";
 	};
 /* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+	C4E86546BDEA4DF1A8AE1F92 /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "sourcecode.swift";
+		path = "ConferenceScenery.swift";
+		sourceTree = "<group>";
+	};
+/* End PBXFileReference section */
 
 /* Begin PBXBuildFile section */
 	C5126BC41E024E410064135D /* PBXBuildFile */ = {
@@ -442,6 +482,13 @@
 	ED71DE521486D9396F2380A9 /* PBXBuildFile */ = {
 		isa = PBXBuildFile;
 		fileRef = "E409DEC0ECC0482C27CF4FCD";
+	};
+/* End PBXBuildFile section */
+
+/* Begin PBXBuildFile section */
+	EEE16C6161211C940DCE9F7D /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "099CCD4D6EDDD55889F3FD9B";
 	};
 /* End PBXBuildFile section */
 

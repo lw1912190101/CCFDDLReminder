@@ -25,6 +25,15 @@
       gap: 8px;
       overflow: hidden;
     }
+    .widget.illustrated {
+      isolation: isolate; position: relative; background: #042429; color: white;
+      --text-secondary: #ffffffe8; --border: #ffffff40; --accent: #ffe1ab;
+      --red: #ff9a82; --orange: #ffc285; --green: #aeefdb;
+    }
+    .illustrated .badge { color: white; background: #0005; }
+    .illustrated .landscape img { object-position: right center; }
+    .illustrated .landscape { opacity: .60; }
+    .illustrated.dense .landscape { opacity: .40; }
     .w-header {
       -webkit-app-region: drag;
       display: flex;
@@ -55,6 +64,7 @@
 </head>
 <body>
   <div id="widget" class="widget"></div>
+  <script src="scenery.js"></script>
   <script src="widget.js"></script>
 </body>
 </html>

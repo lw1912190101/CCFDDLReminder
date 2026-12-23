@@ -164,3 +164,19 @@ Deadline (AoE): 2099-04-07 23:59:59</description>
 }
 
 console.log('✅ Windows 版核心单元测试全部通过');
+
+// Landscape identity belongs to the series, independent of year and letter case.
+{
+  const { conferenceScenery } = require('../src/renderer/scenery');
+  const names = ["NeurIPS","ICML","CVPR","SIGKDD","ACL","ICLR","AAAI","EMNLP","ACM SIGGRAPH","SIGIR","ICCV","ECCV"];
+  const backgrounds = names.map(name => conferenceScenery(name).scene);
+  assert.strictEqual(new Set(backgrounds).size, 12);
+  for (const name of names.concat(['OSDI', 'IEEE VIS'])) {
+    const art = conferenceScenery(name);
+    assert.deepStrictEqual(conferenceScenery(' ' + name.toLowerCase() + ' 2030 '), art);
+    assert(fs.existsSync(path.join(__dirname, '../assets/Landscapes', art.scene + '.jpg')));
+  }
+  assert.deepStrictEqual(conferenceScenery('SIGGRAPH'), conferenceScenery('ACM SIGGRAPH'));
+  assert.deepStrictEqual(conferenceScenery('KDD'), conferenceScenery('SIGKDD'));
+  assert.deepStrictEqual(conferenceScenery('OSDI'), {scene: 'sakura', hue: -17, zoom: 1.06, anchor: 0.6 + 0.3});
+}

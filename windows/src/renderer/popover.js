@@ -89,6 +89,14 @@ function matchesSearch(item, q) {
   return hay.includes(q);
 }
 
+function selectedArtwork(prefs) {
+  const [name] = prefs.included_conferences;
+  const single = name && prefs.included_conferences.length === 1 && selectedTab !== 'starred';
+  return single
+    ? `<div class="empty-art">${landscapeMarkup(name)}<span>✓ 已关注</span><strong>${esc(name)}</strong></div>`
+    : '<div class="empty-art"></div>';
+}
+
 function render() {
   if (!state) return;
   const prefs = state.preferences;
@@ -134,12 +142,12 @@ function render() {
   dot.style.background = state.isUpdating ? 'var(--accent)' : (state.lastUpdateFailed ? 'var(--red)' : (state.isDataStale ? 'var(--orange)' : 'var(--green)'));
   document.getElementById('footerStatus').textContent = state.isUpdating
     ? '正在同步…'
-    : (state.lastUpdateFailed ? '上次更新失败（使用缓存）' : `更新于 ${fmtShortDate(state.lastFetchedAt)} · 会议库 ${state.catalog.length}`);
+    : (state.lastUpdateFailed ? '上次更新失败（使用缓存）' : `${state.lastFetchedAt ? '更新于 ' + fmtShortDate(state.lastFetchedAt) : '尚未同步'} · 会议库 ${state.catalog.length}`);
 
   const listWrap = document.getElementById('listWrap');
   if (!state.items.length) {
     listWrap.innerHTML = `<div class="empty">
-      <div class="empty-icon">📭</div>
+      ${selectedArtwork(prefs)}
       <div class="empty-title">${state.isUpdating ? '正在获取会议数据…' : '暂无本地会议数据'}</div>
       <div class="empty-desc">从 ccfddl.com 同步最新截止日期与 385 个 CCF 会议库</div>
       <div class="empty-btns"><button class="btn btn-primary" id="emptyFetch">立即获取数据</button></div>
@@ -193,7 +201,7 @@ function render() {
       const detail = other
         ? other.conference + ' · ' + typeLabel(other.type) + ' 还剩 ' + fmtRemaining(other.deadline_ts, nowMs) + '。可在筛选规则中开启此类型。'
         : (hasDates ? '相关日期已隐藏，可在筛选规则中恢复。' : '数据源暂未提供所选会议的下一次截止日期。已保留关注，同步到新日期后会自动显示。');
-      listWrap.innerHTML = '<div class="empty"><div class="empty-title">已关注会议暂无匹配截止</div>'
+      listWrap.innerHTML = '<div class="empty">' + selectedArtwork(prefs) + '<div class="empty-title">暂无可显示的截止日期</div>'
         + '<div class="empty-desc">' + esc(detail) + '</div><div class="empty-btns">'
         + '<button class="btn btn-primary" id="adjustDates">' + (hasDates ? '调整筛选规则' : '刷新数据') + '</button>'
         + '<button class="btn" id="openCatalog">查看会议库</button></div></div>';
@@ -203,7 +211,7 @@ function render() {
     }
     if (selectedTab === 'upcoming' && !isFiltering && state.filtered.length > 0) {
       listWrap.innerHTML = `<div class="empty">
-        <div class="empty-icon">✅</div>
+        ${selectedArtwork(prefs)}
         <div class="empty-title">未来 ${prefs.remind_days_ahead} 天内暂无截稿</div>
         <div class="empty-desc">你的筛选条件下共有 ${state.filtered.length} 条更远期的会议截止日期</div>
         <div class="empty-btns">
@@ -239,13 +247,14 @@ function render() {
     const windowSec = 30 * 86400;
     const remSec = Math.max(0, (hero.deadline_ts || 0) - nowMs / 1000);
     const ratio = Math.min(100, Math.max(0, Math.round((1 - remSec / windowSec) * 100)));
-    const meta = [hero.ccf && hero.ccf.ccf && 'CCF ' + hero.ccf.ccf, hero.category && hero.category.abbr, typeLabel(hero.type)].filter(Boolean);
+    const meta = [hero.category && hero.category.abbr, typeLabel(hero.type)].filter(Boolean);
     const isFav = starredSet.has(hero.id);
 
     htmlParts.push(`
       <div class="hero ${urg}" data-hero-id="${esc(hero.id)}">
+        ${landscapeMarkup(hero.conference)}
         <div class="hero-top">
-          <span>${esc(meta.join('  /  '))}</span>
+          <span class="hero-meta">${hero.ccf && hero.ccf.ccf ? `<b>CCF ${esc(hero.ccf.ccf)}</b>` : ''}${esc(meta.join('  ·  '))}</span>
           <div class="spacer"></div>
           <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(hero.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
         </div>
@@ -256,7 +265,7 @@ function render() {
           ${parts.unit ? `<span class="hero-big mono">${parts.next}</span> <span class="hero-unit">${parts.unit}</span>` : ''}
         </div>
         <div class="hero-date mono">${esc(fmtLocal(hero.deadline_ts))}　 本地截止</div>
-        <div class="progress-track" title="最后 30 天的倒计时进度"><div class="progress-fill" style="width:${ratio}%;background:#ffe1ab"></div></div>
+        <div class="progress-track" title="最后 30 天的倒计时进度"><div class="progress-fill ${ratio ? 'started' : ''}" style="width:${ratio}%;background:#ffe1ab"></div></div>
         <div class="hero-actions">
           ${(hero.website || hero.link) ? `<button data-action="open" data-id="${esc(hero.id)}">会议官网 ↗</button>` : ''}
           <button data-action="ics" data-id="${esc(hero.id)}">加入日历</button>
@@ -284,6 +293,7 @@ function render() {
   let lastBucket = null;
   const distinctBuckets = new Set(rest.map(bucketKey)).size;
 
+  if (showHero && distinctBuckets === 1) htmlParts.push(`<div class="section-hdr">接下来　${rest.length}</div>`);
   for (const it of rest) {
     if (!isFiltering && distinctBuckets > 1) {
       const bk = bucketKey(it);
@@ -298,7 +308,7 @@ function render() {
 
     htmlParts.push(`
       <div class="row-card" data-open-id="${esc(it.id)}">
-        <div class="calendar-day">${new Date(it.deadline_ts * 1000).getMonth() + 1}月<strong>${fmtLocal(it.deadline_ts).slice(8, 10)}</strong></div>
+        <div class="calendar-day">${landscapeMarkup(it.conference)}${new Date(it.deadline_ts * 1000).getMonth() + 1}月<strong>${fmtLocal(it.deadline_ts).slice(8, 10)}</strong></div>
         <div class="row-body">
           <div class="row-line1">
             <span class="row-name">${esc(it.conference)}</span>
@@ -306,21 +316,18 @@ function render() {
             ${it.category && it.category.abbr ? `<span class="badge badge-domain">${esc(it.category.abbr)}</span>` : ''}
             <span class="row-remain mono urgency-${urg}">${esc(fmtRemaining(it.deadline_ts, nowMs))}</span>
           </div>
-          <div class="row-line2">
-            ${esc(typeLabel(it.type))}${it.note ? ' · ' + esc(it.note) : (it.full_name ? ' · ' + esc(it.full_name) : '')}
-          </div>
           <div class="row-line3">
             <span class="mono">${esc(fmtLocal(it.deadline_ts).slice(11))}</span>
-            ${it.location ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.location)}</span>` : ''}
+            <span class="row-line2" title="${esc(it.location || it.full_name)}">${esc(typeLabel(it.type))}${it.note || it.location ? ' · ' + esc(it.note || it.location) : ''}</span>
             <div class="row-tools">
               <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(it.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
-              <button class="icon-btn" data-action="ics" data-id="${esc(it.id)}" title="导出日历 (.ics)">📅</button>
-              <button class="icon-btn" data-action="expand" data-id="${esc(it.id)}" title="展开详情">${isExp ? '▲' : '▼'}</button>
+              <button class="icon-btn" data-action="ics" data-id="${esc(it.id)}" title="导出日历 (.ics)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="1.5" y="3" width="13" height="11" rx="2"/><path d="M5 1v4m6-4v4M2 6h12M6 10h4M8 8v4"/></svg></button>
+              <button class="icon-btn" data-action="expand" data-id="${esc(it.id)}" title="${isExp ? '收起详情' : '展开详情'}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="${isExp ? 'M1 8l5-5 5 5' : 'M1 4l5 5 5-5'}"/></svg></button>
             </div>
           </div>
           ${isExp ? `
             <div class="row-expand">
-              ${it.full_name ? `<div style="color:var(--text);">${esc(it.full_name)}</div>` : ''}
+              <div class="detail-art">${landscapeMarkup(it.conference)}<strong>${esc(it.conference)}</strong>${esc(it.full_name)}</div>
               ${it.date || it.location ? `<div>${[it.date, it.location].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
               ${it.note ? `<div>备注：${esc(it.note)}</div>` : ''}
               <div class="row-expand-actions">

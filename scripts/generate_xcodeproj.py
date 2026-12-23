@@ -30,6 +30,7 @@ APP_SOURCES = [
 # 共享源文件（主 App 和 Widget 都编译）
 SHARED_SOURCES = [
     "Shared/SharedModels.swift",
+    "Shared/ConferenceScenery.swift",
 ]
 # 仅主 App 编译的 Shared 模块（RSS 解析）
 APP_SHARED_SOURCES = [
@@ -265,8 +266,11 @@ widget_sources_phase = sources_phase(widget_file_refs + shared_file_refs, "widge
 summit = add(uid("summit-art"), isa="PBXFileReference", lastKnownFileType="image.png",
              name="Summit.png", path="windows/assets/Summit.png", sourceTree="SOURCE_ROOT")
 objects[main_group]["children"].append(summit)
-app_resources_phase = resources_phase("app", [summit])
-widget_resources_phase = resources_phase("widget", [])
+landscapes = add(uid("landscapes"), isa="PBXFileReference", lastKnownFileType="folder",
+                 name="Landscapes", path="windows/assets/Landscapes", sourceTree="SOURCE_ROOT")
+objects[main_group]["children"].append(landscapes)
+app_resources_phase = resources_phase("app", [summit, landscapes])
+widget_resources_phase = resources_phase("widget", [landscapes])
 app_frameworks_phase = frameworks_phase("app")
 widget_frameworks_phase = frameworks_phase("widget")
 app_embed_phase = copy_files_phase("app")

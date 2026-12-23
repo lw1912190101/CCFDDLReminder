@@ -42,7 +42,14 @@ function fmtRemaining(ts, nowMs) {
 
 function renderSidebar() {
   if (!state) return;
-  document.getElementById('verFoot').textContent = 'v' + state.currentVersion;
+  const next = state.filtered[0];
+  const foot = document.getElementById('verFoot');
+  if (next) {
+    foot.innerHTML = `${landscapeMarkup(next.conference)}下一项截止<strong>${esc(next.conference)}</strong>
+      <span>${esc(state.deadlineTypeLabels[next.type] || next.type)} · ${esc(fmtRemaining(next.deadline_ts, state.nowMs))}</span>`;
+  } else {
+    foot.textContent = 'CCF DDL  v' + state.currentVersion;
+  }
   const wlCount = (state.preferences.included_conferences || []).length;
   const badge = document.getElementById('navCatalogBadge');
   badge.style.display = wlCount > 0 ? 'inline-block' : 'none';
@@ -54,7 +61,8 @@ function renderSidebar() {
   });
   const [title, sub] = PANE_META[activePane] || PANE_META.catalog;
   document.getElementById('pageTitle').textContent = title;
-  document.getElementById('pageSub').textContent = sub;
+  document.getElementById('pageSub').textContent = activePane === 'catalog'
+    ? `共 ${state.catalog.length} 个会议　·　已关注 ${wlCount} 个　·　${state.filtered.length} 项待截止` : sub;
 }
 
 function render() {
@@ -107,8 +115,8 @@ function renderCatalog(body) {
     <div class="card catalog-controls">
       <div class="form-row">
         <div class="seg">
-          <button id="modeInclude" class="${!catExcludeMode ? 'active' : ''}">只关注这些会议（白名单）</button>
-          <button id="modeExclude" class="${catExcludeMode ? 'active' : ''}">排除这些会议（黑名单）</button>
+          <button id="modeInclude" class="${!catExcludeMode ? 'active' : ''}">关注会议</button>
+          <button id="modeExclude" class="${catExcludeMode ? 'active' : ''}">排除会议</button>
         </div>
         <div style="display:flex; gap:8px;">
           ${filtered.length > 0 && filtered.length <= 80 ? `<button id="btnBatchAdd" class="btn">✓ 勾选当前 ${filtered.length} 项</button>` : ''}
@@ -121,15 +129,15 @@ function renderCatalog(body) {
           <span class="hint">${catExcludeMode ? '已排除：' : '已关注：'}</span>
           ${activeList.map((n) => `
             <span class="chip ${catExcludeMode ? 'exclude' : ''}">
-              ${esc(n)}
-              <button data-remove-conf="${esc(n)}">✕</button>
+              <span class="chip-art">${landscapeMarkup(n)}</span>${esc(n)}
+              <button title="移除 ${esc(n)}" data-remove-conf="${esc(n)}">✕</button>
             </span>
           `).join('')}
         </div>
-      ` : `<div class="hint">${catExcludeMode ? '未设置排除名单：勾选任意会议即可将其从提醒中隐藏。' : '未设置白名单（当前按 CCF 级别与学科展示全部会议）：勾选常投会议即可精准聚焦。'}</div>`}
+      ` : `<div class="hint">${catExcludeMode ? '关注名单为空时，排除的会议会从提醒和小组件中隐藏。' : '选择后只显示关注会议的截止日期。清空后恢复自动筛选。'}</div>`}
 
       <div style="display:flex; gap:10px; align-items:center;">
-        <input id="catSearchInput" class="form-input" style="flex:1;" type="text" value="${esc(catSearch)}" placeholder="搜索 ${catalog.length} 个 CCF 会议（缩写、全称、领域，如 CVPR / NLP / SIGMOD）…" />
+        <input id="catSearchInput" class="form-input" style="flex:1;" type="text" value="${esc(catSearch)}" placeholder="搜索会议简称、全称或研究方向" />
         <label class="check-row"><input id="chkOnlySel" type="checkbox" ${catOnlySelected ? 'checked' : ''}/> 仅已选</label>
         <label class="check-row"><input id="chkOnlyUp" type="checkbox" ${catOnlyUpcoming ? 'checked' : ''}/> 有倒计时</label>
       </div>
@@ -140,14 +148,10 @@ function renderCatalog(body) {
         <button class="pill ${catLevel === 'B' ? 'active' : ''}" data-cat-level="B">CCF B · ${countLevel('B')}</button>
         <button class="pill ${catLevel === 'C' ? 'active-teal' : ''}" data-cat-level="C">CCF C · ${countLevel('C')}</button>
         <button class="pill ${catLevel === 'NONE' ? 'active' : ''}" data-cat-level="NONE">未评级 · ${countLevel('NONE')}</button>
-        <span class="hint mono" style="margin-left:auto;">共显示 ${filtered.length} 个会议</span>
-      </div>
-
-      <div class="pill-scroll">
-        <button class="pill ${!catDomain ? 'active' : ''}" data-cat-domain="">全部领域</button>
-        ${(state.domains || []).map((d) => `
-          <button class="pill ${catDomain === d.abbr ? 'active' : ''}" data-cat-domain="${esc(d.abbr)}">${esc(d.abbr)} · ${esc(d.shortName)}</button>
-        `).join('')}
+        <select id="domainChoice" aria-label="学科领域">
+          <option value="">全部领域</option>
+          ${(state.domains || []).map(d => `<option value="${esc(d.abbr)}" ${catDomain === d.abbr ? 'selected' : ''}>${esc(d.abbr)} · ${esc(d.shortName)}</option>`).join('')}
+        </select>
       </div>
     </div>
 
@@ -172,7 +176,7 @@ function renderCatalog(body) {
         return `
           <div class="cat-row ${rowCls}" data-toggle-conf="${esc(e.name)}">
             <div class="cat-check" style="color:${sel ? (catExcludeMode ? 'var(--red)' : 'var(--accent)') : 'var(--text-tertiary)'};">
-              ${sel ? (catExcludeMode ? '⊖' : '☑') : '☐'}
+              ${sel ? (catExcludeMode ? '⊖' : '✓') : '○'}
             </div>
             <div class="cat-info">
               <div class="cat-top">
@@ -219,7 +223,7 @@ function renderCatalog(body) {
   document.getElementById('chkOnlyUp').onchange = (e) => { catOnlyUpcoming = e.target.checked; render(); };
 
   body.querySelectorAll('[data-cat-level]').forEach((b) => { b.onclick = () => { catLevel = b.dataset.catLevel; render(); }; });
-  body.querySelectorAll('[data-cat-domain]').forEach((b) => { b.onclick = () => { catDomain = b.dataset.catDomain; render(); }; });
+  document.getElementById('domainChoice').onchange = e => { catDomain = e.target.value; render(); };
   body.querySelectorAll('[data-remove-conf]').forEach((b) => {
     b.onclick = (e) => { e.stopPropagation(); window.ccfApi.toggleConference(b.dataset.removeConf, catExcludeMode); };
   });

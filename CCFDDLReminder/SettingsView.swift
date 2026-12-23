@@ -41,7 +41,48 @@ struct SettingsView: View {
         _selection = State(initialValue: initialPane)
     }
 
+    private func catalogCount(_ count: Int, _ label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(String(count)).font(.system(size: 21, weight: .medium, design: .serif))
+                .monospacedDigit().foregroundStyle(Color.pine)
+            Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func sidebarArtwork(_ next: ConferenceItem?) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            if let next {
+                ConferenceLandscape(conference: next.conference)
+            } else {
+                SummitArt()
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 7) {
+                if let next {
+                    Label("下一项截止", systemImage: "clock").font(.system(size: 11, weight: .medium))
+                    Text(next.conference).font(.system(size: 20, weight: .bold, design: .serif))
+                        .lineLimit(1).minimumScaleFactor(0.62)
+                    Text(next.displayType + "  ·  " + next.remaining(now: store.now))
+                        .font(.system(size: 11.5, weight: .medium)).monospacedDigit()
+                        .foregroundStyle(Color.moon).lineLimit(1).minimumScaleFactor(0.85)
+                } else {
+                    Text("会议截止提醒").font(.system(size: 12, weight: .medium))
+                    Text("v" + updater.currentVersion).font(.system(size: 10, design: .monospaced))
+                }
+            }
+            .foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 3)
+            .padding(20)
+        }
+        .frame(width: 194, height: 238)
+        .clipped()
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
+                                     .init(color: .black, location: 0.35)], startPoint: .top, endPoint: .bottom))
+        .accessibilityElement(children: .combine)
+    }
+
     var body: some View {
+        let deadlines = store.filteredItems()
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
@@ -64,22 +105,14 @@ struct SettingsView: View {
                             }
                         }
                         .font(.system(size: 13, weight: active ? .semibold : .regular))
-                        .foregroundStyle(active ? Color.pine : .primary)
+                        .foregroundStyle(active ? Color.accentInk : .primary)
                         .padding(.horizontal, 13).frame(height: 38)
-                        .background(active ? Color.pine.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                        .background(active ? Color.pine : .clear, in: RoundedRectangle(cornerRadius: 9))
                         .contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 }
-                Spacer()
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("会议截止提醒").font(.system(size: 12, weight: .medium))
-                    Text("v" + updater.currentVersion).font(.system(size: 10, design: .monospaced))
-                }
-                .foregroundStyle(.white)
-                .padding(13).frame(maxWidth: .infinity, minHeight: 104, alignment: .bottomLeading)
-                .background { SummitArt().overlay(LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)) }
-                .background(Color.pine).clipShape(RoundedRectangle(cornerRadius: 12))
-                .padding(.bottom, 14)
+                Spacer(minLength: 0)
+                sidebarArtwork(deadlines.first).padding(.horizontal, -12)
             }
             .padding(.horizontal, 12)
             .frame(width: 194)
@@ -87,18 +120,25 @@ struct SettingsView: View {
             Divider()
             let pane = selection ?? .catalog
             VStack(alignment: .leading, spacing: 0) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(pane.rawValue).font(.system(size: 25, weight: .bold))
-                    if pane != .catalog {
-                        Text(pane.subtitle).font(.subheadline).foregroundStyle(.secondary)
-                    } else {
-                        Text("共 \(store.catalog.count) 个会议  ·  已关注 \(store.preferences.included_conferences.count) 个  ·  \(store.filteredItems().count) 项未来截止")
-                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                HStack(alignment: .center, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(pane.rawValue).font(.system(size: 24, weight: .bold))
+                        if pane != .catalog {
+                            Text(pane.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    if pane == .catalog {
+                        Spacer()
+                        catalogCount(store.catalog.count, "会议")
+                        Divider().frame(height: 22)
+                        catalogCount(store.preferences.included_conferences.count, "已关注")
+                        Divider().frame(height: 22)
+                        catalogCount(deadlines.count, "待截止")
                     }
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 22)
-                .padding(.bottom, 14)
+                .padding(.top, 23)
+                .padding(.bottom, 17)
 
                 if updater.hasUpdate && pane != .updates {
                     Button { selection = .updates } label: {
@@ -536,7 +576,7 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     appIcon.frame(width: 80, height: 80)
                     Text("CCF 会议截止提醒").font(.title2.bold())
-                    Text("纯 Swift 原生 macOS 菜单栏会议截止提醒工具（同时提供 Windows 版本）。支持 385 个 CCF 会议可视化勾选、焦点倒计时面板、收藏置顶、Apple 日历导出、原生通知与桌面小组件。")
+                    Text("在菜单栏和桌面查看会议倒计时。每场会议都有固定的山景，可收藏重要日期、加入日历或设置提醒。")
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 8)

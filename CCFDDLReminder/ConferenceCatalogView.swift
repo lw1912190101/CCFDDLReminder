@@ -77,17 +77,30 @@ struct ConferenceCatalogView: View {
 
     // MARK: - 顶部模式、已选摘要与筛选栏
 
+    private func modeButton(_ exclude: Bool, _ title: String, _ icon: String) -> some View {
+        let active = excludeMode == exclude
+        return Button { excludeMode = exclude } label: {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                Text(title)
+            }
+            .font(.system(size: 12, weight: active ? .semibold : .regular))
+            .foregroundStyle(active ? (exclude ? Color.ember : Color.pine) : .secondary)
+            .padding(.horizontal, 10).frame(height: 26)
+            .background(active ? Color.paper : Color.clear, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
+    }
+
     private func topControlArea(_ filteredCatalog: [ConferenceCatalogEntry]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             // 模式切换 + 批量操作
             HStack(spacing: 10) {
-                Picker("勾选目标", selection: $excludeMode) {
-                    Text("关注会议").tag(false)
-                    Text("排除会议").tag(true)
+                HStack(spacing: 4) {
+                    modeButton(false, "关注会议", "checkmark.circle")
+                    modeButton(true, "排除会议", "minus.circle")
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .frame(width: 180)
+                .padding(3).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
 
                 Spacer()
 
@@ -105,20 +118,23 @@ struct ConferenceCatalogView: View {
                     Button("清空已选") {
                         store.clearConferenceList(excludeMode: excludeMode)
                     }
-                    .controlSize(.small)
-                    .foregroundStyle(.red)
+                    .buttonStyle(.plain).foregroundStyle(Color.ember)
+                    .font(.system(size: 11.5))
                 }
             }
 
             // 已选会议芯片条
             if !activeList.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        Text(excludeMode ? "已排除：" : "已关注：")
+                    LazyHStack(spacing: 7) {
+                        Text(excludeMode ? "已排除" : "已关注")
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.secondary)
                         ForEach(activeList, id: \.self) { name in
-                            HStack(spacing: 4) {
+                            HStack(spacing: 6) {
+                                ConferenceLandscape(conference: name, thumbnail: true)
+                                    .frame(width: 25, height: 20)
+                                    .clipShape(RoundedRectangle(cornerRadius: 5))
                                 Text(name)
                                     .font(.system(size: 11.5, weight: .semibold))
                                 Button {
@@ -129,22 +145,23 @@ struct ConferenceCatalogView: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 .buttonStyle(.plain)
+                                .help("移除 " + name)
                             }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3.5)
+                            .padding(.leading, 3).padding(.trailing, 8)
+                            .padding(.vertical, 3)
                             .background(
                                 (excludeMode ? Color.red : Color.pine).opacity(0.12),
-                                in: Capsule()
+                                in: RoundedRectangle(cornerRadius: 8)
                             )
                         }
                     }
-                }
+                }.frame(height: 28)
             } else {
                 Text(excludeMode
                      ? "关注名单为空时，排除的会议会从提醒和小组件中隐藏。"
                      : "选择后只显示关注会议的截止日期。清空后恢复自动筛选。")
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.secondary).frame(height: 28)
             }
 
             // 搜索框 + 状态开关
@@ -166,8 +183,9 @@ struct ConferenceCatalogView: View {
                     }
                 }
                 .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
+                .frame(height: 33)
+                .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.primary.opacity(0.07)))
 
                 Toggle("仅已选", isOn: $onlySelected)
                     .toggleStyle(.checkbox)
@@ -197,7 +215,7 @@ struct ConferenceCatalogView: View {
             .font(.system(size: 12))
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 12)
+        .padding(.bottom, 0)
     }
 
     private func levelFilter(_ level: String?, title: String) -> some View {
@@ -272,7 +290,7 @@ struct ConferenceCatalogView: View {
                         }
                     }
                     .padding(.horizontal, 24)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 7)
                 }
             }
         }
@@ -302,11 +320,17 @@ private struct CatalogConferenceRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(entry.name)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .font(.system(size: 14, weight: .semibold)).lineLimit(1).layoutPriority(1)
                         .foregroundStyle(.primary)
 
-                    Text([entry.ccf.ccf.map { "CCF " + $0 } ?? "未评级",
-                          entry.ccf.core.map { "CORE " + $0 }, entry.category.abbr]
+                    Text(entry.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
+                        .font(.system(size: 10, weight: .medium))
+                        .padding(.horizontal, 5).padding(.vertical, 2)
+                        .foregroundStyle(entry.ccf.ccf == "A" ? Color.pine : .secondary)
+                        .background((entry.ccf.ccf == "A" ? Color.pine : Color.primary).opacity(0.08),
+                                    in: RoundedRectangle(cornerRadius: 4))
+                        .fixedSize()
+                    Text([entry.ccf.core.map { "CORE " + $0 }, entry.category.abbr]
                             .compactMap { $0 }.joined(separator: "  ·  "))
                         .font(.system(size: 10.5, design: .monospaced))
                         .foregroundStyle(.secondary).lineLimit(1)
@@ -327,12 +351,12 @@ private struct CatalogConferenceRow: View {
                     Text(next.remaining(now: now))
                         .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(next.urgency(now: now) <= .soon ? Color.orange : Color.pine)
+                        .foregroundStyle(next.urgency(now: now) <= .soon ? Color.ember : Color.pine)
                     Text(next.displayType)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("暂无匹配截止")
+                    Text("暂无日期")
                         .font(.system(size: 10.5))
                         .foregroundStyle(.secondary)
                 }

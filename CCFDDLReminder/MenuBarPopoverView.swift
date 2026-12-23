@@ -14,14 +14,6 @@ private enum DeadlineBucket: String, CaseIterable, Identifiable {
     case later = "更远期"
     var id: String { rawValue }
 
-    var symbol: String {
-        switch self {
-        case .urgent: return "flame.fill"
-        case .month: return "calendar.badge.clock"
-        case .later: return "calendar"
-        }
-    }
-
     var tint: Color {
         switch self {
         case .urgent: return .ember
@@ -47,6 +39,10 @@ extension Color {
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 1, green: 0.67, blue: 0.55, alpha: 1)
             : NSColor(srgbRed: 0.72, green: 0.22, blue: 0.13, alpha: 1)
+    })
+    static let accentInk = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.045, green: 0.16, blue: 0.15, alpha: 1) : .white
     })
     static let moon = Color(red: 1, green: 0.88, blue: 0.65)
 }
@@ -230,9 +226,9 @@ struct MenuBarPopoverView: View {
                 Label("选会议", systemImage: "plus")
                     .labelStyle(.titleAndIcon)
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.pine)
-                    .padding(.horizontal, 10).frame(height: 27)
-                    .background(Color.pine.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(Color.accentInk)
+                    .padding(.horizontal, 11).frame(height: 28)
+                    .background(Color.pine, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             }
             .help("选择关注或排除的会议")
             Button(action: onOpenSettings) {
@@ -347,10 +343,12 @@ struct MenuBarPopoverView: View {
         } label: {
             HStack(spacing: 4) {
                 Text(tab.rawValue).font(.system(size: 12.5, weight: selected ? .semibold : .medium))
-                Text("\(count)").font(.system(size: 11, design: .monospaced))
+                Text("\(count)").font(.system(size: 10.5, weight: .medium)).monospacedDigit()
+                    .padding(.horizontal, 5).frame(minWidth: 17, minHeight: 16)
+                    .background(selected ? Color.pine.opacity(0.11) : Color.clear, in: Capsule())
             }
             .foregroundStyle(selected ? Color.pine : Color.secondary)
-            .frame(height: 36).contentShape(Rectangle())
+            .frame(height: 37).contentShape(Rectangle())
             .overlay(alignment: .bottom) {
                 if selected { Capsule().fill(Color.pine).frame(height: 2) }
             }
@@ -392,26 +390,15 @@ struct MenuBarPopoverView: View {
 
                         if groupedListItems.count > 1 && !isSearchingOrSlicing {
                             ForEach(groupedListItems, id: \.0) { groupBucket, items in
-                                HStack(spacing: 5) {
-                                    Image(systemName: groupBucket.symbol)
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(groupBucket.tint)
-                                    Text(groupBucket.rawValue)
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .foregroundStyle(.secondary)
-                                    Text("(\(items.count))")
-                                        .font(.system(size: 10, design: .rounded))
-                                        .foregroundStyle(.tertiary)
-                                    Spacer()
-                                }
-                                .padding(.vertical, 8)
-                                .padding(.horizontal, 2)
-
+                                sectionTitle(groupBucket.rawValue, count: items.count, tint: groupBucket.tint)
                                 ForEach(items) { item in
                                     rowView(for: item)
                                 }
                             }
                         } else {
+                            if showHeroCard && !listItemsAfterHero.isEmpty {
+                                sectionTitle("接下来", count: listItemsAfterHero.count, tint: .pine)
+                            }
                             ForEach(listItemsAfterHero) { item in
                                 rowView(for: item)
                             }
@@ -441,6 +428,7 @@ struct MenuBarPopoverView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 13)
                 }
@@ -448,6 +436,15 @@ struct MenuBarPopoverView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func sectionTitle(_ title: String, count: Int, tint: Color) -> some View {
+        HStack(spacing: 7) {
+            Text(title).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(tint)
+            Text(String(count)).monospacedDigit().font(.system(size: 10.5)).foregroundStyle(.secondary)
+            Rectangle().fill(Color.primary.opacity(0.10)).frame(height: 0.7)
+        }
+        .padding(.horizontal, 3).padding(.top, 8).padding(.bottom, 3)
     }
 
     private func rowView(for item: ConferenceItem) -> some View {
@@ -518,11 +515,11 @@ struct MenuBarPopoverView: View {
             } else if hasDates {
                 detail = "相关日期已隐藏，可在筛选规则中恢复。"
             } else {
-                detail = "数据源暂未提供所选会议的下一次截止日期。已保留关注，同步到新日期后会自动显示。"
+                detail = "同步到新的截止日期后，会自动显示倒计时。"
             }
             return AnyView(emptyState(
                 symbol: "calendar.badge.clock",
-                title: "已关注会议暂无匹配截止",
+                title: hasDates ? "已关注会议暂无匹配截止" : "暂无可显示的截止日期",
                 detail: detail,
                 primaryTitle: hasDates ? "调整筛选规则" : "刷新数据",
                 primaryAction: {
@@ -580,6 +577,11 @@ struct MenuBarPopoverView: View {
         }
     }
 
+    private var singleSelection: String? {
+        let selected = store.preferences.included_conferences
+        return selected.count == 1 && selectedTab != .starred ? selected.first : nil
+    }
+
     private func emptyState(
         symbol: String,
         title: String,
@@ -594,11 +596,22 @@ struct MenuBarPopoverView: View {
             if symbol == "calendar.badge.clock" || symbol == "tray" || symbol == "calendar.badge.checkmark" {
                 ZStack(alignment: .bottomLeading) {
                     Color.clear
-                    Image(systemName: symbol).font(.system(size: 22, weight: .light))
-                        .foregroundStyle(.white).padding(14)
+                    if let name = singleSelection {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("已关注", systemImage: "checkmark.circle").font(.system(size: 11, weight: .medium))
+                            Text(name).font(.system(size: 23, weight: .bold, design: .serif))
+                                .lineLimit(1).minimumScaleFactor(0.65)
+                        }.foregroundStyle(.white).padding(16)
+                    } else {
+                        Image(systemName: symbol).font(.system(size: 22, weight: .light))
+                            .foregroundStyle(.white).padding(14)
+                    }
                 }
-                .frame(width: 268, height: 115)
-                .background { SummitArt() }
+                .frame(width: 300, height: 144)
+                .background {
+                    if let name = singleSelection { ConferenceLandscape(conference: name) }
+                    else { SummitArt() }
+                }
                 .background(Color.pine)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 .padding(.bottom, 10)
@@ -611,20 +624,24 @@ struct MenuBarPopoverView: View {
                 .font(.system(size: 12)).lineSpacing(3)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 28)
+                .frame(maxWidth: 300)
             HStack(spacing: 8) {
                 if let primaryTitle = primaryTitle {
-                    Button(primaryTitle, action: primaryAction)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
+                    Button(action: primaryAction) {
+                        Text(primaryTitle).foregroundStyle(Color.accentInk)
+                            .padding(.horizontal, 13).frame(height: 29)
+                            .background(Color.pine, in: RoundedRectangle(cornerRadius: 8))
+                    }.buttonStyle(.plain)
                 }
                 if let secondaryTitle = secondaryTitle, let secondaryAction = secondaryAction {
-                    Button(secondaryTitle, action: secondaryAction)
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                    Button(action: secondaryAction) {
+                        Text(secondaryTitle).foregroundStyle(Color.pine)
+                            .padding(.horizontal, 13).frame(height: 29)
+                            .background(Color.pine.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                    }.buttonStyle(.plain)
                 }
             }
-            .padding(.top, 4)
+            .font(.system(size: 12, weight: .medium)).padding(.top, 4)
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -690,8 +707,8 @@ private struct HeroDeadlineCard: View {
     let onCopy: () -> Void
 
     private var metadata: String {
-        [item.ccf.ccf.map { "CCF " + $0 }, item.category.abbr, item.displayType]
-            .compactMap { $0 }.joined(separator: "   /   ")
+        [item.category.abbr, item.displayType]
+            .compactMap { $0 }.joined(separator: "  ·  ")
     }
 
     private var countdown: some View {
@@ -721,19 +738,28 @@ private struct HeroDeadlineCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(metadata).font(.system(size: 11, weight: .semibold)).tracking(0.6)
+            HStack(spacing: 8) {
+                if let level = item.ccf.ccf {
+                    Text("CCF " + level)
+                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .padding(.horizontal, 7).padding(.vertical, 3)
+                        .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 5))
+                }
+                Text(metadata).font(.system(size: 11, weight: .medium)).tracking(0.5)
+                    .lineLimit(1).shadow(color: .black.opacity(0.45), radius: 2)
                 Spacer()
                 Button(action: onToggleStar) {
                     Image(systemName: isStarred ? "star.fill" : "star")
                         .foregroundStyle(isStarred ? Color.moon : .white)
                         .font(.system(size: 14)).frame(width: 24, height: 24)
+                        .background(.black.opacity(0.36), in: Circle())
                 }.help(isStarred ? "取消收藏" : "收藏此会议")
             }
             Text(item.conference)
-                .font(.system(size: 27, weight: .bold, design: .serif))
+                .font(.system(size: 28, weight: .bold, design: .serif))
                 .lineLimit(1).minimumScaleFactor(0.68)
-                .frame(maxWidth: 260, alignment: .leading)
+                .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+                .frame(maxWidth: 224, alignment: .leading)
                 .help(item.full_name ?? item.conference)
             if let note = item.note, !note.isEmpty {
                 Text(note).font(.system(size: 11)).lineLimit(1).frame(maxWidth: 212, alignment: .leading)
@@ -742,20 +768,27 @@ private struct HeroDeadlineCard: View {
             Spacer(minLength: 3)
             countdown
             if let date = item.deadlineDate {
-                Text(Self.dateFormatter.string(from: date) + "  本地截止")
+                Label(Self.dateFormatter.string(from: date) + "  本地截止", systemImage: "clock")
                     .font(.system(size: 11, weight: .medium)).monospacedDigit()
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(.top, 1)
+                    .foregroundStyle(.white.opacity(0.94))
+                    .padding(.top, 2)
+                    .help("本地时间 " + date.formatted(date: .numeric, time: .shortened))
             }
             Spacer(minLength: 8)
             // 最后 30 天内以细线显示已过时间。
             GeometryReader { proxy in
                 let left = item.deadlineDate?.timeIntervalSince(now) ?? 0
                 let elapsed = min(1, max(0, 1 - left / (30 * 86400)))
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(.white.opacity(0.24))
-                    Rectangle().fill(Color.moon).frame(width: proxy.size.width * elapsed)
-                }
+                Capsule().fill(.white.opacity(0.28))
+                    .overlay(alignment: .leading) {
+                        if elapsed > 0 {
+                            Capsule().fill(Color.moon)
+                                .frame(width: proxy.size.width * elapsed)
+                                .overlay(alignment: .trailing) {
+                                    Circle().fill(Color.moon).frame(width: 5, height: 5).offset(x: 2)
+                                }
+                        }
+                    }
             }.frame(height: 1.3).help("最后 30 天的倒计时进度")
             HStack(spacing: 18) {
                 if item.preferredURL != nil {
@@ -778,16 +811,16 @@ private struct HeroDeadlineCard: View {
         .padding(.horizontal, 17).padding(.top, 12)
         .frame(maxWidth: .infinity).frame(height: 206)
         .background {
-            SummitArt()
-                .overlay(LinearGradient(colors: [.clear, .black.opacity(0.48)], startPoint: .center, endPoint: .bottom))
+            ConferenceLandscape(conference: item.conference)
         }
         .background(Color(red: 0.02, green: 0.14, blue: 0.16))
-        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 5, y: 3)
     }
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd  HH:mm"
+        f.dateFormat = "yyyy.MM.dd   HH:mm"
         return f
     }()
 }
@@ -821,14 +854,17 @@ private struct ConferenceRowView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 if let date = item.deadlineDate {
-                    VStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: -1) {
                         Text(date, format: .dateTime.month(.abbreviated).locale(Locale(identifier: "zh_CN")))
-                            .font(.system(size: 10.5, weight: .medium)).foregroundStyle(.secondary)
+                            .font(.system(size: 9.5, weight: .semibold))
                         Text(String(format: "%02d", Calendar.current.component(.day, from: date)))
-                            .font(.system(size: 20, weight: .medium, design: .serif)).monospacedDigit()
-                    }.frame(width: 33)
+                            .font(.system(size: 19, weight: .semibold, design: .serif)).monospacedDigit()
+                    }
+                    .foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 2)
+                    .padding(.leading, 8).frame(width: 73, height: 44, alignment: .leading)
+                    .background { ConferenceLandscape(conference: item.conference, thumbnail: true) }
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
-                Rectangle().fill(Color.primary.opacity(0.13)).frame(width: 1, height: 29)
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 7) {
                         Text(item.conference).font(.system(size: 13.5, weight: .semibold))
@@ -839,7 +875,7 @@ private struct ConferenceRowView: View {
                     }
                     HStack(spacing: 6) {
                         if let date = item.deadlineDate {
-                            Text(date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+                            Text(date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
                                 .monospacedDigit().fixedSize()
                         }
                         Text(item.displayType).fixedSize()
@@ -855,18 +891,20 @@ private struct ConferenceRowView: View {
                     Text(item.remaining(now: now))
                         .font(.system(size: 12, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(urgencyColor).fixedSize()
-                    HStack(spacing: 11) {
+                    HStack(spacing: 9) {
                         Button(action: onToggleStar) {
                             Image(systemName: isStarred ? "star.fill" : "star")
                                 .foregroundStyle(isStarred ? Color.orange : Color.secondary)
                         }.help(isStarred ? "取消收藏" : "收藏")
+                        .opacity(isHovering || isExpanded || isStarred ? 1 : 0)
                         Button(action: onExportCalendar) { Image(systemName: "calendar.badge.plus") }.help("加入日历")
+                            .opacity(isHovering || isExpanded ? 1 : 0)
                         Button(action: onToggleExpand) { Image(systemName: isExpanded ? "chevron.up" : "chevron.down") }
                             .help(isExpanded ? "收起详情" : "展开详情")
                     }.font(.system(size: 11)).foregroundStyle(.secondary).buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 5).padding(.vertical, 12)
+            .padding(.horizontal, 3).padding(.vertical, 9)
             .contentShape(Rectangle()).onTapGesture(perform: onOpen)
             .help(item.full_name ?? item.conference)
 
@@ -874,11 +912,18 @@ private struct ConferenceRowView: View {
             if isExpanded {
                 Divider().padding(.vertical, 2)
                 VStack(alignment: .leading, spacing: 4) {
-                    if let full = item.full_name, !full.isEmpty {
-                        Text(full)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.primary.opacity(0.85))
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(item.conference).font(.system(size: 17, weight: .bold, design: .serif))
+                        if let full = item.full_name, !full.isEmpty {
+                            Text(full).font(.system(size: 11)).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: 195, alignment: .leading)
+                    .padding(12).frame(maxWidth: .infinity, minHeight: 125, alignment: .leading)
+                    .background { ConferenceLandscape(conference: item.conference) }
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .padding(.bottom, 4)
                     HStack(spacing: 10) {
                         if let date = item.date, !date.isEmpty {
                             Label(date, systemImage: "calendar")
@@ -919,9 +964,9 @@ private struct ConferenceRowView: View {
                     .padding(.top, 3)
                 }.padding(10)
             }
-            Rectangle().fill(Color.primary.opacity(0.09)).frame(height: 0.7)
+            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.7).padding(.leading, 88)
         }
-        .background(Color.pine.opacity(isExpanded ? 0.07 : isHovering ? 0.045 : 0))
+        .background(Color.pine.opacity(isExpanded ? 0.07 : isHovering ? 0.055 : 0), in: RoundedRectangle(cornerRadius: 10))
         .onHover { isHovering = $0 }
     }
 

@@ -29,6 +29,9 @@ else
     FLAGS=(-sdk "$SDK" -target arm64-apple-macosx14.0 -swift-version 5 -O -whole-module-optimization)
     mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources" "$WIDGET/Contents/MacOS"
     cp CCFDDLReminder/Info.plist "$BUNDLE/Contents/"
+    mkdir -p "$WIDGET/Contents/Resources"
+    cp -R windows/assets/Landscapes "$BUNDLE/Contents/Resources/"
+    cp -R windows/assets/Landscapes "$WIDGET/Contents/Resources/"
     cp windows/assets/Summit.png "$BUNDLE/Contents/Resources/"
     PLIST="$WIDGET/Contents/Info.plist"
     cp CCFDDLWidget/Info.plist "$PLIST"
@@ -41,10 +44,15 @@ else
     # WidgetKit 必须由 NSExtensionMain 初始化扩展上下文，再进入 Swift @main。
     swiftc "${FLAGS[@]}" -parse-as-library -application-extension \
         -Xlinker -e -Xlinker _NSExtensionMain \
-        Shared/SharedModels.swift CCFDDLWidget/CCFDDLWidget.swift -o "$WIDGET_BIN"
+        Shared/SharedModels.swift Shared/ConferenceScenery.swift CCFDDLWidget/CCFDDLWidget.swift -o "$WIDGET_BIN"
     swiftc "${FLAGS[@]}" Shared/*.swift CCFDDLReminder/*.swift -o "$BUNDLE/Contents/MacOS/CCFDDLReminder"
 fi
 
+for asset in windows/assets/Landscapes/*.jpg; do
+    for target in "$BUNDLE" "$WIDGET"; do
+        cmp "$asset" "$target/Contents/Resources/Landscapes/${asset##*/}"
+    done
+done
 # 错误入口的二进制也能通过签名和 pluginkit 注册，必须另验。
 if ! nm -arch arm64 -u "$WIDGET_BIN" | grep -E '(^|[[:space:]])_NSExtensionMain$' >/dev/null; then
     echo "构建失败：小组件缺少 NSExtensionMain 入口。" >&2
