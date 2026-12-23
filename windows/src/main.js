@@ -40,7 +40,7 @@ const WIDGET_SIZES = {
 };
 
 function appVersion() {
-  return app.getVersion() || '2.2.0';
+  return app.getVersion() || '2.2.1';
 }
 
 function broadcastState() {

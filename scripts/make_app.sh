@@ -13,13 +13,43 @@ cleanup() {
 }
 trap cleanup EXIT
 mkdir -p "$ROOT/.build-artifacts.noindex"
-xcodebuild -project "$ROOT/CCFDDLReminder.xcodeproj" -scheme CCFDDLReminder \
-    -configuration Release -derivedDataPath "$STAGING/build" \
-    CODE_SIGNING_ALLOWED=NO build > "$ROOT/xcodebuild.log" 2>&1 || {
-    tail -60 "$ROOT/xcodebuild.log"; exit 1;
-}
 BUNDLE="$STAGING/CCFDDLReminder.app"
-cp -R "$STAGING/build/Build/Products/Release/CCFDDLReminder.app" "$BUNDLE"
+WIDGET="$BUNDLE/Contents/PlugIns/CCFDDLWidget.appex"
+WIDGET_BIN="$WIDGET/Contents/MacOS/CCFDDLWidget"
+if [[ "$(xcode-select -p)" == */Contents/Developer ]]; then
+    xcodebuild -project "$ROOT/CCFDDLReminder.xcodeproj" -scheme CCFDDLReminder \
+        -configuration Release -derivedDataPath "$STAGING/build" \
+        CODE_SIGNING_ALLOWED=NO build > "$ROOT/xcodebuild.log" 2>&1 || {
+        tail -60 "$ROOT/xcodebuild.log"; exit 1;
+    }
+    cp -R "$STAGING/build/Build/Products/Release/CCFDDLReminder.app" "$BUNDLE"
+else
+    # Command Line Tools 的部分 SDK 缺少 SwiftUI 宏插件，可用 SDKROOT 指定完整 SDK。
+    SDK="${SDKROOT:-$(xcrun --show-sdk-path)}"
+    FLAGS=(-sdk "$SDK" -target arm64-apple-macosx14.0 -swift-version 5 -O -whole-module-optimization)
+    mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources" "$WIDGET/Contents/MacOS"
+    cp CCFDDLReminder/Info.plist "$BUNDLE/Contents/"
+    cp windows/assets/Summit.png "$BUNDLE/Contents/Resources/"
+    PLIST="$WIDGET/Contents/Info.plist"
+    cp CCFDDLWidget/Info.plist "$PLIST"
+    plutil -replace CFBundleExecutable -string CCFDDLWidget "$PLIST"
+    plutil -replace CFBundleIdentifier -string com.ccfddl.reminder.widget "$PLIST"
+    plutil -replace CFBundleName -string CCFDDLWidget "$PLIST"
+    plutil -replace CFBundlePackageType -string 'XPC!' "$PLIST"
+    plutil -insert LSMinimumSystemVersion -string 14.0 "$PLIST"
+
+    # WidgetKit 必须由 NSExtensionMain 初始化扩展上下文，再进入 Swift @main。
+    swiftc "${FLAGS[@]}" -parse-as-library -application-extension \
+        -Xlinker -e -Xlinker _NSExtensionMain \
+        Shared/SharedModels.swift CCFDDLWidget/CCFDDLWidget.swift -o "$WIDGET_BIN"
+    swiftc "${FLAGS[@]}" Shared/*.swift CCFDDLReminder/*.swift -o "$BUNDLE/Contents/MacOS/CCFDDLReminder"
+fi
+
+# 错误入口的二进制也能通过签名和 pluginkit 注册，必须另验。
+if ! nm -arch arm64 -u "$WIDGET_BIN" | grep -E '(^|[[:space:]])_NSExtensionMain$' >/dev/null; then
+    echo "构建失败：小组件缺少 NSExtensionMain 入口。" >&2
+    exit 1
+fi
 mkdir -p "$BUNDLE/Contents/Resources"
 cp "$ROOT/assets/AppIcon.icns" "$BUNDLE/Contents/Resources/AppIcon.icns"
 codesign --force --sign - --entitlements "$ROOT/CCFDDLWidget/CCFDDLWidget.entitlements" "$BUNDLE/Contents/PlugIns/CCFDDLWidget.appex"

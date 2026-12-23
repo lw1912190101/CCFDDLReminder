@@ -169,7 +169,7 @@ class DataStore {
     });
   }
 
-  async refreshData(appVersion = '2.2.0', maxAttempts = 2) {
+  async refreshData(appVersion = '2.2.1', maxAttempts = 2) {
     if (this.isUpdating) return { ok: false, busy: true };
     this.isUpdating = true;
     this.updateMessage = '正在从 ccfddl.com 获取最新会议数据…';

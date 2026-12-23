@@ -1,7 +1,7 @@
 {
   "name": "ccfddl-reminder-windows",
   "productName": "CCFDDLReminder",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Windows 任务栏倒计时与 CCF 会议截止提醒工具，支持 385 会议库可视化选择与桌面悬浮小组件",
   "main": "src/main.js",
   "scripts": {

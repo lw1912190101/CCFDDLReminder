@@ -285,7 +285,7 @@ final class DataStore: ObservableObject {
             updateMessage = "正在从 ccfddl.com 获取最新会议数据…"
         }
 
-        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.2.0"
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.2.1"
         let dataURL = dataFile
         let dirURL = appSupportDir
 
