@@ -95,6 +95,11 @@ struct CCFWidgetEntryView: View {
     var entry: CCFEntry
 
     private var fullColor: Bool { renderingMode == .fullColor }
+    @Environment(\.colorScheme) private var colorScheme
+    private var pine: Color {
+        colorScheme == .dark ? Color(red: 0.52, green: 0.83, blue: 0.75)
+                             : Color(red: 0.03, green: 0.36, blue: 0.33)
+    }
     private var detailColor: Color { fullColor ? .secondary : .primary }
 
     private func urgencyColor(for item: ConferenceItem) -> Color {
@@ -102,20 +107,11 @@ struct CCFWidgetEntryView: View {
         switch item.urgency(now: entry.date) {
         case .critical, .expired: return .red
         case .soon: return .orange
-        case .upcoming: return .blue
-        case .later: return .blue
+        case .upcoming, .later: return pine
         }
     }
 
-    private func ccfBadgeColor(for item: ConferenceItem) -> Color {
-        guard fullColor else { return .primary }
-        switch item.ccf.ccf?.uppercased() {
-        case "A": return .red
-        case "B": return .blue
-        case "C": return .teal
-        default: return .secondary
-        }
-    }
+    private var ccfBadgeColor: Color { fullColor ? pine : .primary }
 
     var body: some View {
         Group {
@@ -165,8 +161,8 @@ struct CCFWidgetEntryView: View {
 
     private var header: some View {
         HStack(spacing: 5) {
-            Image(systemName: "calendar.badge.clock").widgetAccentable()
-            Text("CCF 会议截止").fontWeight(.semibold)
+            Image(systemName: "mountain.2.fill").foregroundStyle(ccfBadgeColor).widgetAccentable()
+            Text("CCF DDL").font(.system(size: 14, weight: .bold, design: .serif))
             Spacer(minLength: 2)
             if family != .systemSmall {
                 Text("\(entry.items.count) 项待投")
@@ -179,23 +175,9 @@ struct CCFWidgetEntryView: View {
     }
 
     private func badge(_ item: ConferenceItem) -> some View {
-        let color = ccfBadgeColor(for: item)
-        return Text(item.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
-            .font(.system(size: 9.5, weight: .bold))
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2.5)
-            .foregroundStyle(color)
-            .background(
-                fullColor ? color.opacity(0.12) : Color.clear,
-                in: Capsule()
-            )
-            .overlay(
-                Capsule().strokeBorder(
-                    fullColor ? color.opacity(0.28) : .primary.opacity(0.6),
-                    lineWidth: 0.75
-                )
-            )
-            .fixedSize()
+        Text(item.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
+            .font(.system(size: 10, weight: .semibold, design: .monospaced))
+            .foregroundStyle(ccfBadgeColor).fixedSize()
     }
 
     private func countdown(_ item: ConferenceItem, size: CGFloat) -> some View {
@@ -203,8 +185,8 @@ struct CCFWidgetEntryView: View {
         let value = seconds >= 86400 ? seconds / 86400 : (seconds >= 3600 ? seconds / 3600 : max(1, seconds / 60))
         let unit = seconds >= 86400 ? "天" : (seconds >= 3600 ? "小时" : "分钟")
         return HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text("\(value)")
-                .font(.system(size: size, weight: .bold, design: .rounded))
+            Text(seconds < 60 ? "<1" : "\(value)")
+                .font(.system(size: size, weight: .medium, design: .serif))
                 .monospacedDigit()
                 .widgetAccentable()
             Text(unit + "后截止")
@@ -262,14 +244,14 @@ struct CCFWidgetEntryView: View {
     private func small(_ item: ConferenceItem) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Image(systemName: "calendar.badge.clock").widgetAccentable()
+                Image(systemName: "mountain.2.fill").foregroundStyle(ccfBadgeColor).widgetAccentable()
                 Spacer()
                 badge(item)
             }
             .font(.system(size: 12, weight: .semibold))
 
             Text(item.conference)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 16, weight: .bold, design: .serif))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
 
@@ -296,7 +278,7 @@ struct CCFWidgetEntryView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 6) {
                             Text(item.conference)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.system(size: 16, weight: .bold, design: .serif))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
@@ -329,7 +311,7 @@ struct CCFWidgetEntryView: View {
                                         if let ccf = next.ccf.ccf {
                                             Text(ccf)
                                                 .font(.system(size: 9, weight: .bold))
-                                                .foregroundStyle(ccfBadgeColor(for: next))
+                                                .foregroundStyle(ccfBadgeColor)
                                         }
                                     }
                                     Text(next.remaining(now: entry.date))
@@ -369,7 +351,7 @@ struct CCFWidgetEntryView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         Text(item.conference)
-                            .font(.system(size: 20, weight: .bold))
+                            .font(.system(size: 20, weight: .bold, design: .serif))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                         Spacer(minLength: 4)
@@ -413,7 +395,7 @@ struct CCFWidgetEntryView: View {
                                 if let ccf = next.ccf.ccf {
                                     Text("CCF \(ccf)")
                                         .font(.system(size: 9, weight: .bold))
-                                        .foregroundStyle(ccfBadgeColor(for: next))
+                                        .foregroundStyle(ccfBadgeColor)
                                 }
                             }
                             Text(subtitleText(next))

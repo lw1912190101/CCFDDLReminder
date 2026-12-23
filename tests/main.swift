@@ -198,4 +198,44 @@ do {
     expect(SoftwareRelease.versionParts("1..2") == nil, "畸形版本应返回 nil")
 }
 
-print("✅ 全部单元测试通过（偏好迁移、多时区与 RSS 解析、主截稿分类、学科/收藏/隐藏筛选、ICS 导出、版本比较）")
+// 手动选择、会议库预览、时间边界和通知窗口
+do {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let store = SharedDataStore.shared
+    func item(_ name: String, _ type: String, _ days: Double, _ level: String?) -> ConferenceItem {
+        ConferenceItem(
+            title: name, conference: name + " 2027", type: type, link: "", guid: "\(name)-\(days)",
+            deadline: nil, deadline_ts: now.timeIntervalSince1970 + days * 86400,
+            full_name: nil, date: nil, location: nil, website: nil, dblp: nil,
+            category: .init(abbr: "DS", name: nil), ccf: .init(ccf: level)
+        )
+    }
+    let paper = item("FCCM", "Paper Submission", 25, "C")
+    let abstract = item("FCCM", "Abstract Deadline", 18, "C")
+    let decision = item("FCCM", "Notification", 1, "C")
+    let other = item("SIGIR-AP", "Paper Submission", 2, "A")
+    let unranked = item("Example", "Deadline", 4, nil)
+    let items = [paper, other, decision, abstract, unranked, item("FCCM", "Paper Submission", 0, "C")]
+    var prefs = Preferences()
+    expect(store.filter(items, with: prefs, now: now) == [other], "自动筛选仍按级别和类型生效")
+    prefs.categories = ["AI"]
+    prefs.keywords = ["NLP"]
+    prefs.excluded_conferences = ["FCCM"]
+    prefs.included_conferences = [" fccm ", "SIGIR"]
+    expect(store.filter(items, with: prefs, now: now) == [abstract, paper], "主动勾选应优先，不能误选 SIGIR-AP")
+    expect(SharedDataStore.missingConferences(prefs.included_conferences, in: [abstract, paper]) == ["SIGIR"], "多选时列出无匹配截止的会议")
+    expect(store.upcoming(items, with: prefs, now: now).isEmpty, "远期倒计时不应提前触发通知")
+    expect(abstract.compactRemaining(now: now) == "18天", "菜单栏倒计时应正确")
+    expect(store.catalogDeadlines(items, with: prefs, now: now)["fccm"] == abstract, "预览应取最早匹配的未来截止")
+    expect(store.filter(items, with: prefs, now: abstract.deadlineDate!) == [paper], "到达摘要截止瞬间自动切换到论文")
+    prefs.hidden_ids = [abstract.id]
+    expect(store.catalogDeadlines(items, with: prefs, now: now)["fccm"] == paper, "预览跳过隐藏项")
+    prefs.deadline_types = ["Abstract Deadline"]
+    expect(store.filter(items, with: prefs, now: now).isEmpty, "隐藏项和未启用类型不可回退显示")
+    prefs.deadline_types = ["Paper Submission"]
+    prefs.included_conferences.append("Example")
+    expect(store.filter(items, with: prefs, now: now) == [unranked, paper], "支持多选和未评级旧缓存")
+    expect(store.upcoming(items, with: prefs, now: now) == [unranked], "只通知提醒窗口内的会议")
+}
+
+print("✅ 全部单元测试通过（偏好迁移、多时区与 RSS 解析、主截稿分类、勾选倒计时与通知窗口、学科/收藏/隐藏筛选、ICS 导出、版本比较）")

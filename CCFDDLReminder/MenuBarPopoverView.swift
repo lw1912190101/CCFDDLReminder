@@ -24,10 +24,53 @@ private enum DeadlineBucket: String, CaseIterable, Identifiable {
 
     var tint: Color {
         switch self {
-        case .urgent: return .red
-        case .month: return .blue
+        case .urgent: return .ember
+        case .month: return .pine
         case .later: return .secondary
         }
+    }
+}
+
+// 与系统深浅色同步。印刷感的标题与等宽数字分别承担名称和读数。
+extension Color {
+    static let paper = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.078, green: 0.113, blue: 0.119, alpha: 1)
+            : NSColor(srgbRed: 0.979, green: 0.977, blue: 0.96, alpha: 1)
+    })
+    static let pine = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.52, green: 0.83, blue: 0.75, alpha: 1)
+            : NSColor(srgbRed: 0.03, green: 0.36, blue: 0.33, alpha: 1)
+    })
+    static let ember = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 1, green: 0.67, blue: 0.55, alpha: 1)
+            : NSColor(srgbRed: 0.72, green: 0.22, blue: 0.13, alpha: 1)
+    })
+    static let moon = Color(red: 1, green: 0.88, blue: 0.65)
+}
+
+struct SummitArt: View {
+    private static let landscape = Bundle.main.url(forResource: "Summit", withExtension: "png")
+        .flatMap { NSImage(contentsOf: $0) }
+
+    var body: some View {
+        if let landscape = Self.landscape {
+            Image(nsImage: landscape).resizable().scaledToFill().accessibilityHidden(true)
+        }
+    }
+}
+
+struct SummitMark: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Image(systemName: "mountain.2.fill")
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(Color.pine)
+            Circle().fill(Color(red: 0.94, green: 0.59, blue: 0.27))
+                .frame(width: 6, height: 6).offset(x: 2, y: -1)
+        }.accessibilityHidden(true)
     }
 }
 
@@ -42,6 +85,8 @@ struct MenuBarPopoverView: View {
 
     @State private var selectedTab: PopoverTab = .upcoming
     @State private var searchText = ""
+    @State private var showSearch = false
+    @FocusState private var searchFocused: Bool
     @State private var quickLevel: String? = nil
     @State private var searchAllCached = false
     @State private var expandedItemID: String? = nil
@@ -155,95 +200,48 @@ struct MenuBarPopoverView: View {
             footerBar
         }
         .frame(width: 430, height: 580)
-        .background(.ultraThinMaterial)
+        .background(Color.paper)
+        .tint(Color.pine)
+        .onChange(of: store.preferences.included_conferences, initial: true) { _, _ in
+            // 勾选后直接显示所有已关注的未来截止，不受“临近”天数或旧搜索条件影响。
+            showSearch = false
+            selectedTab = store.preferences.hasSelection ? .all : .upcoming
+            searchText = ""
+            quickLevel = nil
+            searchAllCached = false
+            expandedItemID = nil
+        }
     }
 
     // MARK: - 顶部标题栏
 
     private var headerBar: some View {
         HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.accentColor.opacity(0.24), Color.accentColor.opacity(0.10)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 32, height: 32)
-                Image(systemName: "calendar.badge.clock")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-            }
-
-            VStack(alignment: .leading, spacing: 1.5) {
-                HStack(spacing: 6) {
-                    Text("CCF 会议截止")
-                        .font(.system(size: 14, weight: .bold))
-                    Text("未来 \(store.preferences.remind_days_ahead) 天")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.primary.opacity(0.065), in: Capsule())
-                }
-                Text(headerSubtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
+            SummitMark()
+            Text("CCF DDL")
+                .font(.system(size: 19, weight: .bold, design: .serif))
+                .tracking(0.4)
+            Divider().frame(height: 13)
+            Text(store.now.formatted(.dateTime.locale(Locale(identifier: "zh_CN")).month().day().weekday()))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 2)
             Button(action: onOpenCatalog) {
-                HStack(spacing: 4) {
-                    Image(systemName: "checklist")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text("选会议")
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.accentColor.opacity(0.13), in: Capsule())
-                .foregroundStyle(Color.accentColor)
+                Label("选会议", systemImage: "plus")
+                    .labelStyle(.titleAndIcon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color.pine)
+                    .padding(.horizontal, 10).frame(height: 27)
+                    .background(Color.pine.opacity(0.1), in: RoundedRectangle(cornerRadius: 8))
             }
-            .buttonStyle(.plain)
-            .help("打开 385 个 CCF 会议库可视化勾选")
-
-            Button {
-                store.runUpdateNow(userInitiated: true)
-            } label: {
-                if store.isUpdating {
-                    ProgressView().controlSize(.small).frame(width: 16, height: 16)
-                } else {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 13, weight: .medium))
-                }
-            }
-            .buttonStyle(.borderless)
-            .disabled(store.isUpdating)
-            .help("立即更新会议数据")
-
+            .help("选择关注或排除的会议")
             Button(action: onOpenSettings) {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 13, weight: .medium))
-            }
-            .buttonStyle(.borderless)
-            .help("偏好设置 (⌘,)")
+                Image(systemName: "gearshape").font(.system(size: 15)).frame(width: 22, height: 26)
+            }.help("偏好设置")
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-    }
-
-    private var headerSubtitle: String {
-        if store.isUpdating { return "正在同步 ccfddl.com 最新数据…" }
-        if store.items.isEmpty { return "尚未获取会议数据" }
-        let whitelistHint = store.preferences.included_conferences.isEmpty
-            ? ""
-            : " · 已关注 \(store.preferences.included_conferences.count) 场"
-        return "\(upcomingItems.count) 项临近 · \(filteredItems.count) 项待投\(whitelistHint)"
+        .buttonStyle(.plain)
+        .padding(.horizontal, 18)
+        .padding(.top, 15).padding(.bottom, 7)
     }
 
     private var updateBanner: some View {
@@ -280,119 +278,83 @@ struct MenuBarPopoverView: View {
     // MARK: - 搜索框、标签页与快速级别筛选
 
     private var searchAndTabs: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                TextField("搜索会议简称、全称、领域或备注…", text: $searchText)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
-                if !searchText.isEmpty {
-                    Button {
-                        searchText = ""
-                        searchAllCached = false
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6.5)
-            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
-
-            HStack(spacing: 6) {
-                tabButton(.upcoming, count: upcomingItems.count)
+        VStack(spacing: 0) {
+            HStack(spacing: 19) {
                 tabButton(.all, count: filteredItems.count)
+                tabButton(.upcoming, count: upcomingItems.count)
+                    .help("未来 \(store.preferences.remind_days_ahead) 天")
                 tabButton(.starred, count: starredItems.count)
-
-                Spacer(minLength: 4)
-
-                HStack(spacing: 3) {
-                    levelChip(nil, label: "全")
-                    levelChip("A", label: "A")
-                    levelChip("B", label: "B")
-                    levelChip("C", label: "C")
+                Spacer(minLength: 2)
+                Menu {
+                    Button("全部级别") { quickLevel = nil }
+                    ForEach(DataStore.allCCFLevels, id: \.self) { level in
+                        Button("CCF \(level)") { quickLevel = level }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(quickLevel.map { "CCF \($0)" } ?? "全部级别")
+                        Image(systemName: "chevron.down").font(.system(size: 9))
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(quickLevel == nil ? Color.secondary : Color.pine)
                 }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                Button {
+                    showSearch.toggle()
+                    searchFocused = showSearch
+                    if !showSearch { searchText = ""; searchAllCached = false }
+                } label: {
+                    Image(systemName: showSearch ? "xmark" : "magnifyingglass")
+                        .font(.system(size: 13, weight: .medium)).frame(width: 22, height: 30)
+                }
+                .buttonStyle(.plain).keyboardShortcut("f", modifiers: .command)
+                .help("搜索会议 (⌘F)")
             }
-
-            if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && searchAllCached {
-                HStack(spacing: 6) {
-                    Image(systemName: "globe")
-                        .font(.system(size: 10))
-                    Text("当前正在全部 \(store.items.count) 条缓存会议中搜索（忽略个人筛选）")
-                        .font(.system(size: 10.5))
-                    Spacer()
-                    Button("恢复筛选") { searchAllCached = false }
-                        .font(.system(size: 10.5, weight: .semibold))
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.accentColor)
+            if showSearch {
+                HStack(spacing: 7) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    TextField("搜索会议、领域或备注", text: $searchText)
+                        .textFieldStyle(.plain).focused($searchFocused)
+                        .onAppear { searchFocused = true }
+                        .onChange(of: searchText) { _, text in
+                            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { searchAllCached = false }
+                        }
+                    if !searchText.isEmpty {
+                        Button { searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).help("清空搜索")
+                    }
                 }
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 6))
+                .font(.system(size: 12))
+                .padding(9).background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 8))
+                .padding(.vertical, 9)
+                if searchAllCached {
+                    HStack {
+                        Text("正在搜索全部会议，已忽略个人筛选").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("恢复筛选") { searchAllCached = false }.buttonStyle(.plain).foregroundStyle(Color.pine)
+                    }.font(.caption).padding(.bottom, 9)
+                }
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 18)
     }
 
     private func tabButton(_ tab: PopoverTab, count: Int) -> some View {
-        let isSelected = selectedTab == tab && !searchAllCached
+        let selected = selectedTab == tab && !searchAllCached
         return Button {
             searchAllCached = false
             selectedTab = tab
         } label: {
             HStack(spacing: 4) {
-                Text(tab.rawValue)
-                    .font(.system(size: 11.5, weight: isSelected ? .semibold : .medium))
-                Text("\(count)")
-                    .font(.system(size: 10, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(isSelected ? Color.accentColor : .secondary)
+                Text(tab.rawValue).font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                Text("\(count)").font(.system(size: 11, design: .monospaced))
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4.5)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
-            )
-            .foregroundStyle(isSelected ? Color.accentColor : .primary)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func levelChip(_ level: String?, label: String) -> some View {
-        let active = quickLevel == level
-        return Button {
-            quickLevel = level
-        } label: {
-            Text(label)
-                .font(.system(size: 10.5, weight: active ? .bold : .medium))
-                .frame(minWidth: 22)
-                .padding(.horizontal, 4)
-                .padding(.vertical, 3.5)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(active ? levelAccentColor(level).opacity(0.18) : Color.primary.opacity(0.045))
-                )
-                .foregroundStyle(active ? levelAccentColor(level) : .secondary)
-        }
-        .buttonStyle(.plain)
-        .help(level.map { "仅看 CCF \($0)" } ?? "显示全部已选级别")
-    }
-
-    private func levelAccentColor(_ level: String?) -> Color {
-        switch level {
-        case "A": return .red
-        case "B": return .blue
-        case "C": return .teal
-        default: return .accentColor
-        }
+            .foregroundStyle(selected ? Color.pine : Color.secondary)
+            .frame(height: 36).contentShape(Rectangle())
+            .overlay(alignment: .bottom) {
+                if selected { Capsule().fill(Color.pine).frame(height: 2) }
+            }
+        }.buttonStyle(.plain)
     }
 
     // MARK: - 列表内容区
@@ -403,7 +365,7 @@ struct MenuBarPopoverView: View {
                 emptyState(
                     symbol: store.isUpdating ? "arrow.triangle.2.circlepath" : "tray",
                     title: store.isUpdating ? "正在获取会议数据…" : "暂无本地会议数据",
-                    detail: store.isUpdating ? "首次抓取约需数秒，请稍候" : "点击下方按钮从 ccfddl.com 同步最新截止日期与 385 个会议库",
+                    detail: store.isUpdating ? "首次抓取约需数秒，请稍候" : "从 ccfddl.com 同步会议库和最新截止日期",
                     primaryTitle: store.isUpdating ? nil : "立即获取数据",
                     primaryAction: { store.runUpdateNow(userInitiated: true) },
                     secondaryTitle: nil,
@@ -413,12 +375,11 @@ struct MenuBarPopoverView: View {
                 emptyFilteredState
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
                         if showHeroCard, let hero = displayedItems.first {
                             HeroDeadlineCard(
                                 item: hero,
                                 now: store.now,
-                                remindDaysAhead: store.preferences.remind_days_ahead,
                                 isStarred: store.isStarred(hero),
                                 onOpen: { openURL(hero.preferredURL) },
                                 onOpenDBLP: { openURL(hero.dblpURL) },
@@ -426,7 +387,7 @@ struct MenuBarPopoverView: View {
                                 onExportCalendar: { store.exportToCalendar(hero) },
                                 onCopy: { store.copyDeadlineSummary(hero) }
                             )
-                            .padding(.bottom, 2)
+                            .padding(.bottom, 9)
                         }
 
                         if groupedListItems.count > 1 && !isSearchingOrSlicing {
@@ -443,7 +404,7 @@ struct MenuBarPopoverView: View {
                                         .foregroundStyle(.tertiary)
                                     Spacer()
                                 }
-                                .padding(.top, 4)
+                                .padding(.vertical, 8)
                                 .padding(.horizontal, 2)
 
                                 ForEach(items) { item in
@@ -453,6 +414,17 @@ struct MenuBarPopoverView: View {
                         } else {
                             ForEach(listItemsAfterHero) { item in
                                 rowView(for: item)
+                            }
+                        }
+
+                        if selectedTab == .all && !isSearchingOrSlicing && store.preferences.hasSelection {
+                            let missing = SharedDataStore.missingConferences(store.preferences.included_conferences, in: filteredItems)
+                            if !missing.isEmpty {
+                                Text("暂无匹配截止：\(missing.joined(separator: "、"))")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 4)
                             }
                         }
 
@@ -469,9 +441,10 @@ struct MenuBarPopoverView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
                 }
+                .id(store.preferences.included_conferences)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -532,6 +505,34 @@ struct MenuBarPopoverView: View {
             ))
         }
 
+        if store.preferences.hasSelection && selectedTab != .starred && quickLevel == nil && filteredItems.isEmpty {
+            var allTypes = store.preferences
+            allTypes.deadline_types = []
+            let dates = SharedDataStore.shared.filter(store.items, with: allTypes, now: store.now, respectHidden: false)
+            let hasDates = !dates.isEmpty
+            let hasHiddenMatch = dates.contains { store.preferences.acceptsDeadlineType($0.type) }
+            let other = dates.first { !store.preferences.hidden_ids.contains($0.id) }
+            let detail: String
+            if !hasHiddenMatch, let other {
+                detail = "\(other.conference) · \(other.displayType) 还剩 \(other.remaining(now: store.now))。可在筛选规则中开启此类型。"
+            } else if hasDates {
+                detail = "相关日期已隐藏，可在筛选规则中恢复。"
+            } else {
+                detail = "数据源暂未提供所选会议的下一次截止日期。已保留关注，同步到新日期后会自动显示。"
+            }
+            return AnyView(emptyState(
+                symbol: "calendar.badge.clock",
+                title: "已关注会议暂无匹配截止",
+                detail: detail,
+                primaryTitle: hasDates ? "调整筛选规则" : "刷新数据",
+                primaryAction: {
+                    if hasDates { onOpenSettings() } else { store.runUpdateNow() }
+                },
+                secondaryTitle: "查看会议库",
+                secondaryAction: onOpenCatalog
+            ))
+        }
+
         switch selectedTab {
         case .upcoming:
             if !filteredItems.isEmpty {
@@ -549,7 +550,7 @@ struct MenuBarPopoverView: View {
                 symbol: "checklist",
                 title: "暂无符合筛选条件的会议",
                 detail: "可以直接在可视化会议库中按 CCF 级别和学科勾选感兴趣的会议",
-                primaryTitle: "浏览 385 个 CCF 会议库",
+                primaryTitle: "浏览会议库",
                 primaryAction: onOpenCatalog,
                 secondaryTitle: "打开偏好设置",
                 secondaryAction: onOpenSettings
@@ -590,13 +591,24 @@ struct MenuBarPopoverView: View {
     ) -> some View {
         VStack(spacing: 10) {
             Spacer()
-            Image(systemName: symbol)
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.secondary)
+            if symbol == "calendar.badge.clock" || symbol == "tray" || symbol == "calendar.badge.checkmark" {
+                ZStack(alignment: .bottomLeading) {
+                    Color.clear
+                    Image(systemName: symbol).font(.system(size: 22, weight: .light))
+                        .foregroundStyle(.white).padding(14)
+                }
+                .frame(width: 268, height: 115)
+                .background { SummitArt() }
+                .background(Color.pine)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .padding(.bottom, 10)
+            } else {
+                Image(systemName: symbol).font(.system(size: 30, weight: .light)).foregroundStyle(Color.pine)
+            }
             Text(title)
-                .font(.system(size: 13.5, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
             Text(detail)
-                .font(.system(size: 11.5))
+                .font(.system(size: 12)).lineSpacing(3)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 28)
@@ -630,30 +642,27 @@ struct MenuBarPopoverView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer()
-            Button("会议库", action: onOpenCatalog)
-                .buttonStyle(.plain)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.secondary)
-            Text("·").foregroundStyle(.quaternary)
-            Button("设置", action: onOpenSettings)
-                .buttonStyle(.plain)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.secondary)
-            Text("·").foregroundStyle(.quaternary)
-            Button("退出", action: onQuit)
-                .buttonStyle(.plain)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.secondary)
+            Button {
+                store.runUpdateNow(userInitiated: true)
+            } label: {
+                if store.isUpdating { ProgressView().controlSize(.small) }
+                else { Image(systemName: "arrow.clockwise").frame(width: 22, height: 22) }
+            }.disabled(store.isUpdating).help("刷新会议数据")
+            Divider().frame(height: 12)
+            Button(action: onQuit) {
+                Image(systemName: "power").frame(width: 22, height: 22)
+            }.help("退出 CCF DDL")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .buttonStyle(.plain).foregroundStyle(.secondary)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
     }
 
     private var statusDotColor: Color {
-        if store.isUpdating { return .blue }
+        if store.isUpdating { return .pine }
         if store.lastUpdateFailed { return .red }
         if store.isDataStale { return .orange }
-        return .green
+        return .pine
     }
 
     private var footerStatusText: String {
@@ -673,7 +682,6 @@ struct MenuBarPopoverView: View {
 private struct HeroDeadlineCard: View {
     let item: ConferenceItem
     let now: Date
-    let remindDaysAhead: Int
     let isStarred: Bool
     let onOpen: () -> Void
     let onOpenDBLP: () -> Void
@@ -681,213 +689,110 @@ private struct HeroDeadlineCard: View {
     let onExportCalendar: () -> Void
     let onCopy: () -> Void
 
-    private var accentColor: Color {
-        switch item.urgency(now: now) {
-        case .critical, .expired: return .red
-        case .soon: return .orange
-        case .upcoming: return .blue
-        case .later: return .indigo
-        }
+    private var metadata: String {
+        [item.ccf.ccf.map { "CCF " + $0 }, item.category.abbr, item.displayType]
+            .compactMap { $0 }.joined(separator: "   /   ")
     }
 
-    /// 倒计时紧迫进度（窗口内越临近截稿进度条越满）
-    private var urgencyProgress: Double {
-        guard let dl = item.deadlineDate else { return 0.1 }
-        let remaining = max(0, dl.timeIntervalSince(now))
-        let window = Double(max(14, remindDaysAhead)) * 86400
-        return min(1.0, max(0.08, 1.0 - (remaining / window)))
+    private var countdown: some View {
+        let seconds = max(0, Int(item.deadlineDate?.timeIntervalSince(now) ?? 0))
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if seconds >= 86400 {
+                unit(String(seconds / 86400), "天")
+                unit(String(seconds / 3600 % 24), "时")
+            } else if seconds >= 3600 {
+                unit(String(seconds / 3600), "时")
+                unit(String(seconds / 60 % 60), "分")
+            } else {
+                unit(seconds < 60 ? "<1" : String(seconds / 60), "分")
+            }
+        }
+        .foregroundStyle(item.urgency(now: now) <= .soon ? Color(red: 1, green: 0.69, blue: 0.53) : Color.moon)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("剩余 " + item.remaining(now: now))
     }
 
-    private var bigNumberAndUnit: (number: String, tail: String) {
-        guard let dl = item.deadlineDate else { return ("—", "") }
-        let delta = max(0, Int(dl.timeIntervalSince(now)))
-        let days = delta / 86400
-        let hours = (delta % 86400) / 3600
-        if days > 0 {
-            return ("\(days)", hours > 0 ? "天 \(hours) 时后截止" : "天后截止")
+    private func unit(_ value: String, _ label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(value).font(.system(size: 39, weight: .medium, design: .serif)).monospacedDigit()
+            Text(label).font(.system(size: 13, weight: .medium)).padding(.trailing, 4)
         }
-        if hours > 0 {
-            let mins = (delta % 3600) / 60
-            return ("\(hours)", mins > 0 ? "时 \(mins) 分后截止" : "小时后截止")
-        }
-        let mins = max(1, delta / 60)
-        return ("\(mins)", "分钟后截止")
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Label("下一场截稿", systemImage: "sparkles")
-                    .font(.system(size: 10.5, weight: .bold))
-                    .foregroundStyle(accentColor)
-
-                if let ccf = item.ccf.ccf {
-                    Text("CCF \(ccf)")
-                        .font(.system(size: 9.5, weight: .bold))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1.5)
-                        .background(accentColor.opacity(0.16), in: Capsule())
-                        .foregroundStyle(accentColor)
-                }
-
-                if let abbr = item.category.abbr {
-                    Text(abbr)
-                        .font(.system(size: 9.5, weight: .semibold, design: .monospaced))
-                        .padding(.horizontal, 5.5)
-                        .padding(.vertical, 1.5)
-                        .background(Color.primary.opacity(0.07), in: Capsule())
-                        .foregroundStyle(.secondary)
-                }
-
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(metadata).font(.system(size: 11, weight: .semibold)).tracking(0.6)
                 Spacer()
-
                 Button(action: onToggleStar) {
                     Image(systemName: isStarred ? "star.fill" : "star")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(isStarred ? Color.orange : Color.secondary)
-                }
-                .buttonStyle(.plain)
-                .help(isStarred ? "取消收藏" : "收藏置顶")
+                        .foregroundStyle(isStarred ? Color.moon : .white)
+                        .font(.system(size: 14)).frame(width: 24, height: 24)
+                }.help(isStarred ? "取消收藏" : "收藏此会议")
             }
-
-            VStack(alignment: .leading, spacing: 2.5) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(item.conference)
-                        .font(.system(size: 17, weight: .bold))
-                        .lineLimit(1)
-                    Text(item.displayType)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(accentColor)
-                }
-                if let full = item.full_name, !full.isEmpty {
-                    Text(full)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                if let note = item.note, !note.isEmpty {
-                    Text(note)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Color.primary.opacity(0.055), in: RoundedRectangle(cornerRadius: 5))
-                        .lineLimit(1)
-                }
+            Text(item.conference)
+                .font(.system(size: 27, weight: .bold, design: .serif))
+                .lineLimit(1).minimumScaleFactor(0.68)
+                .frame(maxWidth: 260, alignment: .leading)
+                .help(item.full_name ?? item.conference)
+            if let note = item.note, !note.isEmpty {
+                Text(note).font(.system(size: 11)).lineLimit(1).frame(maxWidth: 212, alignment: .leading)
+                    .foregroundStyle(.white.opacity(0.84)).help(note)
             }
-
-            HStack(alignment: .lastTextBaseline, spacing: 6) {
-                let parts = bigNumberAndUnit
-                Text(parts.number)
-                    .font(.system(size: 30, weight: .heavy, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(accentColor)
-                Text(parts.tail)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(accentColor.opacity(0.9))
-                Spacer()
-                if let dl = item.deadlineDate {
-                    VStack(alignment: .trailing, spacing: 1) {
-                        Text(Self.dateFormatter.string(from: dl))
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .monospacedDigit()
-                        Text("本地截止时间")
-                            .font(.system(size: 9.5))
-                            .foregroundStyle(.secondary)
-                    }
-                }
+            Spacer(minLength: 3)
+            countdown
+            if let date = item.deadlineDate {
+                Text(Self.dateFormatter.string(from: date) + "  本地截止")
+                    .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.top, 1)
             }
-
-            // 紧迫度进度条
-            GeometryReader { geo in
+            Spacer(minLength: 8)
+            // 最后 30 天内以细线显示已过时间。
+            GeometryReader { proxy in
+                let left = item.deadlineDate?.timeIntervalSince(now) ?? 0
+                let elapsed = min(1, max(0, 1 - left / (30 * 86400)))
                 ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Color.primary.opacity(0.08))
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [accentColor.opacity(0.65), accentColor],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: max(8, geo.size.width * urgencyProgress))
+                    Rectangle().fill(.white.opacity(0.24))
+                    Rectangle().fill(Color.moon).frame(width: proxy.size.width * elapsed)
                 }
-            }
-            .frame(height: 4.5)
-
-            // 快捷操作栏
-            HStack(spacing: 6) {
+            }.frame(height: 1.3).help("最后 30 天的倒计时进度")
+            HStack(spacing: 18) {
                 if item.preferredURL != nil {
                     Button(action: onOpen) {
-                        Label("打开官网", systemImage: "safari")
-                            .font(.system(size: 11, weight: .semibold))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
-                            .background(accentColor, in: Capsule())
-                            .foregroundStyle(.white)
-                    }
-                    .buttonStyle(.plain)
+                        HStack(spacing: 4) { Text("会议官网"); Image(systemName: "arrow.up.right") }
+                    }.help(item.full_name ?? "打开会议官网")
                 }
-
                 Button(action: onExportCalendar) {
-                    Label("加入日历", systemImage: "calendar.badge.plus")
-                        .font(.system(size: 11, weight: .medium))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.primary.opacity(0.065), in: Capsule())
+                    HStack(spacing: 5) { Image(systemName: "calendar.badge.plus"); Text("加入日历") }
                 }
-                .buttonStyle(.plain)
-
-                Button(action: onCopy) {
-                    Image(systemName: "doc.on.doc")
-                        .font(.system(size: 10.5))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 4)
-                        .background(Color.primary.opacity(0.065), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .help("复制截止信息")
-
-                if item.dblpURL != nil {
-                    Button(action: onOpenDBLP) {
-                        Text("DBLP")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 4)
-                            .background(Color.primary.opacity(0.065), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-
                 Spacer()
+                if item.dblpURL != nil { Button("DBLP", action: onOpenDBLP) }
+                Button(action: onCopy) {
+                    Image(systemName: "doc.on.doc").frame(width: 24, height: 24)
+                }.help("复制截止信息")
             }
+            .font(.system(size: 11.5, weight: .medium)).frame(height: 39)
         }
-        .padding(13)
-        .background(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [accentColor.opacity(0.14), accentColor.opacity(0.04)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .strokeBorder(accentColor.opacity(0.28), lineWidth: 1)
-        )
+        .buttonStyle(.plain).foregroundStyle(.white)
+        .padding(.horizontal, 17).padding(.top, 12)
+        .frame(maxWidth: .infinity).frame(height: 206)
+        .background {
+            SummitArt()
+                .overlay(LinearGradient(colors: [.clear, .black.opacity(0.48)], startPoint: .center, endPoint: .bottom))
+        }
+        .background(Color(red: 0.02, green: 0.14, blue: 0.16))
+        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
     }
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd HH:mm"
+        f.dateFormat = "yyyy-MM-dd  HH:mm"
         return f
     }()
 }
 
-// MARK: - 会议卡片行（含左侧紧迫度色条 + 可展开详情区）
+// MARK: - 按本地日期排列的会议日程
 
 private struct ConferenceRowView: View {
     let item: ConferenceItem
@@ -906,222 +811,118 @@ private struct ConferenceRowView: View {
 
     private var urgencyColor: Color {
         switch item.urgency(now: now) {
-        case .critical, .expired: return .red
+        case .critical, .expired: return .ember
         case .soon: return .orange
-        case .upcoming: return .blue
-        case .later: return .secondary
-        }
-    }
-
-    private var ccfColor: Color {
-        switch item.ccf.ccf?.uppercased() {
-        case "A": return .red
-        case "B": return .blue
-        case "C": return .teal
-        default: return .secondary
+        default: return .pine
         }
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            // 左侧 3px 紧迫度色条
-            RoundedRectangle(cornerRadius: 2)
-                .fill(urgencyColor.opacity(0.85))
-                .frame(width: 3)
-                .padding(.vertical, 8)
-                .padding(.leading, 5)
-
-            VStack(alignment: .leading, spacing: 5) {
-                // 第一行：会议名 + CCF/领域标签 + 倒计时
-                HStack(alignment: .center, spacing: 6) {
-                    Text(item.conference)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-
-                    if let ccf = item.ccf.ccf, !ccf.isEmpty {
-                        Text("CCF \(ccf)")
-                            .font(.system(size: 9.5, weight: .bold))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(ccfColor.opacity(0.13), in: Capsule())
-                            .foregroundStyle(ccfColor)
-                            .fixedSize()
-                    }
-
-                    if let abbr = item.category.abbr, !abbr.isEmpty {
-                        Text(abbr)
-                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(Color.primary.opacity(0.06), in: Capsule())
-                            .foregroundStyle(.secondary)
-                            .fixedSize()
-                    }
-
-                    Spacer(minLength: 4)
-
-                    Text(item.remaining(now: now))
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(urgencyColor)
-                        .padding(.horizontal, 6.5)
-                        .padding(.vertical, 2)
-                        .background(urgencyColor.opacity(0.11), in: Capsule())
-                        .fixedSize()
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                if let date = item.deadlineDate {
+                    VStack(spacing: 0) {
+                        Text(date, format: .dateTime.month(.abbreviated).locale(Locale(identifier: "zh_CN")))
+                            .font(.system(size: 10.5, weight: .medium)).foregroundStyle(.secondary)
+                        Text(String(format: "%02d", Calendar.current.component(.day, from: date)))
+                            .font(.system(size: 20, weight: .medium, design: .serif)).monospacedDigit()
+                    }.frame(width: 33)
                 }
-
-                // 第二行：截止类型 + 轮次/备注（或全称）
-                HStack(spacing: 5) {
-                    Text(item.displayType)
-                        .font(.system(size: 10.5, weight: .medium))
-                        .foregroundStyle(.secondary)
-
-                    if let note = item.note, !note.isEmpty {
-                        Text("·").foregroundStyle(.quaternary)
-                        Text(note)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    } else if let fullName = item.full_name, !fullName.isEmpty {
-                        Text("·").foregroundStyle(.quaternary)
-                        Text(fullName)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                    }
-                }
-
-                // 第三行：精准本地截止时间 + 快捷操作
-                HStack(spacing: 8) {
-                    if let dl = item.deadlineDate {
-                        HStack(spacing: 4) {
-                            Image(systemName: "clock")
-                                .font(.system(size: 9.5))
-                            Text(Self.formatLocalDeadline(dl))
-                                .font(.system(size: 10.5, weight: .medium))
-                                .monospacedDigit()
-                        }
-                        .foregroundStyle(.secondary)
-                    }
-
-                    if let loc = item.location, !loc.isEmpty {
-                        Text(loc)
-                            .font(.system(size: 10))
-                            .foregroundStyle(.tertiary)
-                            .lineLimit(1)
-                    }
-
-                    Spacer(minLength: 4)
-
+                Rectangle().fill(Color.primary.opacity(0.13)).frame(width: 1, height: 29)
+                VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 7) {
+                        Text(item.conference).font(.system(size: 13.5, weight: .semibold))
+                            .lineLimit(1).minimumScaleFactor(0.85)
+                        if let level = item.ccf.ccf {
+                            Text("CCF " + level).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary).fixedSize()
+                        }
+                    }
+                    HStack(spacing: 6) {
+                        if let date = item.deadlineDate {
+                            Text(date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+                                .monospacedDigit().fixedSize()
+                        }
+                        Text(item.displayType).fixedSize()
+                        if let note = item.note, note.count < 22 {
+                            Text("· " + note).lineLimit(1).help(note)
+                        } else if let domain = item.category.abbr {
+                            Text("· " + domain)
+                        }
+                    }.font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(item.remaining(now: now))
+                        .font(.system(size: 12, weight: .semibold)).monospacedDigit()
+                        .foregroundStyle(urgencyColor).fixedSize()
+                    HStack(spacing: 11) {
                         Button(action: onToggleStar) {
                             Image(systemName: isStarred ? "star.fill" : "star")
-                                .font(.system(size: 11.5))
                                 .foregroundStyle(isStarred ? Color.orange : Color.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .opacity(isStarred || isHovering || isExpanded ? 1 : 0.35)
-                        .help(isStarred ? "取消收藏" : "收藏此会议")
-
-                        Button(action: onExportCalendar) {
-                            Image(systemName: "calendar.badge.plus")
-                                .font(.system(size: 11.5))
-                                .foregroundStyle(.secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .opacity(isHovering || isExpanded ? 1 : 0.35)
-                        .help("添加到 Apple 日历 (.ics)")
-
-                        Button(action: onToggleExpand) {
-                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.secondary)
-                                .frame(width: 16, height: 16)
-                        }
-                        .buttonStyle(.plain)
-                        .opacity(isHovering || isExpanded ? 1 : 0.45)
-                        .help(isExpanded ? "收起详情" : "展开会议详情与更多操作")
-                    }
+                        }.help(isStarred ? "取消收藏" : "收藏")
+                        Button(action: onExportCalendar) { Image(systemName: "calendar.badge.plus") }.help("加入日历")
+                        Button(action: onToggleExpand) { Image(systemName: isExpanded ? "chevron.up" : "chevron.down") }
+                            .help(isExpanded ? "收起详情" : "展开详情")
+                    }.font(.system(size: 11)).foregroundStyle(.secondary).buttonStyle(.plain)
                 }
+            }
+            .padding(.horizontal, 5).padding(.vertical, 12)
+            .contentShape(Rectangle()).onTapGesture(perform: onOpen)
+            .help(item.full_name ?? item.conference)
 
-                // 展开后的详情与操作抽屉
-                if isExpanded {
-                    Divider().padding(.vertical, 2)
-                    VStack(alignment: .leading, spacing: 4) {
-                        if let full = item.full_name, !full.isEmpty {
-                            Text(full)
-                                .font(.system(size: 11))
-                                .foregroundStyle(.primary.opacity(0.85))
+            // 展开后的详情与操作抽屉
+            if isExpanded {
+                Divider().padding(.vertical, 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    if let full = item.full_name, !full.isEmpty {
+                        Text(full)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.primary.opacity(0.85))
+                    }
+                    HStack(spacing: 10) {
+                        if let date = item.date, !date.isEmpty {
+                            Label(date, systemImage: "calendar")
                         }
-                        HStack(spacing: 10) {
-                            if let date = item.date, !date.isEmpty {
-                                Label(date, systemImage: "calendar")
-                            }
-                            if let loc = item.location, !loc.isEmpty {
-                                Label(loc, systemImage: "mappin.and.ellipse")
-                            }
+                        if let loc = item.location, !loc.isEmpty {
+                            Label(loc, systemImage: "mappin.and.ellipse")
                         }
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(.secondary)
+                    }
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
 
-                        if let note = item.note, !note.isEmpty {
-                            Text("备注：\(note)")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.secondary)
-                        }
+                    if let note = item.note, !note.isEmpty {
+                        Text("备注：\(note)")
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.secondary)
+                    }
 
-                        HStack(spacing: 6) {
-                            if item.preferredURL != nil {
-                                Button("官网", action: onOpen)
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.mini)
-                            }
-                            if item.dblpURL != nil {
-                                Button("DBLP", action: onOpenDBLP)
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.mini)
-                            }
-                            Button("复制", action: onCopy)
+                    HStack(spacing: 6) {
+                        if item.preferredURL != nil {
+                            Button("官网", action: onOpen)
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.mini)
+                        }
+                        if item.dblpURL != nil {
+                            Button("DBLP", action: onOpenDBLP)
                                 .buttonStyle(.bordered)
                                 .controlSize(.mini)
-                            Spacer()
-                            Button("隐藏此条", role: .destructive, action: onHide)
-                                .buttonStyle(.borderless)
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.red)
                         }
-                        .padding(.top, 3)
+                        Button("复制", action: onCopy)
+                            .buttonStyle(.bordered)
+                            .controlSize(.mini)
+                        Spacer()
+                        Button("隐藏此条", role: .destructive, action: onHide)
+                            .buttonStyle(.borderless)
+                            .font(.system(size: 10.5))
+                            .foregroundStyle(.red)
                     }
-                }
+                    .padding(.top, 3)
+                }.padding(10)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8.5)
+            Rectangle().fill(Color.primary.opacity(0.09)).frame(height: 0.7)
         }
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color.primary.opacity(isExpanded ? 0.075 : (isHovering ? 0.06 : 0.03)))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.primary.opacity(isExpanded || isHovering ? 0.14 : 0.06), lineWidth: 0.75)
-        )
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.12)) {
-                isHovering = hovering
-            }
-        }
-        .onTapGesture(perform: onOpen)
+        .background(Color.pine.opacity(isExpanded ? 0.07 : isHovering ? 0.045 : 0))
+        .onHover { isHovering = $0 }
     }
 
-    private static let deadlineFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "yyyy-MM-dd HH:mm"
-        return f
-    }()
-
-    private static func formatLocalDeadline(_ date: Date) -> String {
-        deadlineFormatter.string(from: date)
-    }
 }

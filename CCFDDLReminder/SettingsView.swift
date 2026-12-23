@@ -42,54 +42,59 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
-            VStack(alignment: .leading, spacing: 16) {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
-                    appIcon.frame(width: 42, height: 42)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("CCF DDL").font(.headline)
-                        Text("会议截止提醒").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 20)
-
-                List(selection: $selection) {
-                    ForEach(SettingsPane.allCases) { pane in
-                        HStack {
-                            Label(pane.rawValue, systemImage: pane.symbol)
-                            Spacer()
-                            if pane == .catalog && !store.preferences.included_conferences.isEmpty {
+                    SummitMark()
+                    Text("CCF DDL").font(.system(size: 19, weight: .bold, design: .serif))
+                }.padding(.leading, 15).padding(.top, 26).padding(.bottom, 24)
+                ForEach(SettingsPane.allCases) { pane in
+                    let active = selection == pane
+                    Button { selection = pane } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: pane.symbol).frame(width: 18)
+                            Text(pane.rawValue)
+                            Spacer(minLength: 0)
+                            if pane == .catalog && store.preferences.hasSelection {
                                 Text("\(store.preferences.included_conferences.count)")
-                                    .font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                                    .monospacedDigit()
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 1.5)
-                                    .background(Color.accentColor.opacity(0.15), in: Capsule())
-                                    .foregroundStyle(Color.accentColor)
+                                    .font(.system(size: 11, design: .monospaced))
                             }
                             if pane == .updates && updater.hasUpdate {
                                 Circle().fill(.orange).frame(width: 7, height: 7).accessibilityLabel("有新版本")
                             }
                         }
-                        .tag(pane)
-                    }
+                        .font(.system(size: 13, weight: active ? .semibold : .regular))
+                        .foregroundStyle(active ? Color.pine : .primary)
+                        .padding(.horizontal, 13).frame(height: 38)
+                        .background(active ? Color.pine.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
                 }
-                .listStyle(.sidebar)
-
-                Text("v" + updater.currentVersion)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 16)
+                Spacer()
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("会议截止提醒").font(.system(size: 12, weight: .medium))
+                    Text("v" + updater.currentVersion).font(.system(size: 10, design: .monospaced))
+                }
+                .foregroundStyle(.white)
+                .padding(13).frame(maxWidth: .infinity, minHeight: 104, alignment: .bottomLeading)
+                .background { SummitArt().overlay(LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)) }
+                .background(Color.pine).clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.bottom, 14)
             }
-            .navigationSplitViewColumnWidth(min: 185, ideal: 205, max: 235)
-        } detail: {
+            .padding(.horizontal, 12)
+            .frame(width: 194)
+            .background(Color.pine.opacity(0.045))
+            Divider()
             let pane = selection ?? .catalog
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(pane.rawValue).font(.system(size: 25, weight: .bold))
-                    Text(pane.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    if pane != .catalog {
+                        Text(pane.subtitle).font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text("共 \(store.catalog.count) 个会议  ·  已关注 \(store.preferences.included_conferences.count) 个  ·  \(store.filteredItems().count) 项未来截止")
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                    }
                 }
                 .padding(.horizontal, 24)
                 .padding(.top, 22)
@@ -124,8 +129,13 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(minWidth: 820, idealWidth: 900, minHeight: 640, idealHeight: 720)
+        .background(Color.paper)
+        .tint(Color.pine)
         .onChange(of: store.preferences) { _, _ in
             store.savePreferences()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .ccfShowFilters)) { _ in
+            selection = .filters
         }
         .onReceive(NotificationCenter.default.publisher(for: .ccfOpenCatalog)) { _ in
             selection = .catalog
@@ -248,7 +258,7 @@ struct FilterSettingsView: View {
             } header: {
                 Text("只关注这些会议（白名单）")
             } footer: {
-                Text("留空表示不限。设置后仅保留名单内的会议，且优先于排除名单。")
+                Text("关注后仅显示所选会议，忽略级别、学科、关键词和排除名单。截止类型和隐藏设置仍生效。")
             }
 
             Section("排除这些会议（黑名单）") {

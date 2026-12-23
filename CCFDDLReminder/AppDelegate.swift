@@ -138,7 +138,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         }
 
         // 悬停提示展示前 3 条即将截止的会议
-        let topItems = Array((store.upcomingItems(at: now).isEmpty ? store.filteredItems(at: now) : store.upcomingItems(at: now)).prefix(3))
+        let topItems = store.filteredItems(at: now).prefix(3)
         if topItems.isEmpty {
             button.toolTip = "CCF 会议截止提醒\n左键打开面板 · 右键快捷菜单"
         } else {
@@ -268,6 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     @objc private func openSettings() {
         showSettingsWindow(initialPane: .filters)
+        NotificationCenter.default.post(name: .ccfShowFilters, object: nil)
     }
 
     private func showSettingsWindow(initialPane: SettingsPane) {

@@ -204,11 +204,13 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    fileprivate static let organizationPrefixes = ["ACM/IEEE ", "IEEE/ACM ", "IEEE/CVF ", "ACM ", "IEEE ", "USENIX ", "IFIP ", "SIAM "]
+
     /// 用于顶部菜单栏的精简会议名（如 "ACM SIGGRAPH 2027" -> "SIGGRAPH"，"ICML 2027" -> "ICML"）
     public var shortConferenceName: String {
         var text = baseConferenceName
         // 去掉常见前缀机构词
-        for prefix in ["ACM/IEEE ", "IEEE/ACM ", "IEEE/CVF ", "ACM ", "IEEE ", "USENIX ", "IFIP ", "SIAM "] {
+        for prefix in Self.organizationPrefixes {
             if text.hasPrefix(prefix) && text.count > prefix.count + 2 {
                 text = String(text.dropFirst(prefix.count))
                 break
@@ -450,6 +452,15 @@ public struct Preferences: Codable, Equatable, Sendable {
 
     public init() {}
 
+    public var hasSelection: Bool {
+        included_conferences.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    public func acceptsDeadlineType(_ type: String) -> Bool {
+        deadline_types.isEmpty || deadline_types.contains(type)
+            || (type == "Deadline" && deadline_types.contains("Paper Submission"))
+    }
+
     public var menuBarMode: MenuBarDisplayMode {
         get { MenuBarDisplayMode(rawValue: menubar_display_mode) ?? .nameAndCountdown }
         set { menubar_display_mode = newValue.rawValue }
@@ -534,9 +545,8 @@ public final class SharedDataStore {
         let nowTs = now.timeIntervalSince1970
         let levels = Set(prefs.ccf_levels.map { $0.uppercased() })
         let categories = Set(prefs.categories.map { $0.uppercased() })
-        let types = Set(prefs.deadline_types)
-        let included = prefs.included_conferences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
-        let excluded = prefs.excluded_conferences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
+        let included = Set(prefs.included_conferences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty })
+        let excluded = Set(prefs.excluded_conferences.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty })
         let keywords = prefs.keywords.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty }
         let hidden = respectHidden ? Set(prefs.hidden_ids) : Set<String>()
 
@@ -544,38 +554,30 @@ public final class SharedDataStore {
             guard let ts = item.deadline_ts, ts.isFinite, ts > nowTs else { return false }
             if !hidden.isEmpty && hidden.contains(item.id) { return false }
 
-            // 1. CCF 级别
+            guard prefs.acceptsDeadlineType(item.type) else { return false }
+
+            // 手动关注优先于自动发现规则。隐藏和截止类型对两种模式都生效。
+            if !included.isEmpty {
+                return Self.matchesConferenceName(item.conference, baseName: item.baseConferenceName, names: included)
+            }
+            if !excluded.isEmpty && Self.matchesConferenceName(item.conference, baseName: item.baseConferenceName, names: excluded) {
+                return false
+            }
+
+            // CCF 级别
             if let ccf = item.ccf.ccf?.uppercased(), !ccf.isEmpty {
                 if !levels.isEmpty && !levels.contains(ccf) { return false }
             } else {
                 if !prefs.include_no_ccf { return false }
             }
 
-            // 2. CCF 官方学科领域
+            // CCF 官方学科领域
             if !categories.isEmpty {
                 let abbr = item.category.abbr?.uppercased() ?? ""
                 if !categories.contains(abbr) { return false }
             }
 
-            // 3. 截止类型（兼容旧缓存中归类为 "Deadline" 的主截稿）
-            if !types.isEmpty {
-                let matchedDirect = types.contains(item.type)
-                let matchedLegacyDeadline = item.type == "Deadline" && types.contains("Paper Submission")
-                if !matchedDirect && !matchedLegacyDeadline { return false }
-            }
-
-            // 4. 会议黑白名单（精确简称优先 + 词边界匹配，避免 "SC"/"VR" 等短简称误匹配无关会议）
-            if !included.isEmpty {
-                if !included.contains(where: { Self.matchesConferenceName(item.conference, baseName: item.baseConferenceName, query: $0) }) {
-                    return false
-                }
-            } else if !excluded.isEmpty {
-                if excluded.contains(where: { Self.matchesConferenceName(item.conference, baseName: item.baseConferenceName, query: $0) }) {
-                    return false
-                }
-            }
-
-            // 5. 关键词
+            // 关键词
             if !keywords.isEmpty {
                 let haystack = [
                     item.conference,
@@ -629,24 +631,43 @@ public final class SharedDataStore {
         widgetItems(now: now)
     }
 
-    /// 会议名称匹配：精确基础名匹配或独立词边界匹配（兼容手打简称，同时防止短缩写误伤）
+    /// 只允许完整简称、带年份的名称及省略机构前缀的简称，避免 SIGIR 命中 SIGIR-AP。
     public static func matchesConferenceName(_ conference: String, baseName: String, query: String) -> Bool {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return false }
-        let baseLower = baseName.lowercased()
-        let confLower = conference.lowercased()
-        if baseLower == q || confLower == q { return true }
-        // 词边界匹配（允许前后为非字母数字字符，如空格、斜杠、连字符或起止位置）
-        let escaped = NSRegularExpression.escapedPattern(for: q)
-        let pattern = "(?<![a-z0-9])\(escaped)(?![a-z0-9])"
-        if let regex = try? NSRegularExpression(pattern: pattern, options: []) {
-            let range = NSRange(confLower.startIndex..., in: confLower)
-            if regex.firstMatch(in: confLower, range: range) != nil {
-                return true
+        let key = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return !key.isEmpty && matchesConferenceName(conference, baseName: baseName, names: [key])
+    }
+
+    private static func matchesConferenceName(_ conference: String, baseName: String, names: Set<String>) -> Bool {
+        conferenceNames(conference, baseName: baseName).contains(where: names.contains)
+    }
+
+    private static func conferenceNames(_ conference: String, baseName: String) -> [String] {
+        let base = baseName.lowercased()
+        var names = [base, conference.lowercased()]
+        if let prefix = ConferenceItem.organizationPrefixes.first(where: { base.hasPrefix($0.lowercased()) }) {
+            names.append(String(base.dropFirst(prefix.count)))
+        }
+        return names
+    }
+
+    public static func missingConferences(_ names: [String], in items: [ConferenceItem]) -> [String] {
+        let visible = Set(items.flatMap { conferenceNames($0.conference, baseName: $0.baseConferenceName) })
+        return names.filter { !visible.contains($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) }
+    }
+
+    /// 会议库预览与勾选后的结果使用相同的截止类型、隐藏规则和时间边界。
+    public func catalogDeadlines(_ items: [ConferenceItem], with prefs: Preferences, now: Date) -> [String: ConferenceItem] {
+        let hidden = Set(prefs.hidden_ids)
+        var result: [String: ConferenceItem] = [:]
+        for item in items {
+            guard let ts = item.deadline_ts, ts.isFinite, ts > now.timeIntervalSince1970,
+                  prefs.acceptsDeadlineType(item.type), !hidden.contains(item.id) else { continue }
+            let key = item.baseConferenceName.lowercased()
+            if ts < (result[key]?.deadline_ts ?? .infinity) {
+                result[key] = item
             }
         }
-        // 对于长度 >= 5 的较长输入，仍允许子串兜底
-        return q.count >= 5 && confLower.contains(q)
+        return result
     }
 }
 

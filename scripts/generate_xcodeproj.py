@@ -40,11 +40,6 @@ WIDGET_SOURCES = [
     "CCFDDLWidget/CCFDDLWidget.swift",
 ]
 
-# ============ 资源文件 ============
-APP_RESOURCES = [
-    "Resources/Info.plist",  # 注意：Info.plist 单独处理
-]
-
 # ============ 对象 ============
 objects = {}
 
@@ -266,7 +261,11 @@ def copy_files_phase(name):
 
 app_sources_phase = sources_phase(app_file_refs + shared_file_refs + app_shared_file_refs, "app")
 widget_sources_phase = sources_phase(widget_file_refs + shared_file_refs, "widget")
-app_resources_phase = resources_phase("app", [])
+# 与 Windows 版共用一份插图，随应用离线分发。
+summit = add(uid("summit-art"), isa="PBXFileReference", lastKnownFileType="image.png",
+             name="Summit.png", path="windows/assets/Summit.png", sourceTree="SOURCE_ROOT")
+objects[main_group]["children"].append(summit)
+app_resources_phase = resources_phase("app", [summit])
 widget_resources_phase = resources_phase("widget", [])
 app_frameworks_phase = frameworks_phase("app")
 widget_frameworks_phase = frameworks_phase("widget")

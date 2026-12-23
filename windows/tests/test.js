@@ -119,4 +119,48 @@ Deadline (AoE): 2099-04-07 23:59:59</description>
   assert(!parser.isNewerVersion('v2.2.0-beta', '2.1.0'));
 }
 
+// 4. 勾选后预览、面板、任务栏和小组件跟踪相同日期，通知仍受提醒窗口约束。
+{
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccfddl-selection-'));
+  try {
+    const store = new DataStore(tmpDir);
+    const now = Date.now();
+    const item = (base, type, days, level) => ({
+      id: base + days, conference: base + ' 2027', base_name: base, type,
+      deadline_ts: now / 1000 + 86400 * days, category: { abbr: 'DS' }, ccf: { ccf: level },
+    });
+    const abstract = item('FCCM', 'Abstract Deadline', 18, 'C');
+    const paper = item('FCCM', 'Paper Submission', 25, 'C');
+    const other = item('SIGIR-AP', 'Paper Submission', 2, 'A');
+    const legacy = item('Example', 'Deadline', 4, null);
+    const decision = item('FCCM', 'Notification', 1, 'C');
+    store.items = [paper, other, decision, abstract, legacy, item('FCCM', 'Paper Submission', 0, 'C')];
+    assert.deepStrictEqual(store.getFilteredItems(now), [other]);
+    store.savePreferences({ categories: ['AI'], keywords: ['NLP'], starred_ids: [other.id], excluded_conferences: ['FCCM'] });
+    store.addConferencesToList(['fccm', 'SIGIR']);
+    const snap = store.getSnapshot('2.1.0');
+    assert.deepStrictEqual(snap.filtered, [abstract, paper]);
+    assert.deepStrictEqual(snap.upcoming, []);
+    assert.strictEqual(snap.primary, abstract);
+    assert.strictEqual(new Map(snap.catalogDeadlines).get('fccm'), abstract);
+    assert.deepStrictEqual(snap.widgetItems, snap.filtered);
+    assert.strictEqual(store.getPrimaryStatusItem(abstract.deadline_ts * 1000), paper);
+    store.hideItem(abstract.id);
+    assert.strictEqual(store.getPrimaryStatusItem(now), paper);
+    store.savePreferences({ deadline_types: ['Abstract Deadline'] });
+    assert.strictEqual(store.getPrimaryStatusItem(now), null, '不能回退到无关收藏');
+    assert.strictEqual(store.getSnapshot('2.1.0').selectionHint.other, null);
+    store.restoreHidden();
+    store.savePreferences({ deadline_types: ['Workshop'] });
+    assert.strictEqual(store.getSnapshot('2.1.0').selectionHint.other, decision);
+    store.savePreferences({ deadline_types: ['Paper Submission'] });
+    store.toggleConferenceInList('Example');
+    assert.deepStrictEqual(store.getFilteredItems(now), [legacy, paper]);
+    assert.deepStrictEqual(store.getUpcomingItems(now), [legacy]);
+    assert.deepStrictEqual(new DataStore(tmpDir).preferences.included_conferences, ['fccm', 'SIGIR', 'Example']);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
 console.log('✅ Windows 版核心单元测试全部通过');

@@ -14,6 +14,7 @@ function fmtDate(ts) {
 function fmtRem(ts, nowMs) {
   const delta = ts - nowMs / 1000;
   if (delta <= 0) return '已截止';
+  if (delta < 60) return '不足 1 分钟';
   const sec = Math.floor(delta);
   const d = Math.floor(sec / 86400);
   const h = Math.floor((sec % 86400) / 3600);
@@ -24,6 +25,7 @@ function fmtRem(ts, nowMs) {
 
 function bigCountdown(ts, nowMs) {
   const sec = Math.max(0, Math.floor(ts - nowMs / 1000));
+  if (sec < 60) return ['&lt;1', '分钟后截止'];
   if (sec >= 86400) return [String(Math.floor(sec / 86400)), '天后截止'];
   if (sec >= 3600) return [String(Math.floor(sec / 3600)), '小时后截止'];
   return [String(Math.max(1, Math.floor(sec / 60))), '分钟后截止'];
@@ -51,7 +53,7 @@ function render(state) {
 
   if (!items.length) {
     root.innerHTML = `
-      <div class="w-header"><span>📅 CCF 会议截止</span></div>
+      <div class="w-header"><span>CCF DDL</span></div>
       <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:4px;">
         <div style="font-weight:700;">暂无匹配截止</div>
         <div class="w-sub">点击托盘图标更新数据或选会议</div>
@@ -71,7 +73,7 @@ function render(state) {
   if (size === 'small') {
     root.innerHTML = `
       <div class="w-header">
-        <span>📅 CCF 截止</span>
+        <span>CCF DDL</span>
         <span class="badge ${ccfCls}">${ccf1 ? 'CCF ' + esc(ccf1) : '未评级'}</span>
       </div>
       <div class="clickable" data-url="${esc(first.website || first.link || '')}">
@@ -88,7 +90,7 @@ function render(state) {
     const nexts = items.slice(1, 3);
     root.innerHTML = `
       <div class="w-header">
-        <span>📅 CCF 会议截止</span>
+        <span>CCF DDL</span>
         <span class="w-sub mono">${items.length} 项待投</span>
       </div>
       <div class="w-split">
@@ -124,7 +126,7 @@ function render(state) {
     const nexts = items.slice(1, 5);
     root.innerHTML = `
       <div class="w-header">
-        <span>📅 CCF 会议截止</span>
+        <span>CCF DDL</span>
         <span class="w-sub mono">${items.length} 项待投</span>
       </div>
       <div class="clickable" data-url="${esc(first.website || first.link || '')}">

@@ -20,7 +20,7 @@ struct ConferenceCatalogView: View {
         store.catalog
     }
 
-    private var filteredCatalog: [ConferenceCatalogEntry] {
+    private func matchingEntries(_ deadlines: [String: ConferenceItem]) -> [ConferenceCatalogEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return catalogItems.filter { entry in
             if let level = selectedLevel {
@@ -36,7 +36,7 @@ struct ConferenceCatalogView: View {
             if onlySelected && !store.isConferenceInList(entry.name, excludeMode: excludeMode) {
                 return false
             }
-            if onlyWithUpcoming && store.nextDeadline(forBaseName: entry.name) == nil {
+            if onlyWithUpcoming && deadlines[entry.id] == nil {
                 return false
             }
             if !query.isEmpty {
@@ -65,27 +65,29 @@ struct ConferenceCatalogView: View {
     }
 
     var body: some View {
+        let deadlines = SharedDataStore.shared.catalogDeadlines(store.items, with: store.preferences, now: store.now)
+        let entries = matchingEntries(deadlines)
         VStack(spacing: 0) {
-            topControlArea
+            topControlArea(entries)
             Divider()
-            catalogListArea
+            catalogListArea(entries, deadlines: deadlines)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     // MARK: - 顶部模式、已选摘要与筛选栏
 
-    private var topControlArea: some View {
+    private func topControlArea(_ filteredCatalog: [ConferenceCatalogEntry]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             // 模式切换 + 批量操作
             HStack(spacing: 10) {
                 Picker("勾选目标", selection: $excludeMode) {
-                    Text("只关注这些会议（白名单）").tag(false)
-                    Text("排除这些会议（黑名单）").tag(true)
+                    Text("关注会议").tag(false)
+                    Text("排除会议").tag(true)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(maxWidth: 340)
+                .frame(width: 180)
 
                 Spacer()
 
@@ -93,14 +95,14 @@ struct ConferenceCatalogView: View {
                     Button {
                         store.addConferencesToList(filteredCatalog.map(\.name), excludeMode: excludeMode)
                     } label: {
-                        Label("勾选当前 \(filteredCatalog.count) 项", systemImage: "checkmark.circle.badge.plus")
+                        Label("全选 \(filteredCatalog.count) 项", systemImage: "checkmark.circle.badge.plus")
                             .font(.system(size: 11.5, weight: .medium))
                     }
                     .controlSize(.small)
                 }
 
                 if !activeList.isEmpty {
-                    Button("清空已选 (\(activeList.count))") {
+                    Button("清空已选") {
                         store.clearConferenceList(excludeMode: excludeMode)
                     }
                     .controlSize(.small)
@@ -131,7 +133,7 @@ struct ConferenceCatalogView: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3.5)
                             .background(
-                                (excludeMode ? Color.red : Color.accentColor).opacity(0.12),
+                                (excludeMode ? Color.red : Color.pine).opacity(0.12),
                                 in: Capsule()
                             )
                         }
@@ -139,8 +141,8 @@ struct ConferenceCatalogView: View {
                 }
             } else {
                 Text(excludeMode
-                     ? "未设置排除名单：勾选任意会议即可将其从提醒与小组件中隐藏。"
-                     : "未设置白名单（当前按 CCF 级别与学科自动展示全部符合条件会议）：勾选你常投的会议即可精准只看它们。")
+                     ? "关注名单为空时，排除的会议会从提醒和小组件中隐藏。"
+                     : "选择后只显示关注会议的截止日期。清空后恢复自动筛选。")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
             }
@@ -151,7 +153,7 @@ struct ConferenceCatalogView: View {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
                         .font(.system(size: 12))
-                    TextField("搜索 \(catalogItems.count) 个会议（缩写、全称、研究方向，如 CVPR / NLP / SIGMOD）…", text: $searchText)
+                    TextField("搜索会议简称、全称或研究方向", text: $searchText)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                     if !searchText.isEmpty {
@@ -170,85 +172,52 @@ struct ConferenceCatalogView: View {
                 Toggle("仅已选", isOn: $onlySelected)
                     .toggleStyle(.checkbox)
                     .font(.system(size: 11.5))
-                Toggle("近期可投", isOn: $onlyWithUpcoming)
+                Toggle("有倒计时", isOn: $onlyWithUpcoming)
                     .toggleStyle(.checkbox)
                     .font(.system(size: 11.5))
             }
 
-            // CCF 级别筛选胶囊
-            HStack(spacing: 6) {
-                levelFilterPill(nil, title: "全部", count: countForLevel(nil), tint: .accentColor)
-                levelFilterPill("A", title: "CCF A", count: countForLevel("A"), tint: .red)
-                levelFilterPill("B", title: "CCF B", count: countForLevel("B"), tint: .blue)
-                levelFilterPill("C", title: "CCF C", count: countForLevel("C"), tint: .teal)
-                levelFilterPill("NONE", title: "未评级", count: countForLevel("NONE"), tint: .secondary)
-                Spacer()
-                Text("共显示 \(filteredCatalog.count) 个会议")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-            }
-
-            // 10 大官方学科横向滚动胶囊
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    domainPill(nil, label: "全部领域")
-                    ForEach(CCFDomain.all) { domain in
-                        domainPill(domain.abbr, label: "\(domain.abbr) · \(domain.shortName)")
-                    }
+            HStack(spacing: 15) {
+                levelFilter(nil, title: "全部")
+                ForEach(DataStore.allCCFLevels, id: \.self) { level in
+                    levelFilter(level, title: "CCF \(level)")
                 }
-                .padding(.vertical, 1)
+                levelFilter("NONE", title: "未评级")
+                Spacer(minLength: 0)
+                Menu {
+                    Button("全部领域") { selectedDomain = nil }
+                    ForEach(CCFDomain.all) { domain in
+                        Button("\(domain.abbr) · \(domain.shortName)") { selectedDomain = domain.abbr }
+                    }
+                } label: {
+                    Text(selectedDomain.flatMap { CCFDomain.byAbbr[$0]?.shortName } ?? "全部领域")
+                        .lineLimit(1)
+                }.menuStyle(.borderlessButton).frame(width: 125)
             }
+            .font(.system(size: 12))
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 12)
     }
 
-    private func levelFilterPill(_ level: String?, title: String, count: Int, tint: Color) -> some View {
+    private func levelFilter(_ level: String?, title: String) -> some View {
         let active = selectedLevel == level
-        return Button {
-            selectedLevel = level
-        } label: {
+        return Button { selectedLevel = level } label: {
             HStack(spacing: 4) {
-                Text(title)
-                    .font(.system(size: 11.5, weight: active ? .semibold : .medium))
-                Text("\(count)")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .opacity(0.8)
+                Text(title).fontWeight(active ? .semibold : .regular)
+                Text("\(countForLevel(level))").font(.system(size: 10, design: .monospaced))
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(
-                active ? tint.opacity(0.16) : Color.primary.opacity(0.045),
-                in: Capsule()
-            )
-            .foregroundStyle(active ? tint : .primary)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func domainPill(_ abbr: String?, label: String) -> some View {
-        let active = selectedDomain == abbr
-        return Button {
-            selectedDomain = abbr
-        } label: {
-            Text(label)
-                .font(.system(size: 11, weight: active ? .semibold : .regular))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(
-                    active ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.045),
-                    in: Capsule()
-                )
-                .foregroundStyle(active ? Color.accentColor : .secondary)
-        }
-        .buttonStyle(.plain)
+            .foregroundStyle(active ? Color.pine : .secondary)
+            .frame(height: 29)
+            .overlay(alignment: .bottom) {
+                if active { Capsule().fill(Color.pine).frame(height: 2) }
+            }
+        }.buttonStyle(.plain)
     }
 
     // MARK: - 会议列表区
 
-    private var catalogListArea: some View {
+    private func catalogListArea(_ filteredCatalog: [ConferenceCatalogEntry], deadlines: [String: ConferenceItem]) -> some View {
         Group {
             if catalogItems.isEmpty {
                 VStack(spacing: 12) {
@@ -288,11 +257,11 @@ struct ConferenceCatalogView: View {
                 }
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 6) {
+                    LazyVStack(spacing: 1) {
                         ForEach(filteredCatalog) { entry in
                             CatalogConferenceRow(
                                 entry: entry,
-                                nextDeadline: store.nextDeadline(forBaseName: entry.name),
+                                nextDeadline: deadlines[entry.id],
                                 now: store.now,
                                 isSelected: store.isConferenceInList(entry.name, excludeMode: excludeMode),
                                 excludeMode: excludeMode,
@@ -320,17 +289,8 @@ private struct CatalogConferenceRow: View {
 
     @State private var isHovering = false
 
-    private var ccfColor: Color {
-        switch entry.ccf.ccf?.uppercased() {
-        case "A": return .red
-        case "B": return .blue
-        case "C": return .teal
-        default: return .secondary
-        }
-    }
-
     private var selectionTint: Color {
-        excludeMode ? .red : .accentColor
+        excludeMode ? .red : .pine
     }
 
     var body: some View {
@@ -345,39 +305,11 @@ private struct CatalogConferenceRow: View {
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(.primary)
 
-                    if let ccf = entry.ccf.ccf {
-                        Text("CCF \(ccf)")
-                            .font(.system(size: 9.5, weight: .bold))
-                            .padding(.horizontal, 5.5)
-                            .padding(.vertical, 1.5)
-                            .background(ccfColor.opacity(0.13), in: Capsule())
-                            .foregroundStyle(ccfColor)
-                    } else {
-                        Text("未评级")
-                            .font(.system(size: 9.5, weight: .medium))
-                            .padding(.horizontal, 5.5)
-                            .padding(.vertical, 1.5)
-                            .background(Color.primary.opacity(0.06), in: Capsule())
-                            .foregroundStyle(.secondary)
-                    }
-
-                    if let core = entry.ccf.core {
-                        Text("CORE \(core)")
-                            .font(.system(size: 9.5, weight: .medium))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(Color.purple.opacity(0.10), in: Capsule())
-                            .foregroundStyle(.purple)
-                    }
-
-                    if let abbr = entry.category.abbr {
-                        Text(abbr)
-                            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 1.5)
-                            .background(Color.primary.opacity(0.06), in: Capsule())
-                            .foregroundStyle(.secondary)
-                    }
+                    Text([entry.ccf.ccf.map { "CCF " + $0 } ?? "未评级",
+                          entry.ccf.core.map { "CORE " + $0 }, entry.category.abbr]
+                            .compactMap { $0 }.joined(separator: "  ·  "))
+                        .font(.system(size: 10.5, design: .monospaced))
+                        .foregroundStyle(.secondary).lineLimit(1)
                 }
 
                 if let full = entry.full_name, !full.isEmpty {
@@ -395,16 +327,18 @@ private struct CatalogConferenceRow: View {
                     Text(next.remaining(now: now))
                         .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(next.urgency(now: now) <= .soon ? .orange : .blue)
+                        .foregroundStyle(next.urgency(now: now) <= .soon ? Color.orange : Color.pine)
                     Text(next.displayType)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("暂未公布新截稿")
+                    Text("暂无匹配截止")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
+
+            .fixedSize()
 
             if let url = entry.preferredURL {
                 Button {
@@ -420,18 +354,12 @@ private struct CatalogConferenceRow: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isSelected ? selectionTint.opacity(0.09) : Color.primary.opacity(isHovering ? 0.055 : 0.025))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(
-                    isSelected ? selectionTint.opacity(0.35) : Color.primary.opacity(isHovering ? 0.12 : 0.05),
-                    lineWidth: isSelected ? 1 : 0.7
-                )
-        )
+        .padding(.vertical, 11)
+        .background(isSelected ? selectionTint.opacity(0.09) : Color.primary.opacity(isHovering ? 0.045 : 0),
+                    in: RoundedRectangle(cornerRadius: 8))
+        .overlay(alignment: .bottom) {
+            if !isSelected { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.6).padding(.leading, 42) }
+        }
         .contentShape(Rectangle())
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.1)) { isHovering = hovering }

@@ -1,18 +1,18 @@
 :root {
-  --bg: #f6f7fb;
-  --surface: rgba(255, 255, 255, 0.92);
+  --bg: #f5f5ef;
+  --surface: #faf9f5;
   --card: rgba(255, 255, 255, 0.86);
   --card-hover: rgba(255, 255, 255, 1);
   --border: rgba(15, 23, 42, 0.09);
   --border-strong: rgba(15, 23, 42, 0.16);
-  --text: #0f172a;
-  --text-secondary: #475569;
+  --text: #182927;
+  --text-secondary: #586663;
   --text-tertiary: #94a3b8;
-  --accent: #2563eb;
-  --accent-soft: rgba(37, 99, 235, 0.12);
-  --red: #dc2626;
+  --accent: #095f55;
+  --accent-soft: rgba(12, 101, 90, 0.12);
+  --red: #b83b24;
   --red-soft: rgba(220, 38, 38, 0.12);
-  --orange: #ea580c;
+  --orange: #b55211;
   --orange-soft: rgba(234, 88, 12, 0.13);
   --teal: #0d9488;
   --teal-soft: rgba(13, 148, 136, 0.13);
@@ -25,18 +25,18 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #16181f;
-    --surface: rgba(28, 31, 40, 0.94);
-    --card: rgba(38, 42, 54, 0.78);
-    --card-hover: rgba(48, 53, 68, 0.95);
+    --bg: #11191a;
+    --surface: #141d1e;
+    --card: rgba(34, 46, 46, 0.78);
+    --card-hover: rgba(42, 56, 55, 0.95);
     --border: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --text: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --text-tertiary: #64748b;
-    --accent: #60a5fa;
-    --accent-soft: rgba(96, 165, 250, 0.16);
-    --red: #f87171;
+    --text: #f2f5f3;
+    --text-secondary: #a7b7b4;
+    --text-tertiary: #92a4a2;
+    --accent: #87d6c0;
+    --accent-soft: rgba(134, 218, 191, 0.16);
+    --red: #ffa68b;
     --red-soft: rgba(248, 113, 113, 0.16);
     --orange: #fb923c;
     --orange-soft: rgba(251, 146, 60, 0.16);
@@ -140,7 +140,7 @@ button, input, select {
 .btn-primary {
   background: var(--accent);
   border-color: transparent;
-  color: #ffffff;
+  color: var(--surface);
   font-weight: 600;
 }
 
@@ -218,4 +218,18 @@ button, input, select {
   height: 100%;
   border-radius: 999px;
   transition: width 0.25s ease;
+}
+
+.summit-mark { width: 33px; height: 25px; color: var(--accent); flex: none; }
+.hero-title, .hero-big, .w-main-conf, .w-big-num, .wordmark {
+  font-family: Georgia, Cambria, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.wordmark { font-weight: bold; font-size: 19px; letter-spacing: .4px; }
+input { accent-color: var(--accent); }
+.cat-row .badge, .row-card .badge {
+  font: 10px Consolas, monospace;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 0 2px;
 }

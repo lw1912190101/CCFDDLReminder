@@ -49,14 +49,13 @@ function fmtRemaining(ts, nowMs) {
 function heroParts(ts, nowMs) {
   if (!Number.isFinite(ts)) return { num: '—', tail: '' };
   const delta = Math.max(0, Math.floor(ts - nowMs / 1000));
+  if (delta < 60) return { num: '<1', tail: '分钟后截止' };
   const days = Math.floor(delta / 86400);
   const hours = Math.floor((delta % 86400) / 3600);
-  if (days > 0) return { num: String(days), tail: hours > 0 ? `天 ${hours} 时后截止` : '天后截止' };
-  if (hours > 0) {
-    const mins = Math.floor((delta % 3600) / 60);
-    return { num: String(hours), tail: mins > 0 ? `时 ${mins} 分后截止` : '小时后截止' };
-  }
-  return { num: String(Math.max(1, Math.floor(delta / 60))), tail: '分钟后截止' };
+  const mins = Math.floor((delta % 3600) / 60);
+  if (days) return { num: String(days), tail: '天', next: hours, unit: '时' };
+  if (hours) return { num: String(hours), tail: '时', next: mins, unit: '分' };
+  return { num: String(mins), tail: '分' };
 }
 
 function urgencyOf(ts, nowMs) {
@@ -96,7 +95,7 @@ function render() {
   const nowMs = state.nowMs || Date.now();
   const q = searchText.trim().toLowerCase();
 
-  document.getElementById('windowPill').textContent = `未来 ${prefs.remind_days_ahead} 天`;
+  document.getElementById('windowPill').textContent = selectedTab !== 'upcoming' ? '全部日期' : `未来 ${prefs.remind_days_ahead} 天`;
   const wlHint = prefs.included_conferences.length ? ` · 已关注 ${prefs.included_conferences.length} 场` : '';
   document.getElementById('headerSub').textContent = state.isUpdating
     ? '正在同步 ccfddl.com 最新数据…'
@@ -189,6 +188,19 @@ function render() {
         return;
       }
     }
+    if (!isFiltering && selectedTab !== 'starred' && state.selectionHint) {
+      const { other, hasDates } = state.selectionHint;
+      const detail = other
+        ? other.conference + ' · ' + typeLabel(other.type) + ' 还剩 ' + fmtRemaining(other.deadline_ts, nowMs) + '。可在筛选规则中开启此类型。'
+        : (hasDates ? '相关日期已隐藏，可在筛选规则中恢复。' : '数据源暂未提供所选会议的下一次截止日期。已保留关注，同步到新日期后会自动显示。');
+      listWrap.innerHTML = '<div class="empty"><div class="empty-title">已关注会议暂无匹配截止</div>'
+        + '<div class="empty-desc">' + esc(detail) + '</div><div class="empty-btns">'
+        + '<button class="btn btn-primary" id="adjustDates">' + (hasDates ? '调整筛选规则' : '刷新数据') + '</button>'
+        + '<button class="btn" id="openCatalog">查看会议库</button></div></div>';
+      document.getElementById('adjustDates').onclick = () => hasDates ? window.ccfApi.openSettings('filters') : window.ccfApi.refreshData();
+      document.getElementById('openCatalog').onclick = () => window.ccfApi.openSettings('catalog');
+      return;
+    }
     if (selectedTab === 'upcoming' && !isFiltering && state.filtered.length > 0) {
       listWrap.innerHTML = `<div class="empty">
         <div class="empty-icon">✅</div>
@@ -207,7 +219,7 @@ function render() {
       <div class="empty-icon">${selectedTab === 'starred' ? '⭐' : '📋'}</div>
       <div class="empty-title">${selectedTab === 'starred' ? '还没有收藏的会议' : '暂无符合条件的会议'}</div>
       <div class="empty-desc">${selectedTab === 'starred' ? '点击任意会议上的星标即可收藏置顶' : '打开 385 个 CCF 会议库，按领域和级别可视化勾选'}</div>
-      <div class="empty-btns"><button class="btn btn-primary" id="btnEmptyAction">${selectedTab === 'starred' ? '浏览全部会议' : '浏览 385 个 CCF 会议库'}</button></div>
+      <div class="empty-btns"><button class="btn btn-primary" id="btnEmptyAction">${selectedTab === 'starred' ? '浏览全部会议' : '浏览会议库'}</button></div>
     </div>`;
     document.getElementById('btnEmptyAction').onclick = () => {
       if (selectedTab === 'starred') { selectedTab = 'all'; render(); }
@@ -224,45 +236,33 @@ function render() {
     const hero = items[0];
     const urg = urgencyOf(hero.deadline_ts, nowMs);
     const parts = heroParts(hero.deadline_ts, nowMs);
-    const windowSec = Math.max(14, prefs.remind_days_ahead || 7) * 86400;
+    const windowSec = 30 * 86400;
     const remSec = Math.max(0, (hero.deadline_ts || 0) - nowMs / 1000);
-    const ratio = Math.min(100, Math.max(8, Math.round((1 - remSec / windowSec) * 100)));
-    const barColor = urg === 'critical' || urg === 'expired' ? 'var(--red)' : (urg === 'soon' ? 'var(--orange)' : 'var(--accent)');
+    const ratio = Math.min(100, Math.max(0, Math.round((1 - remSec / windowSec) * 100)));
+    const meta = [hero.ccf && hero.ccf.ccf && 'CCF ' + hero.ccf.ccf, hero.category && hero.category.abbr, typeLabel(hero.type)].filter(Boolean);
     const isFav = starredSet.has(hero.id);
 
     htmlParts.push(`
       <div class="hero ${urg}" data-hero-id="${esc(hero.id)}">
         <div class="hero-top">
-          <span class="hero-tag urgency-${urg}">✦ 下一场截稿</span>
-          ${ccfBadge(hero.ccf && hero.ccf.ccf)}
-          ${hero.category && hero.category.abbr ? `<span class="badge badge-domain">${esc(hero.category.abbr)}</span>` : ''}
+          <span>${esc(meta.join('  /  '))}</span>
           <div class="spacer"></div>
           <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(hero.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
         </div>
-        <div>
-          <div style="display:flex; align-items:baseline; gap:8px;">
-            <span class="hero-title">${esc(hero.conference)}</span>
-            <span class="urgency-${urg}" style="font-size:11px; font-weight:700;">${esc(typeLabel(hero.type))}</span>
-          </div>
-          ${hero.full_name ? `<div class="hero-full">${esc(hero.full_name)}</div>` : ''}
-          ${hero.note ? `<div style="margin-top:4px;"><span class="hero-note">${esc(hero.note)}</span></div>` : ''}
-        </div>
+        <div class="hero-title" title="${esc(hero.full_name || hero.conference)}">${esc(hero.conference)}</div>
+        ${hero.note ? `<div class="hero-note" title="${esc(hero.note)}">${esc(hero.note)}</div>` : ''}
         <div class="hero-count-row">
-          <div>
-            <span class="hero-big mono urgency-${urg}">${esc(parts.num)}</span>
-            <span class="hero-unit urgency-${urg}">${esc(parts.tail)}</span>
-          </div>
-          <div class="hero-date mono">
-            ${esc(fmtLocal(hero.deadline_ts))}
-            <div class="hero-date-sub">本地截止时间</div>
-          </div>
+          <span class="hero-big mono">${esc(parts.num)}</span> <span class="hero-unit">${esc(parts.tail)}</span>
+          ${parts.unit ? `<span class="hero-big mono">${parts.next}</span> <span class="hero-unit">${parts.unit}</span>` : ''}
         </div>
-        <div class="progress-track"><div class="progress-fill" style="width:${ratio}%; background:${barColor};"></div></div>
+        <div class="hero-date mono">${esc(fmtLocal(hero.deadline_ts))}　 本地截止</div>
+        <div class="progress-track" title="最后 30 天的倒计时进度"><div class="progress-fill" style="width:${ratio}%;background:#ffe1ab"></div></div>
         <div class="hero-actions">
-          ${(hero.website || hero.link) ? `<button class="btn btn-primary" style="padding:4px 10px; font-size:11px;" data-action="open" data-id="${esc(hero.id)}">🌐 打开官网</button>` : ''}
-          <button class="btn" style="padding:4px 9px; font-size:11px;" data-action="ics" data-id="${esc(hero.id)}">📅 加入日历</button>
-          <button class="btn" style="padding:4px 8px; font-size:11px;" data-action="copy" data-id="${esc(hero.id)}">复制</button>
-          ${hero.dblp ? `<button class="btn" style="padding:4px 8px; font-size:11px;" data-action="dblp" data-id="${esc(hero.id)}">DBLP</button>` : ''}
+          ${(hero.website || hero.link) ? `<button data-action="open" data-id="${esc(hero.id)}">会议官网 ↗</button>` : ''}
+          <button data-action="ics" data-id="${esc(hero.id)}">加入日历</button>
+          <div class="spacer"></div>
+          ${hero.dblp ? `<button data-action="dblp" data-id="${esc(hero.id)}">DBLP</button>` : ''}
+          <button data-action="copy" data-id="${esc(hero.id)}">复制</button>
         </div>
       </div>
     `);
@@ -270,9 +270,9 @@ function render() {
 
   const rest = showHero ? items.slice(1) : items;
   const bucketTitle = {
-    urgent: '🔥 7 天内紧急',
-    month: '📅 30 天内',
-    later: '🗓 更远期',
+    urgent: '7 天内紧急',
+    month: '30 天内',
+    later: '更远期',
   };
   const bucketKey = (it) => {
     const u = urgencyOf(it.deadline_ts, nowMs);
@@ -298,7 +298,7 @@ function render() {
 
     htmlParts.push(`
       <div class="row-card" data-open-id="${esc(it.id)}">
-        <div class="rail ${urg}"></div>
+        <div class="calendar-day">${new Date(it.deadline_ts * 1000).getMonth() + 1}月<strong>${fmtLocal(it.deadline_ts).slice(8, 10)}</strong></div>
         <div class="row-body">
           <div class="row-line1">
             <span class="row-name">${esc(it.conference)}</span>
@@ -310,7 +310,7 @@ function render() {
             ${esc(typeLabel(it.type))}${it.note ? ' · ' + esc(it.note) : (it.full_name ? ' · ' + esc(it.full_name) : '')}
           </div>
           <div class="row-line3">
-            <span class="mono">🕒 ${esc(fmtLocal(it.deadline_ts))}</span>
+            <span class="mono">${esc(fmtLocal(it.deadline_ts).slice(11))}</span>
             ${it.location ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(it.location)}</span>` : ''}
             <div class="row-tools">
               <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(it.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
@@ -337,6 +337,9 @@ function render() {
     `);
   }
 
+  if (selectedTab === 'all' && !isFiltering && state.missingConferences.length) {
+    htmlParts.push('<div class="empty-desc">暂无匹配截止：' + esc(state.missingConferences.join('、')) + '</div>');
+  }
   listWrap.innerHTML = htmlParts.join('');
 
   const byId = new Map(state.items.map((x) => [x.id, x]));
@@ -389,5 +392,19 @@ document.getElementById('footSettings').onclick = () => window.ccfApi.openSettin
 document.getElementById('btnRefresh').onclick = () => window.ccfApi.refreshData();
 document.getElementById('footQuit').onclick = () => window.ccfApi.quitApp();
 
-window.ccfApi.onStateUpdated((s) => { state = s; render(); });
-window.ccfApi.getState().then((s) => { state = s; render(); });
+function applyState(next) {
+  const selection = next.preferences.included_conferences;
+  if (!state || JSON.stringify(selection) !== JSON.stringify(state.preferences.included_conferences)) {
+    selectedTab = selection.length ? 'all' : 'upcoming';
+    searchText = quickLevel = '';
+    searchAllCached = false;
+    expandedId = null;
+    document.getElementById('searchInput').value = '';
+    document.getElementById('listWrap').scrollTop = 0;
+  }
+  state = next;
+  render();
+}
+
+window.ccfApi.onStateUpdated(applyState);
+window.ccfApi.getState().then((initial) => { if (!state) applyState(initial); });

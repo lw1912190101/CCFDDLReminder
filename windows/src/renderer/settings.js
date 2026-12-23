@@ -40,21 +40,6 @@ function fmtRemaining(ts, nowMs) {
   return `${Math.floor(sec / 60)} 分钟`;
 }
 
-function nextDeadlineMap() {
-  const map = new Map();
-  const nowTs = (state.nowMs || Date.now()) / 1000;
-  for (const it of state.items || []) {
-    if (!Number.isFinite(it.deadline_ts) || it.deadline_ts <= nowTs) continue;
-    const base = (it.base_name || it.conference.replace(/\s+20\d{2}$/, '')).toLowerCase();
-    const cur = map.get(base);
-    const isMain = it.type === 'Paper Submission' || it.type === 'Abstract Deadline';
-    if (!cur || (!cur._isMain && isMain)) {
-      map.set(base, { ...it, _isMain: isMain });
-    }
-  }
-  return map;
-}
-
 function renderSidebar() {
   if (!state) return;
   document.getElementById('verFoot').textContent = 'v' + state.currentVersion;
@@ -89,7 +74,7 @@ function renderCatalog(body) {
   const prefs = state.preferences;
   const activeList = catExcludeMode ? (prefs.excluded_conferences || []) : (prefs.included_conferences || []);
   const selectedSet = new Set(activeList.map((x) => x.toLowerCase()));
-  const dlMap = nextDeadlineMap();
+  const dlMap = new Map(state.catalogDeadlines);
   const catalog = state.catalog || [];
   const q = catSearch.trim().toLowerCase();
 
@@ -146,7 +131,7 @@ function renderCatalog(body) {
       <div style="display:flex; gap:10px; align-items:center;">
         <input id="catSearchInput" class="form-input" style="flex:1;" type="text" value="${esc(catSearch)}" placeholder="搜索 ${catalog.length} 个 CCF 会议（缩写、全称、领域，如 CVPR / NLP / SIGMOD）…" />
         <label class="check-row"><input id="chkOnlySel" type="checkbox" ${catOnlySelected ? 'checked' : ''}/> 仅已选</label>
-        <label class="check-row"><input id="chkOnlyUp" type="checkbox" ${catOnlyUpcoming ? 'checked' : ''}/> 近期可投</label>
+        <label class="check-row"><input id="chkOnlyUp" type="checkbox" ${catOnlyUpcoming ? 'checked' : ''}/> 有倒计时</label>
       </div>
 
       <div class="pill-scroll" style="align-items:center;">
@@ -202,7 +187,7 @@ function renderCatalog(body) {
               ${next ? `
                 <div class="cat-dl mono" style="color:var(--accent);">${esc(fmtRemaining(next.deadline_ts, state.nowMs))}</div>
                 <div class="cat-dl-type">${esc((state.deadlineTypeLabels && state.deadlineTypeLabels[next.type]) || next.type)}</div>
-              ` : `<div class="hint" style="font-size:10.5px;">暂未公布新截稿</div>`}
+              ` : `<div class="hint" style="font-size:10.5px;">暂无匹配截止</div>`}
             </div>
             ${e.website ? `<button class="btn btn-ghost" data-cat-url="${esc(e.website)}" title="打开会议官网">↗</button>` : ''}
           </div>
@@ -310,6 +295,7 @@ function renderFilters(body) {
         <button id="btnJumpCatalog" class="btn btn-primary" style="padding:4px 10px;font-size:11.5px;">✓ 打开 385 会议库勾选…</button>
       </div>
       <div id="chipWhitelist"></div>
+      <div class="hint">关注后仅显示所选会议，忽略级别、学科、关键词和排除名单。截止类型和隐藏设置仍生效。</div>
     </div>
 
     <div class="card">

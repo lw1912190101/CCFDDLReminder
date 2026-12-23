@@ -40,7 +40,7 @@ const WIDGET_SIZES = {
 };
 
 function appVersion() {
-  return app.getVersion() || '2.1.0';
+  return app.getVersion() || '2.2.0';
 }
 
 function broadcastState() {
@@ -56,7 +56,9 @@ function broadcastState() {
 
 // MARK: - 动态托盘图标（含倒计时数字徽章）与悬停提示
 
+let trayRevision = 0;
 async function updateTrayPresentation(snap) {
+  const revision = ++trayRevision;
   if (!tray || tray.isDestroyed()) return;
   const primary = snap.primary;
   const topList = (snap.upcoming.length ? snap.upcoming : snap.filtered).slice(0, 3);
@@ -75,10 +77,9 @@ async function updateTrayPresentation(snap) {
   const hostWin = (taskbarBarWin && !taskbarBarWin.isDestroyed())
     ? taskbarBarWin
     : (popoverWin && !popoverWin.isDestroyed() ? popoverWin : null);
-  if (!hostWin || !primary) return;
 
   const mode = snap.preferences.menubar_display_mode || 'nameAndCountdown';
-  if (mode === 'iconOnly') {
+  if (!primary || !hostWin || mode === 'iconOnly') {
     const fallbackPath = path.join(__dirname, '..', 'assets', 'icon.png');
     if (fs.existsSync(fallbackPath)) {
       tray.setImage(nativeImage.createFromPath(fallbackPath).resize({ width: 20, height: 20 }));
@@ -89,7 +90,7 @@ async function updateTrayPresentation(snap) {
   const sec = Math.max(0, Math.floor((primary.deadline_ts || 0) - snap.nowMs / 1000));
   const days = Math.floor(sec / 86400);
   const hours = Math.floor(sec / 3600);
-  const badgeText = days >= 1 ? (days > 99 ? '99+' : `${days}`) : `${Math.max(1, hours)}h`;
+  const badgeText = hours < 1 ? (sec < 60 ? '<1m' : Math.floor(sec / 60) + 'm') : days >= 1 ? (days > 99 ? '99+' : `${days}`) : `${Math.max(1, hours)}h`;
   const urgency = parser.getUrgency(primary.deadline_ts, snap.nowMs);
   const bg = urgency === 'critical' || urgency === 'expired'
     ? '#E53935'
@@ -115,7 +116,7 @@ async function updateTrayPresentation(snap) {
       ctx.fillText(txt, 32, 34);
       return c.toDataURL('image/png');
     })()`, true);
-    if (dataUrl && tray && !tray.isDestroyed()) {
+    if (revision === trayRevision && dataUrl && tray && !tray.isDestroyed()) {
       tray.setImage(nativeImage.createFromDataURL(dataUrl).resize({ width: 20, height: 20 }));
     }
   } catch {

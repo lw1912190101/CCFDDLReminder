@@ -69,7 +69,7 @@
 	26E524A529EA10BFBB700641 /* PBXResourcesBuildPhase */ = {
 		isa = PBXResourcesBuildPhase;
 		buildActionMask = "2147483647";
-		files = ();
+		files = ("854FB461B6F8323AC2BCD31B");
 		runOnlyForDeploymentPostprocessing = "0";
 	};
 /* End PBXResourcesBuildPhase section */
@@ -263,6 +263,13 @@
 	};
 /* End PBXFileReference section */
 
+/* Begin PBXBuildFile section */
+	854FB461B6F8323AC2BCD31B /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "B022DF737EE4175AC89F6F07";
+	};
+/* End PBXBuildFile section */
+
 /* Begin PBXFrameworksBuildPhase section */
 	8D21750A42F84E48B0774686 /* PBXFrameworksBuildPhase */ = {
 		isa = PBXFrameworksBuildPhase;
@@ -284,7 +291,7 @@
 /* Begin PBXGroup section */
 	956934E60556FDCE0710C957 /* PBXGroup */ = {
 		isa = PBXGroup;
-		children = ("56A1B566039BA486F2D6DC66", "C792E50BBAF870AA0D2AC73A", "139363E72819083888FDEAE9", "CC0F68FE2D81F9614883F277");
+		children = ("56A1B566039BA486F2D6DC66", "C792E50BBAF870AA0D2AC73A", "139363E72819083888FDEAE9", "CC0F68FE2D81F9614883F277", "B022DF737EE4175AC89F6F07");
 		sourceTree = "<group>";
 	};
 /* End PBXGroup section */
@@ -321,6 +328,16 @@
 		productType = "com.apple.product-type.app-extension";
 	};
 /* End PBXNativeTarget section */
+
+/* Begin PBXFileReference section */
+	B022DF737EE4175AC89F6F07 /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "image.png";
+		name = "Summit.png";
+		path = "windows/assets/Summit.png";
+		sourceTree = "SOURCE_ROOT";
+	};
+/* End PBXFileReference section */
 
 /* Begin PBXBuildFile section */
 	BCAFC7BBDB2498B38C5300C3 /* PBXBuildFile */ = {

@@ -87,12 +87,10 @@ class DataStore {
   }
 
   getPrimaryStatusItem(nowMs = Date.now()) {
-    const up = this.getUpcomingItems(nowMs);
-    if (up.length) return up[0];
-    const filtered = this.getFilteredItems(nowMs);
-    if (filtered.length) return filtered[0];
-    const starred = this.getStarredItems(nowMs);
-    return starred[0] || null;
+    const first = this.getFilteredItems(nowMs)[0];
+    if (first) return first;
+    if (this.preferences.included_conferences.some((name) => name.trim())) return null;
+    return this.getStarredItems(nowMs)[0] || null;
   }
 
   getWidgetItems(nowMs = Date.now()) {
@@ -171,7 +169,7 @@ class DataStore {
     });
   }
 
-  async refreshData(appVersion = '2.1.0', maxAttempts = 2) {
+  async refreshData(appVersion = '2.2.0', maxAttempts = 2) {
     if (this.isUpdating) return { ok: false, busy: true };
     this.isUpdating = true;
     this.updateMessage = '正在从 ccfddl.com 获取最新会议数据…';
@@ -184,7 +182,7 @@ class DataStore {
           Accept: 'application/xml, text/xml, */*',
         });
         const allItems = parser.parseRSS(xml);
-        const futureItems = parser.filterFuture(allItems, Date.now(), 365);
+        const futureItems = parser.filterFuture(allItems, Date.now(), null);
         const catalog = parser.buildCatalog(allItems);
         const fetched_at = new Date().toISOString();
 
@@ -271,14 +269,28 @@ class DataStore {
     const hasUpdate = Boolean(
       this.meta.latestVersion && parser.isNewerVersion(this.meta.latestVersion, currentVersion)
     );
+    const filtered = this.getFilteredItems(nowMs);
+    let selectionHint = null;
+    if (!filtered.length && this.preferences.included_conferences.length) {
+      const allTypes = { ...this.preferences, deadline_types: [] };
+      const dates = parser.filterConferences(this.items, allTypes, nowMs, false);
+      const hasHiddenMatch = parser.filterConferences(this.items, this.preferences, nowMs, false).length > 0;
+      const other = hasHiddenMatch ? null : dates.find((item) => !this.preferences.hidden_ids.includes(item.id || item.guid));
+      selectionHint = { other, hasDates: dates.length > 0 };
+    }
     return {
       nowMs,
+      selectionHint,
+      missingConferences: this.preferences.included_conferences.filter((name) =>
+        !filtered.some((item) => parser.matchesConferenceName(item.conference, item.base_name, name))
+      ),
+      catalogDeadlines: Array.from(parser.catalogDeadlines(this.items, this.preferences, nowMs)),
       currentVersion,
       preferences: this.preferences,
       items: this.items,
       catalog: this.catalog,
       upcoming: this.getUpcomingItems(nowMs),
-      filtered: this.getFilteredItems(nowMs),
+      filtered,
       starred: this.getStarredItems(nowMs),
       widgetItems: this.getWidgetItems(nowMs),
       primary: this.getPrimaryStatusItem(nowMs),

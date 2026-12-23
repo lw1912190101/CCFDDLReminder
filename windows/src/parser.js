@@ -486,15 +486,28 @@ function buildCatalog(allItems) {
 }
 
 function matchesConferenceName(conference, baseName, query) {
-  const q = (query || '').trim().toLowerCase();
-  if (!q) return false;
-  const baseLower = (baseName || extractBaseConferenceName(conference)).toLowerCase();
-  const confLower = (conference || '').toLowerCase();
-  if (baseLower === q || confLower === q) return true;
-  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const boundaryRe = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, 'i');
-  if (boundaryRe.test(confLower)) return true;
-  return q.length >= 5 && confLower.includes(q);
+  const key = (query || '').trim().toLowerCase();
+  if (!key) return false;
+  const base = (baseName || extractBaseConferenceName(conference)).toLowerCase();
+  const alias = base.replace(/^(?:acm\/ieee|ieee\/acm|ieee\/cvf|acm|ieee|usenix|ifip|siam) /, '');
+  return key === base || key === (conference || '').toLowerCase() || key === alias;
+}
+
+function acceptsDeadlineType(types, type) {
+  return !types.size || types.has(type) || (type === 'Deadline' && types.has('Paper Submission'));
+}
+
+function catalogDeadlines(items, prefs, nowMs = Date.now()) {
+  const types = new Set(prefs.deadline_types || []);
+  const hidden = new Set(prefs.hidden_ids || []);
+  const map = new Map();
+  for (const item of items) {
+    if (!Number.isFinite(item.deadline_ts) || item.deadline_ts <= nowMs / 1000) continue;
+    if (!acceptsDeadlineType(types, item.type) || hidden.has(item.id || item.guid)) continue;
+    const base = (item.base_name || extractBaseConferenceName(item.conference)).toLowerCase();
+    if (!map.has(base) || item.deadline_ts < map.get(base).deadline_ts) map.set(base, item);
+  }
+  return map;
 }
 
 function filterConferences(items, prefs, nowMs = Date.now(), respectHidden = true) {
@@ -513,6 +526,14 @@ function filterConferences(items, prefs, nowMs = Date.now(), respectHidden = tru
       const itemId = item.id || item.guid;
       if (hidden.size && hidden.has(itemId)) return false;
 
+      if (!acceptsDeadlineType(types, item.type)) return false;
+
+      const baseName = item.base_name || extractBaseConferenceName(item.conference);
+      if (included.length) {
+        return included.some((q) => matchesConferenceName(item.conference, baseName, q));
+      }
+      if (excluded.some((q) => matchesConferenceName(item.conference, baseName, q))) return false;
+
       const ccf = item.ccf && item.ccf.ccf ? item.ccf.ccf.toUpperCase() : null;
       if (ccf) {
         if (levels.size && !levels.has(ccf)) return false;
@@ -523,19 +544,6 @@ function filterConferences(items, prefs, nowMs = Date.now(), respectHidden = tru
       if (categories.size) {
         const abbr = (item.category && item.category.abbr ? item.category.abbr : '').toUpperCase();
         if (!categories.has(abbr)) return false;
-      }
-
-      if (types.size) {
-        const direct = types.has(item.type);
-        const legacy = item.type === 'Deadline' && types.has('Paper Submission');
-        if (!direct && !legacy) return false;
-      }
-
-      const baseName = item.base_name || extractBaseConferenceName(item.conference);
-      if (included.length) {
-        if (!included.some((q) => matchesConferenceName(item.conference, baseName, q))) return false;
-      } else if (excluded.length) {
-        if (excluded.some((q) => matchesConferenceName(item.conference, baseName, q))) return false;
       }
 
       if (keywords.length) {
@@ -693,6 +701,7 @@ module.exports = {
   filterFuture,
   buildCatalog,
   matchesConferenceName,
+  catalogDeadlines,
   filterConferences,
   getUpcoming,
   getStarred,
