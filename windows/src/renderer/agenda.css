@@ -1,12 +1,35 @@
 /* Room for library, calendar and reminders even at the minimum native window height. */
-.sidebar { padding-top:18px; gap:12px; }
-.nav-item { padding-block:8px; }
-.version-foot { height:clamp(130px,calc(100vh - 546px),30vh); min-height:130px; padding:18px 20px; }
+.sidebar {
+  background:linear-gradient(170deg,var(--mist),var(--surface) 27%);
+  padding:18px 12px 14px; gap:12px;
+}
+.brand .wordmark { color:var(--pine); letter-spacing:.7px; }
+.nav-item { padding:8px 12px; gap:11px; border-radius:10px; color:var(--text-secondary); transition:background-color .15s; }
+.nav-item svg { color:var(--accent); }
+.nav-item.active { background:linear-gradient(120deg,var(--pine),var(--accent)); box-shadow:var(--lift); }
+.nav-item.active svg { color:inherit; }
+.nav-item.active .nav-badge { color:inherit; background:color-mix(in srgb,currentColor 17%,transparent); }
+.nav-item:not(.active):hover { background:var(--mist); color:var(--pine); }
+.version-foot {
+  margin:0 3px; height:clamp(116px,calc(100vh - 560px),30vh); min-height:116px; padding:15px;
+  mask-image:none; border-radius:15px; box-shadow:var(--lift); overflow:hidden; gap:3px;
+}
+.version-foot .landscape::after {
+  background:linear-gradient(153deg,#02192155,transparent 60%),linear-gradient(transparent 24%,#021920da);
+}
+.next-label { display:flex; align-items:center; gap:5px; font-size:11px; font-weight:600; margin-bottom:auto; }
+.version-foot strong { font-size:19px; line-height:1.24; }
+.version-foot [data-ts] { font-weight:700; white-space:nowrap; }
+[data-art="minimal"] .version-foot { background:var(--mist); border:none; box-shadow:none; }
+.page-header { background:linear-gradient(to bottom,color-mix(in srgb,var(--surface),transparent 38%),transparent); }
+.page-header h1 { color:var(--pine); font-weight:700; letter-spacing:.5px; }
+.card:not(.catalog-controls) { box-shadow:var(--lift); }
+.form-input:focus-visible { border-color:var(--accent); }
 @media (max-height:686px) {
   .nav { gap:2px; }
   .nav-item { padding-block:6px; }
   .sidebar { padding-top:12px; gap:8px; }
-  .version-foot { min-height:108px; height:clamp(108px,calc(100vh - 482px),144px); padding:10px 18px; }
+  .version-foot { min-height:94px; height:clamp(94px,calc(100vh - 496px),130px); padding:10px 12px; }
   .version-foot strong { font-size:16px; -webkit-line-clamp:1; }
 }
 .sheet {
@@ -24,29 +47,34 @@
 .discovery-controls { display:grid; gap:12px; flex:none; }
 .discovery-controls .form-input { background:var(--surface); }
 .discovery-controls select { max-width:176px; }
-.issue-list { border-block:1px solid var(--border); flex:1; }
+.issue-list { flex:1; gap:8px; border-block:1px solid transparent; padding:1px 2px 5px 0; }
 .issue-row {
-  display:flex; align-items:center; gap:18px; padding:15px 7px;
-  border-bottom:1px solid var(--border); flex:none;
+  display:flex; align-items:center; gap:17px; padding:12px;
+  background:var(--surface); border:1px solid var(--border); border-radius:14px; flex:none;
+  box-shadow:0 1px 2px #11271f08; transition:border-color .15s,background-color .15s;
 }
-.issue-row:last-child { border-bottom:none; }
-.issue-row:hover { background:var(--surface); }
+.issue-row:hover, .issue-row:focus-within { background:var(--card-hover); border-color:var(--border-strong); }
 .due-day {
   color:var(--accent); background:var(--accent-soft); font-size:11px; font-weight:500;
-  white-space:nowrap; display:grid; align-content:center; gap:3px; width:87px; min-height:82px;
-  border-radius:11px; text-align:center; flex:none;
+  white-space:nowrap; display:grid; align-content:center; gap:4px; width:82px; min-height:80px;
+  border-radius:9px; text-align:center; flex:none;
 }
-.due-day strong { font:bold 23px/1.1 var(--serif); font-variant-numeric:lining-nums tabular-nums; }
+.due-day strong { font-size:21px; font-weight:650; line-height:1.13; font-variant-numeric:tabular-nums; }
+.due-day small { font-size:16px; font-weight:400; opacity:.65; padding-inline:2px; }
 .due-day.near { color:var(--orange); background:var(--orange-soft); }
 .issue-main { flex:1; min-width:0; display:grid; gap:6px; overflow-wrap:anywhere; }
 .issue-main b { color:var(--accent); font-weight:700; font-size:12px; }
 .issue-main h3 { font-size:14px; line-height:1.4; font-weight:600; user-select:text; text-wrap:pretty; }
-.issue-actions { gap:16px; }
+.issue-actions { gap:17px; }
+.issue-actions .text-link { display:inline-flex; align-items:center; gap:4px; font-weight:500; min-height:20px; }
+.issue-main .badge { border-radius:5px; font-weight:500; }
+.issue-main .badge-none { color:var(--text-secondary); }
+.issue-actions .text-link:hover { text-decoration:none; background:var(--accent-soft); box-shadow:0 0 0 3px var(--accent-soft); border-radius:4px; }
 .issue-actions .text-link:not(:first-child) { color:var(--text-secondary); }
 .issue-actions .text-link[aria-pressed=true] { color:var(--accent); font-weight:700; }
 .issue-actions .text-link[data-issue-action=star][aria-pressed=true] { color:var(--orange); }
 .issue-actions .text-link:last-child { margin-left:auto; }
-.issue-footer { flex:none; }
+.issue-footer { flex:none; border-top:1px solid var(--border); padding-top:10px; }
 .issue-footer .hint { text-align:right; }
 #issueScopes .pill { padding:4px 9px; }
 #issueScopes .pill.active { background:var(--accent); color:var(--surface); }
@@ -55,8 +83,8 @@
 /* Shared calendar and annual distribution */
 .page-body:has(#calGrid) { gap:12px; padding-block:14px; }
 .calendar-toolbar, .calendar-footer, #calLegend { flex:none; }
-#calHeading { min-width:114px; text-align:center; font-size:16px; font-variant-numeric:tabular-nums; }
-#calPrev,#calNext { font-size:20px; line-height:1; padding:4px 10px; }
+#calHeading { color:var(--pine); min-width:114px; text-align:center; font-size:16px; font-variant-numeric:tabular-nums; }
+#calPrev,#calNext { color:var(--accent); box-shadow:var(--lift); font-size:20px; line-height:1; padding:4px 10px; }
 #calToday { margin-left:6px; }
 #calLegend { justify-content:flex-start; gap:7px; }
 #calLegend .kind {
@@ -71,34 +99,39 @@
 .marker.other { background:#af677c; }
 .marker.custom { background:#8563bc; }
 #calGrid {
-  overflow:hidden; border-radius:12px; background:var(--border); border:1px solid var(--border);
+  overflow:hidden; border-radius:13px; background:var(--border); border:1px solid var(--border); box-shadow:var(--lift);
   display:grid; gap:1px; flex:none; font-variant-numeric:tabular-nums;
 }
-#calGrid.monthly { grid-template-columns:repeat(7,minmax(0,1fr)); }
+#calGrid.monthly { grid-template-columns:repeat(7,minmax(0,1fr)); background:var(--surface); gap:3px; padding:5px; }
+#calGrid .weekday:nth-child(6), #calGrid .weekday:nth-child(7) { color:var(--orange); }
 #calGrid .weekday {
-  text-align:center; font-size:11.5px; color:var(--text-secondary); padding:6px; background:var(--bg);
+  text-align:center; font-size:11.5px; color:var(--text-secondary); padding:4px; font-weight:600;
 }
-.month-day, .off-month { min-height:clamp(36px,6.3vh,76px); }
-.off-month { background:var(--bg); }
+.month-day, .off-month { min-height:clamp(34px,5.93vh,76px); border-radius:8px; }
+.off-month { background:transparent; }
 .month-day, .month-strip {
   background:var(--surface); color:var(--text); border:none; cursor:pointer; padding:6px 9px; outline-offset:-3px;
 }
 .month-day {
   display:grid; grid-template-columns:1fr auto; grid-template-rows:1fr 7px;
   align-items:start; text-align:left; font-weight:600; line-height:1.2; gap:3px;
+  background:color-mix(in srgb,var(--input-bg) 55%,transparent); transition:background-color .14s;
 }
-.month-day b { font-size:10px; color:var(--text-secondary); }
+.month-day:has(b) { background:var(--mist); }
+.month-day b { font-size:10.5px; color:var(--accent); font-weight:600; }
 .month-day.current, .month-strip.current { color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
 .month-day.past { color:var(--text-secondary); font-weight:400; }
-.month-day.chosen { background:var(--accent); color:var(--surface); }
+.month-day.chosen { background:linear-gradient(125deg,var(--pine),var(--accent)); color:var(--surface); box-shadow:var(--lift); }
 .month-day.chosen b { color:inherit; }
-.month-day:not(.chosen):hover, .month-strip:hover { background:var(--card-hover); }
+.month-day:not(.chosen):hover, .month-strip:hover { background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent); }
 .month-day.chosen .marker { box-shadow:0 0 0 1px var(--surface); }
 .day-markers { display:flex; gap:4px; grid-area:2 / 1 / 3 / -1; }
 .day-markers .marker { width:6px; height:6px; }
-.day-details { overflow:auto; flex:1; min-height:96px; }
+.day-details { overflow:auto; flex:1; min-height:96px; padding:1px 3px; }
+.day-details > .form-row strong { color:var(--pine); }
 .day-details > .form-row { padding-bottom:8px; }
-.day-details .local-entry { padding-block:7px; }
+.day-details .local-entry { padding-block:8px; }
+.day-details .local-entry .btn-ghost { color:var(--orange); }
 .day-details time { font-size:12px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
 .day-details .local-details strong { font-weight:600; }
 .day-details .local-entry .hint { white-space:normal; overflow-wrap:anywhere; }
@@ -107,7 +140,7 @@
   align-items:center; padding:7px 13px; min-height:clamp(33px,5vh,54px);
 }
 .month-strip b { text-align:right; font-size:12px; }
-.month-strip strong { font-size:12px; }
+.month-strip strong { color:var(--pine); font-size:12px; }
 .month-first { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:11.5px; color:var(--text-secondary); }
 .strip-track { height:9px; border-radius:4px; overflow:hidden; background:var(--input-bg); display:flex; }
 .strip-track .marker { height:100%; border-radius:0; }
@@ -115,11 +148,16 @@
 @media (max-height:680px) {
   .page-body:has(#calGrid) { gap:8px; padding-block:10px; }
   .month-day { padding:4px 8px; }
+  #calGrid.monthly:has(:nth-child(49)) { gap:2px; }
+  #calGrid.monthly:has(:nth-child(49)) :is(.month-day,.off-month) { min-height:32px; padding-block:3px; }
+  .page-body:has(.monthly :nth-child(49)) .day-details { min-height:84px; }
   .month-strip { min-height:26px; padding-block:4px; }
 }
 @media (max-width:900px) {
   #issueScopes .pill { padding:4px 7px; font-size:11px; }
-  .issue-row { padding-inline:3px; gap:12px; }
+  .issue-row { padding:10px; gap:12px; }
+  .issue-actions { gap:11px; }
+  .due-day { width:76px; }
   #calLegend .kind { padding-inline:7px; }
 }
 

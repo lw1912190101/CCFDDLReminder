@@ -9,6 +9,7 @@ struct DeadlineCalendarView: View {
     @State private var scope: Kind?
     @State private var onlyStars = false
     @State private var editing: ConferenceItem?
+    @State private var hoveredDay: Date?
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .autoupdatingCurrent
@@ -33,8 +34,8 @@ struct DeadlineCalendarView: View {
         var tint: Color {
             switch self {
             case .conference: return .pine
-            case .issue: return .ember
-            case .personal: return Color(nsColor: .systemIndigo)
+            case .issue: return SettingsPalette.bronze
+            case .personal: return SettingsPalette.indigo
             }
         }
     }
@@ -70,20 +71,26 @@ struct DeadlineCalendarView: View {
     }
 
     private func toolbar(_ events: [ConferenceItem]) -> some View {
-        HStack(spacing: 10) {
-            Button { shift(-1) } label: { Image(systemName: "chevron.left") }
+        HStack(spacing: 9) {
+            Button { shift(-1) } label: {
+                Image(systemName: "chevron.left").frame(width: 26, height: 27).settingsSurface(8)
+            }.buttonStyle(.plain).foregroundStyle(Color.pine)
                 .disabled(year <= 1970 && (yearly || month == 1)).accessibilityLabel(yearly ? "上一年" : "上一个月")
             Text(yearly ? "\(String(year)) 年" : "\(String(year)) 年 \(month) 月")
-                .font(.system(size: 17, weight: .semibold, design: .serif)).monospacedDigit()
+                .font(.system(size: 18, weight: .semibold, design: .serif)).monospacedDigit().foregroundStyle(SettingsPalette.ink)
                 .frame(width: 116)
-            Button { shift(1) } label: { Image(systemName: "chevron.right") }
+            Button { shift(1) } label: {
+                Image(systemName: "chevron.right").frame(width: 26, height: 27).settingsSurface(8)
+            }.buttonStyle(.plain).foregroundStyle(Color.pine)
                 .disabled(year >= 9999 && (yearly || month == 12)).accessibilityLabel(yearly ? "下一年" : "下一个月")
-            Button("今天") { anchor = store.now; yearly = false; selectedDay = nil }
+            Button { anchor = store.now; yearly = false; selectedDay = nil } label: {
+                Text("今天").font(.system(size: 12, weight: .medium)).foregroundStyle(Color.pine)
+                    .padding(.horizontal, 10).frame(height: 27)
+                    .background(Color.pine.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+            }.buttonStyle(.plain)
             Spacer(minLength: 0)
-            Picker("查看范围", selection: $yearly) {
-                Text("月历").tag(false)
-                Text("年度时间轴").tag(true)
-            }.pickerStyle(.segmented).labelsHidden().fixedSize()
+            SettingsTabs(choices: [false, true], selected: $yearly) { $0 ? "年度时间轴" : "月历" }
+                .frame(width: 166).accessibilityLabel("查看范围")
             Menu {
                 Button(yearly ? "导出当前年度…" : "导出当前月份…") {
                     store.exportCalendar(events)
@@ -99,7 +106,8 @@ struct DeadlineCalendarView: View {
                 }
             } label: {
                 Label("日历", systemImage: "square.and.arrow.up")
-            }.fixedSize()
+            }.menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 10).frame(height: 28)
+                .settingsSurface(8)
         }
         .controlSize(.small)
     }
@@ -124,7 +132,7 @@ struct DeadlineCalendarView: View {
                 if kind != nil { Circle().fill(tint).frame(width: 7, height: 7) }
                 Text(kind?.rawValue ?? "全部")
             }
-            .foregroundStyle(scope == kind ? tint : .primary)
+            .foregroundStyle(scope == kind ? tint : SettingsPalette.secondary)
             .padding(.horizontal, 10).frame(height: 24)
             .background(scope == kind ? tint.opacity(0.1) : .clear, in: Capsule()).contentShape(Rectangle())
         }.accessibilityAddTraits(scope == kind ? .isSelected : [])
@@ -139,7 +147,9 @@ struct DeadlineCalendarView: View {
         return VStack(alignment: .leading, spacing: 10) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 4) {
                 ForEach(["一", "二", "三", "四", "五", "六", "日"], id: \.self) {
-                    Text("周" + $0).font(.caption).foregroundStyle(.secondary).padding(.bottom, 2)
+                    Text("周" + $0).font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(["六","日"].contains($0) ? SettingsPalette.bronze : SettingsPalette.secondary)
+                        .padding(.bottom, 3)
                 }
                 ForEach(0..<(days + offset), id: \.self) { index in
                     if index < offset { Color.clear }
@@ -148,21 +158,23 @@ struct DeadlineCalendarView: View {
                     }
                 }
             }
-            HStack {
+            .padding(10).settingsSurface(14)
+            HStack(spacing: 9) {
                 Text(selectedDay.map { "\(month) 月 \(calendar.component(.day, from: $0)) 日" } ?? "本月日程")
-                    .font(.headline)
-                Text("\(selected.count) 项").foregroundStyle(.secondary)
+                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(SettingsPalette.ink)
+                Text("\(selected.count) 项").settingsChip(.pine)
                 Spacer()
                 if selectedDay != nil { Button("查看整月") { selectedDay = nil }.buttonStyle(.link) }
-                Text("本地时间").foregroundStyle(.secondary)
+                Text("本地时间").foregroundStyle(SettingsPalette.secondary).font(.caption)
             }.font(.callout)
-            Divider()
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(selected) { item in eventRow(item) }
                 }
+                .padding(.horizontal, 12).padding(.vertical, 2)
             }.id(selectedDay ?? anchor)
             .overlay { if selected.isEmpty { noEntries } }
+            .clipShape(RoundedRectangle(cornerRadius: 13)).settingsSurface(13)
         }
     }
 
@@ -170,28 +182,36 @@ struct DeadlineCalendarView: View {
         let active = selectedDay == date
         let today = calendar.isDate(date, inSameDayAs: store.now)
         let kinds = Kind.allCases.filter { kind in events.contains { Kind($0) == kind } }
+        let tint = kinds.count == 1 ? kinds[0].tint : Color.pine
         return Button { selectedDay = active ? nil : date } label: {
-            VStack(spacing: 5) {
-                HStack(spacing: 3) {
-                    Text(String(calendar.component(.day, from: date)))
-                        .font(.system(size: 13, weight: today || active ? .bold : .medium, design: .rounded))
-                        .foregroundStyle(today || active ? Color.pine : .primary)
-                    if events.count > 1 {
-                        Text("\(events.count)").font(.system(size: 10)).foregroundStyle(.secondary)
-                    }
-                }
+            ZStack {
+                Text(String(calendar.component(.day, from: date)))
+                    .font(.system(size: 14, weight: today || active || !events.isEmpty ? .semibold : .medium,
+                                  design: .rounded))
+                    .foregroundStyle(active ? Color.accentInk : today ? Color.pine : SettingsPalette.ink)
+                    .offset(y: kinds.isEmpty ? 0 : -3)
                 HStack(spacing: 3) {
                     ForEach(kinds, id: \.self) { kind in
-                        Circle().fill(kind.tint).frame(width: 5, height: 5)
+                        Capsule().fill(active ? Color.accentInk : kind.tint).frame(width: 9, height: 3)
                     }
-                }.frame(height: 5)
+                }.frame(height: 3).offset(y: 9)
             }
-            .frame(maxWidth: .infinity).frame(height: 37)
-            .background(Color.pine.opacity(active ? 0.17 : events.isEmpty ? 0.025 : 0.075),
-                        in: RoundedRectangle(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color.pine.opacity(today || active ? 0.75 : 0)))
+            .frame(maxWidth: .infinity).frame(height: 35)
+            .background {
+                RoundedRectangle(cornerRadius: 8).fill(active ? Color.pine :
+                    tint.opacity(hoveredDay == date ? 0.15 : events.isEmpty ? 0.025 : 0.095))
+            }
+            .overlay(alignment: .topTrailing) {
+                if events.count > 1 {
+                    Text(String(events.count)).font(.system(size: 9.5, weight: .semibold)).monospacedDigit()
+                        .foregroundStyle(active ? Color.accentInk : tint).padding(.horizontal, 6).padding(.top, 4)
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
+                today ? Color.pine : tint.opacity(hoveredDay == date ? 0.25 : 0), lineWidth: today ? 1.4 : 0.7))
             .contentShape(Rectangle())
         }
+        .onHover { over in hoveredDay = over ? date : nil }
         .buttonStyle(.plain)
         .help(events.isEmpty ? "暂无日程" : events.prefix(8).map(\.displayConference).joined(separator: "、"))
         .accessibilityLabel("\(month) 月 \(calendar.component(.day, from: date)) 日，\(events.count) 项")
@@ -224,7 +244,6 @@ struct DeadlineCalendarView: View {
                         }.buttonStyle(.plain).disabled(entries.isEmpty)
                     }
                 }
-                Divider()
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                         ForEach(months.keys.sorted(), id: \.self) { index in
@@ -240,12 +259,14 @@ struct DeadlineCalendarView: View {
                                         Text("\(months[index]?.count ?? 0) 项").font(.caption).foregroundStyle(.secondary)
                                         Spacer()
                                         Label("查看月历", systemImage: "calendar").font(.caption)
-                                    }.foregroundStyle(Color.pine).padding(.vertical, 9).background(Color.paper)
+                                    }.foregroundStyle(Color.pine).padding(.vertical, 9).background(SettingsPalette.surface)
                                 }.buttonStyle(.plain).id(index)
                             }
                         }
                     }
+                    .padding(.horizontal, 12)
                 }.overlay { if months.isEmpty { noEntries } }
+                .clipShape(RoundedRectangle(cornerRadius: 14)).settingsSurface(14)
             }
         }
     }
@@ -260,18 +281,22 @@ struct DeadlineCalendarView: View {
         if let date = item.deadlineDate {
             let kind = Kind(item)
             HStack(spacing: 11) {
-                Capsule().fill(kind.tint).frame(width: 3, height: 29)
-                Group {
-                    if let day = item.issue_day {
-                        Text(day)
+                VStack(spacing: 2) {
+                    Text(date, format: .dateTime.month(.twoDigits).day(.twoDigits))
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    if item.isIssue {
+                        Text("截稿日").font(.system(size: 10))
                     } else {
-                        Text(date, format: .dateTime.month(.twoDigits).day(.twoDigits).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+                        Text(date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+                            .font(.system(size: 10.5, weight: .medium))
                     }
-                }.font(.system(size: 11.5, weight: .medium)).monospacedDigit().fixedSize()
+                }.foregroundStyle(kind.tint).monospacedDigit().frame(width: 58, height: 39)
+                    .background(kind.tint.opacity(0.085), in: RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.displayConference).fontWeight(.semibold).lineLimit(item.isIssue ? 2 : 1).truncationMode(.middle)
+                    Text(item.displayConference).fontWeight(.semibold).lineLimit(item.isIssue ? 2 : 1)
+                        .foregroundStyle(SettingsPalette.ink).truncationMode(.middle)
                     Text([item.displayType, item.note].compactMap { $0 }.joined(separator: " · "))
-                        .font(.caption).lineLimit(1).foregroundStyle(.secondary)
+                        .font(.system(size: 11)).lineLimit(1).foregroundStyle(SettingsPalette.secondary)
                 }.help(item.displayConference)
                 Spacer(minLength: 4)
                 if date <= store.now {
@@ -291,8 +316,9 @@ struct DeadlineCalendarView: View {
                 }.help(store.isStarred(item) ? "取消收藏" : "收藏日程")
                 Button { store.exportToCalendar(item) } label: { Image(systemName: "calendar.badge.plus") }.help("加入系统日历")
             }
-            .buttonStyle(.plain).padding(.vertical, 9)
-            .opacity(date > store.now ? 1 : 0.67)
+            .buttonStyle(.plain).padding(.vertical, 8)
+            .overlay(alignment: .bottom) { Rectangle().fill(SettingsPalette.line).frame(height: 0.6).padding(.leading, 69) }
+            .opacity(date > store.now ? 1 : 0.70)
         }
     }
 }

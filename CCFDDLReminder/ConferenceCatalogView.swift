@@ -98,8 +98,10 @@ struct ConferenceCatalogView: View {
         let entries = matchingEntries(deadlines)
         VStack(spacing: 0) {
             topControlArea(entries)
-            Divider()
             catalogListArea(entries, deadlines: deadlines)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 14)).settingsSurface(14)
+                .padding(.horizontal, 18).padding(.bottom, 16).padding(.top, 6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -114,9 +116,9 @@ struct ConferenceCatalogView: View {
                 Text(title)
             }
             .font(.system(size: 12, weight: active ? .semibold : .regular))
-            .foregroundStyle(active ? (exclude ? Color.ember : Color.pine) : .secondary)
+            .foregroundStyle(active ? Color.accentInk : SettingsPalette.secondary)
             .padding(.horizontal, 10).frame(height: 26)
-            .background(active ? Color.paper : Color.clear, in: RoundedRectangle(cornerRadius: 7))
+            .background(active ? (exclude ? Color.ember : Color.pine) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
             .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
     }
@@ -129,7 +131,7 @@ struct ConferenceCatalogView: View {
                     modeButton(false, "关注会议", "checkmark.circle")
                     modeButton(true, "排除会议", "minus.circle")
                 }
-                .padding(3).background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
+                .padding(3).background(SettingsPalette.muted, in: RoundedRectangle(cornerRadius: 10))
 
                 Spacer()
 
@@ -226,8 +228,7 @@ struct ConferenceCatalogView: View {
                 }
                 .padding(.horizontal, 10)
                 .frame(height: 33)
-                .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.primary.opacity(0.07)))
+                .settingsSurface(10)
 
                 Picker("排序", selection: $earliestFirst) {
                     Text("默认排序").tag(false)
@@ -238,14 +239,14 @@ struct ConferenceCatalogView: View {
                 .fixedSize()
                 .help("按当前截止类型排序，无日期的会议排在末尾")
                 Toggle("仅已选", isOn: $onlySelected)
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(SettingsFilterStyle())
                     .font(.system(size: 11.5))
                 Toggle("有倒计时", isOn: $onlyWithUpcoming)
-                    .toggleStyle(.checkbox)
+                    .toggleStyle(SettingsFilterStyle())
                     .font(.system(size: 11.5))
             }
 
-            HStack(spacing: 15) {
+            HStack(spacing: 10) {
                 levelFilter(nil, title: "全部")
                 ForEach(DataStore.allCCFLevels, id: \.self) { level in
                     levelFilter(level, title: "CCF \(level)")
@@ -273,7 +274,9 @@ struct ConferenceCatalogView: View {
         return Button { withAnimation(.easeInOut(duration: 0.18)) { selectedLevel = level } } label: {
             HStack(spacing: 4) {
                 Text(title).fontWeight(active ? .semibold : .regular)
-                Text("\(countForLevel(level))").font(.system(size: 10, design: .monospaced))
+                Text("\(countForLevel(level))").font(.system(size: 10, weight: .medium, design: .rounded))
+                    .monospacedDigit().padding(.horizontal, 4).padding(.vertical, 1.5)
+                    .background((active ? Color.pine : SettingsPalette.ink).opacity(active ? 0.11 : 0.055), in: Capsule())
             }
             .foregroundStyle(active ? Color.pine : .secondary)
             .frame(height: 29)
@@ -342,8 +345,8 @@ struct ConferenceCatalogView: View {
                             )
                         }
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 7)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 6)
                 }
             }
         }
@@ -368,21 +371,16 @@ private struct CatalogConferenceRow: View {
         HStack(spacing: 12) {
             Image(systemName: isSelected ? (excludeMode ? "minus.circle.fill" : "checkmark.circle.fill") : "circle")
                 .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(isSelected ? selectionTint : .secondary.opacity(0.55))
+                .foregroundStyle(isSelected ? selectionTint : SettingsPalette.secondary.opacity(0.45))
 
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 7) {
                     Text(entry.name)
-                        .font(.system(size: 14, weight: .semibold)).lineLimit(1).layoutPriority(1)
-                        .foregroundStyle(.primary)
+                        .font(.system(size: 15, weight: .bold, design: .serif)).lineLimit(1).layoutPriority(1)
+                        .foregroundStyle(SettingsPalette.ink)
 
                     Text(entry.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
-                        .font(.system(size: 10, weight: .medium))
-                        .padding(.horizontal, 5).padding(.vertical, 2)
-                        .foregroundStyle(entry.ccf.ccf == "A" ? Color.pine : .secondary)
-                        .background((entry.ccf.ccf == "A" ? Color.pine : Color.primary).opacity(0.08),
-                                    in: RoundedRectangle(cornerRadius: 4))
-                        .fixedSize()
+                        .settingsChip(SettingsPalette.rank(entry.ccf.ccf))
                     Text([entry.ccf.core.map { "CORE " + $0 }, entry.category.abbr]
                             .compactMap { $0 }.joined(separator: "  ·  "))
                         .font(.system(size: 10.5, design: .monospaced))
@@ -391,9 +389,9 @@ private struct CatalogConferenceRow: View {
 
                 if let full = entry.full_name, !full.isEmpty {
                     Text(full)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(SettingsPalette.secondary)
+                        .lineLimit(2).help(full)
                 }
             }
 
@@ -402,7 +400,7 @@ private struct CatalogConferenceRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if let next = nextDeadline {
                     Text(next.remaining(now: now))
-                        .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(next.urgency(now: now) <= .soon ? Color.ember : Color.pine)
                     HStack(spacing: 4) {
@@ -435,12 +433,12 @@ private struct CatalogConferenceRow: View {
                 .help("打开会议官网")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 11)
-        .background(isSelected ? selectionTint.opacity(0.09) : Color.primary.opacity(isHovering ? 0.045 : 0),
-                    in: RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 11)
+        .padding(.vertical, 10)
+        .background(selectionTint.opacity(isSelected ? (isHovering ? 0.115 : 0.072) : isHovering ? 0.045 : 0),
+                    in: RoundedRectangle(cornerRadius: 9))
         .overlay(alignment: .bottom) {
-            if !isSelected { Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.6).padding(.leading, 42) }
+            if !isSelected { Rectangle().fill(SettingsPalette.line).frame(height: 0.6).padding(.leading, 42) }
         }
         .contentShape(Rectangle())
         .onHover { hovering in

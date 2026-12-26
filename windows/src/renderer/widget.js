@@ -33,7 +33,7 @@ function render(state) {
   root.style.setProperty('--scale',String((prefs.widget_scale || 100)/100));
   root.dataset.size = size;
   root.classList.toggle('compact', prefs.widget_layout === 'compact');
-  root.classList.toggle('large-type',prefs.widget_scale > 110);
+  root.classList.toggle('large-type',prefs.widget_scale > 104);
   root.classList.toggle('illustrated', items.length > 0 && state.preferences.art_mode !== 'minimal');
   if (!items.length) {
     root.innerHTML = `
@@ -51,10 +51,19 @@ function render(state) {
   const u1 = eventUrgency(first,nowMs);
   const days = first.day ? daysApart(dateKey(nowMs),first.day) : null;
   const [val,unit] = first.day ? (days ? [String(days),'天后截稿'] : ['今日','截稿']) : bigCountdown(first.deadline_ts, nowMs);
+  root.classList.toggle('due-today',days === 0);
   const ratio = Math.min(100, Math.max(0, Math.round((1 - Math.max(0, first.day ? days*86400 : first.deadline_ts - nowMs / 1000) / (30 * 86400)) * 100)));
   const ccf1 = first.ccf && first.ccf.ccf;
   const ccfCls = ccf1 === 'A' ? 'badge-a' : ccf1 === 'B' ? 'badge-b' : ccf1 === 'C' ? 'badge-c' : 'badge-none';
   const sub1 = `${first.journal_name || itemTypeLabel(first, labels)}${first.note ? ' · ' + first.note : ''}`;
+
+  const badge = ccf1 ? 'CCF ' + esc(ccf1) : first.journal_id ? '特刊' : first.type === 'Custom' ? '个人' : '未评级';
+  const header = `<div class="w-header">
+    <span>${issuesOnly ? '特刊截稿' : 'CCF DDL'}</span>
+    ${issuesOnly && size !== 'small' ? '' : `<span class="badge ${ccfCls}">${badge}</span>`}
+    ${size === 'small' ? '' : `<span class="w-sub mono">${items.length} 项截止</span>`}
+  </div>`;
+  const primaryTitle = `<div class="w-main-conf ${first.day || first.type === 'Custom' ? 'w-wrapped' : ''}">${esc(compactTitle(first))}</div>`;
 
   if (prefs.widget_layout === 'compact') {
     const max = size === 'large' ? 7 : size === 'medium' ? 3 : 3;
@@ -67,39 +76,30 @@ function render(state) {
         </div><b class="mono">${esc(eventRemaining(item,nowMs,true))}</b></div>`).join('')}</div>`;
   } else if (size === 'small') {
     root.innerHTML = `
-      <div class="w-header">
-        <span>${issuesOnly ? '特刊截稿' : 'CCF DDL'}</span>
-        <span class="badge ${ccfCls}">${ccf1 ? 'CCF ' + esc(ccf1) : first.journal_id ? '特刊' : first.type === 'Custom' ? '个人' : '未评级'}</span>
-      </div>
+      ${header}
       <div class="clickable" data-url="${esc(first.website || first.link || '')}">
-        <div class="w-main-conf">${esc(compactTitle(first))}</div>
+        ${primaryTitle}
         <div class="w-sub">${esc(sub1)}</div>
       </div>
       <div style="margin-top:auto;" class="clickable" data-url="${esc(first.website || first.link || '')}">
-        <div style="color:${urgColor(u1)};"><span class="w-big-num mono">${val}</span><span class="w-big-unit">${unit}</span></div>
-        <div class="progress-track" style="margin:6px 0 4px;"><div class="progress-fill" style="width:${ratio}%;background:${urgColor(u1)};"></div></div>
+        <div class="w-clock" style="color:${urgColor(u1)};"><span class="w-big-num mono">${val}</span><span class="w-big-unit">${unit}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${ratio}%;background:${urgColor(u1)};"></div></div>
         <div class="w-date mono">${fmtDate(first)}</div>
       </div>
     `;
   } else if (size === 'medium') {
     const nexts = items.slice(1, 3);
     root.innerHTML = `
-      <div class="w-header">
-        <span>${issuesOnly ? '特刊截稿' : 'CCF DDL'}</span>
-        <span class="w-sub mono">${items.length} 项截止</span>
-      </div>
+      ${header}
       <div class="w-split">
         <div class="w-col clickable" data-url="${esc(first.website || first.link || '')}">
           <div>
-            <div style="display:flex;align-items:center;gap:5px;">
-              <div class="w-main-conf" style="flex:1;">${esc(compactTitle(first))}</div>
-              <span class="badge ${ccfCls}">${ccf1 ? 'CCF ' + esc(ccf1) : first.journal_id ? '特刊' : first.type === 'Custom' ? '个人' : '未评级'}</span>
-            </div>
+            ${primaryTitle}
             <div class="w-sub">${esc(sub1)}</div>
           </div>
           <div>
-            <div style="color:${urgColor(u1)};"><span class="w-big-num mono">${val}</span><span class="w-big-unit">${unit}</span></div>
-            <div class="w-date mono" style="margin-top:4px;">${fmtDate(first)}</div>
+            <div class="w-clock" style="color:${urgColor(u1)};"><span class="w-big-num mono">${val}</span><span class="w-big-unit">${unit}</span></div>
+            <div class="w-date mono">${fmtDate(first)}</div>
           </div>
         </div>
         <div class="w-col ${nexts.length ? 'w-agenda' : ''}">
@@ -107,9 +107,11 @@ function render(state) {
             const un = eventUrgency(n,nowMs);
             return `
               <div class="clickable" data-url="${esc(n.website || n.link || '')}">
-                <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(compactTitle(n))}</div>
-                <div class="mono" style="font-size:11.5px;font-weight:700;color:${urgColor(un)};">${eventRemaining(n,nowMs)}</div>
-                <div class="w-sub">${esc(n.journal_name || itemTypeLabel(n, labels))}</div>
+                <div class="w-next-title">${esc(compactTitle(n))}</div>
+                <div class="w-next-meta">
+                  <div class="w-sub">${esc(n.journal_name || itemTypeLabel(n, labels))}</div>
+                  <div class="mono" style="color:${urgColor(un)};">${eventRemaining(n,nowMs)}</div>
+                </div>
               </div>
             `;
           }).join('') : `<div class="w-sub" style="margin:auto 0;">暂无其他截止</div>`}
@@ -119,17 +121,11 @@ function render(state) {
   } else {
     const nexts = items.slice(1, 5);
     root.innerHTML = `
-      <div class="w-header">
-        <span>${issuesOnly ? '特刊截稿' : 'CCF DDL'}</span>
-        <span class="w-sub mono">${items.length} 项截止</span>
-      </div>
+      ${header}
       <div class="clickable" data-url="${esc(first.website || first.link || '')}">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <div class="w-main-conf" style="font-size:18px;">${esc(compactTitle(first))}</div>
-          <span class="badge ${ccfCls}">${ccf1 ? 'CCF ' + esc(ccf1) : first.journal_id ? '特刊' : first.type === 'Custom' ? '个人' : '未评级'}</span>
-        </div>
+        ${primaryTitle}
         <div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:4px;">
-          <div style="color:${urgColor(u1)};"><span class="w-big-num mono">${val}</span><span class="w-big-unit">${unit}</span></div>
+          <div class="w-clock" style="color:${urgColor(u1)};"><span class="w-big-num mono">${val}</span><span class="w-big-unit">${unit}</span></div>
           <span class="w-sub">${esc(first.journal_name || itemTypeLabel(first, labels))}</span>
         </div>
         <div class="progress-track" style="margin:5px 0 4px;"><div class="progress-fill" style="width:${ratio}%;background:${urgColor(u1)};"></div></div>
@@ -142,7 +138,7 @@ function render(state) {
             <div class="w-row" data-url="${esc(n.website || n.link || '')}">
               <div class="w-rail" style="background:${urgColor(un)};"></div>
               <div style="flex:1;min-width:0;">
-                <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(compactTitle(n))}</div>
+                <div class="w-next-title">${esc(compactTitle(n))}</div>
                 <div class="w-sub">${esc(n.journal_name || itemTypeLabel(n, labels))}${n.note ? ' · ' + esc(n.note) : ''}</div>
               </div>
               <div style="text-align:right;flex-shrink:0;">

@@ -105,7 +105,7 @@ function updateIssues(keepScroll = false) {
     const note = i.status === 'check' ? '待复核 · 暂不提醒' : i.stale ? '沿用缓存' : source?.automatic ? '自动核查' : '人工核实';
     return `<article class="issue-row" data-issue="${esc(i.id)}">
       <time class="due-day ${i.days <= 30 ? 'near' : ''}" datetime="${i.deadline}">
-        <span>${i.deadline.slice(0,4)} 年</span><strong>${i.deadline.slice(5).replace('-','.')}</strong>
+        <span>${i.deadline.slice(0,4)} 年</span><strong>${i.deadline.slice(5,7)}<small>/</small>${i.deadline.slice(8)}</strong>
         <span>${i.days ? '还剩 ' + i.days + ' 天' : '今日截稿'}</span>
       </time>
       <div class="issue-main">
@@ -116,10 +116,10 @@ function updateIssues(keepScroll = false) {
         </div>
         <h3>${esc(i.title)}</h3>
         <div class="button-group issue-actions">
-          <button data-issue-action="open" class="text-link">征稿原文 ↗</button>
-          <button data-issue-action="follow" class="text-link" aria-pressed="${followed(i)}">${followed(i) ? '已关注期刊' : '关注期刊'}</button>
-          <button data-issue-action="star" class="text-link" aria-pressed="${starred(i)}">${starred(i) ? '★ 已收藏' : '☆ 收藏特刊'}</button>
-          <button data-issue-action="ignore" class="text-link">${muted(i) ? '恢复显示' : '忽略'}</button>
+          <button data-issue-action="open" class="text-link">${uiIcon('open',13)}征稿原文</button>
+          <button data-issue-action="follow" class="text-link" aria-pressed="${followed(i)}">${uiIcon(followed(i) ? 'check' : 'add',14)}${followed(i) ? '已关注期刊' : '关注期刊'}</button>
+          <button data-issue-action="star" class="text-link" aria-pressed="${starred(i)}">${uiIcon('star',14,starred(i))}${starred(i) ? '已收藏' : '收藏特刊'}</button>
+          <button data-issue-action="ignore" class="text-link">${uiIcon(muted(i) ? 'refresh' : 'minus',13)}${muted(i) ? '恢复显示' : '忽略'}</button>
         </div>
       </div>
     </article>`;
@@ -131,7 +131,7 @@ function updateIssues(keepScroll = false) {
   const failed = auto.filter(s => !s.ok).length;
   byId('issueSync').checked = p.issue_sync;
   byId('refreshIssues').disabled = state.checkingIssues;
-  byId('refreshIssues').textContent = state.checkingIssues ? '正在核对…' : '检查更新';
+  byId('refreshIssues').innerHTML = uiIcon('refresh') + (state.checkingIssues ? '正在核对…' : '检查更新');
   byId('issueSummary').textContent = state.issueError || (state.checkingIssues ? '正在核对官网列表与正文…'
     : `自动来源 ${auto.length} 个　·　${failed ? failed + ' 个未能核实，保留缓存' : '全文截稿仅公布日期，请以原文为准'}`);
   byId('sourceRows').innerHTML = state.issueSources.map(s => `<div class="local-entry">

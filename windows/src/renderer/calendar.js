@@ -166,7 +166,7 @@ function updateCalendar() {
         <time>${it.day ? '仅日期' : fmtLocal(it.deadline_ts).slice(11)}</time>
         <div class="local-details"><strong>${esc(displayName(it))}</strong>
           <div class="hint">${esc(itemTypeLabel(it,state.deadlineTypeLabels))}${it.note ? ' · '+esc(it.note) : ''}</div></div>
-        <button class="btn btn-ghost" data-action="star" title="切换收藏">${state.preferences.starred_ids.includes(it.id) ? '★' : '☆'}</button>
+        <button class="btn btn-ghost" data-action="star" title="切换收藏">${uiIcon('star',15,state.preferences.starred_ids.includes(it.id))}</button>
         <button class="text-link" data-action="detail">${it.day ? '原文 ↗' : '编辑'}</button>
         <button class="btn" data-action="ics">日历</button></div>`).join('') || '<p class="hint">当天没有符合筛选的未来截止。</p>'}`;
   }

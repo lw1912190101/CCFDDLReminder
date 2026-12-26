@@ -107,6 +107,16 @@ async function openRenderer(browser, store, file, width, height) {
 async function testPopover(browser, store) {
   const page = await openRenderer(browser, store, 'popover', 450, 610);
   await page.waitForSelector('#showRest');
+  assert.equal(await page.getAttribute('#tabUpcoming','aria-pressed'),'true');
+  assert.equal(await page.locator('.header-actions #btnJournals svg').count(), 1);
+  assert(await page.evaluate(() => ['.header', '.tabs-row', '.footer', '.hero-actions'].every(selector => {
+    const region = document.querySelector(selector);
+    return region.scrollWidth <= region.clientWidth + 1;
+  })));
+  await page.click('.hero [data-action="star"] svg');
+  await page.waitForSelector('.hero [data-action="star"][aria-pressed="true"]');
+  await page.click('.hero [data-action="star"]');
+  await page.waitForSelector('.hero [data-action="star"][aria-pressed="false"]');
   assert.match(await page.textContent('.hero-date'), /AoE/);
   await page.waitForFunction(() => document.querySelector('.calendar-day img')?.naturalWidth > 0);
   await page.click('.hero-title');
@@ -402,6 +412,11 @@ async function testDiscoveryCalendar(browser,store) {
   await page.waitForSelector('.cat-row');
   await page.click('[data-pane="issues"]');
   assert.equal(await page.locator('.issue-row').count(),2);
+  assert(await page.evaluate(() => ['.sidebar', '.nav', '.issue-row', '.issue-list', '.discovery-controls'].every(selector => {
+    const region = document.querySelector(selector);
+    return region.scrollWidth <= region.clientWidth + 1;
+  })));
+  assert(await page.isVisible('#verFoot .next-label'));
   await page.click('#showSources');
   assert(await page.isVisible('#sourceRows'));
   await page.click('#closeSources');
@@ -411,7 +426,7 @@ async function testDiscoveryCalendar(browser,store) {
   await page.waitForFunction(() => window.completed.has('refreshIssues'));
   await page.click('[data-issue-scope="moved"]');
   assert.equal(await page.locator('.issue-row').count(),1);
-  await page.click('[data-issue-action="follow"]');
+  await page.click('[data-issue-action="follow"] svg');
   await page.waitForSelector('[data-issue-action="follow"][aria-pressed=true]');
   assert.equal(snapshot(store).filtered.filter(i => i.day).length,1);
   await page.click('[data-issue-action="star"]');
@@ -427,6 +442,14 @@ async function testDiscoveryCalendar(browser,store) {
   await page.click('[data-day="2030-01-01"]');
   assert.match(await page.textContent('#calDetails'), /仅日期/);
   assert.match(await page.textContent('#calDetails'), /校对 <专题>/);
+  await page.emulateMedia({colorScheme:'dark'});
+  await page.click('#calPrev'); // December 2029 spans six weeks.
+  assert.equal(await page.locator('.month-day, .off-month').count(),42);
+  assert(await page.evaluate(() => {
+    const grid = document.querySelector('#calGrid');
+    return grid.scrollHeight <= grid.clientHeight + 1 && grid.scrollWidth <= grid.clientWidth + 1;
+  }));
+  await page.click('#calToday');
   await page.click('[data-cal-view="year"]');
   assert.equal(await page.locator('.month-strip').count(),12);
   await page.click('[data-kind="issue"]');
@@ -485,6 +508,23 @@ async function testWidgetAndBar(browser, store) {
     await page.waitForSelector('.w-main-conf');
     assert(await page.evaluate(() => Array.from(document.querySelectorAll('#widget, .w-agenda'))
       .every(el => el.scrollHeight <= el.clientHeight + 1)), size + ' widget clipped');
+    await page.emulateMedia({colorScheme:'dark'});
+    for (const layout of ['standard','issues','compact']) {
+      const clipped = await page.evaluate(async ({layout,size}) => {
+        const state = await window.ccfApi.getState();
+        const item = state.widgetItems[0];
+        Object.assign(state.preferences, {desktop_widget_size:size, widget_layout:layout, widget_scale:125});
+        state.widgetItems = Array.from({length:7},(_,i) => ({
+          ...item,id:'issue:sample:' + i,day:'2030-01-01',journal_id:'NW-iotj',journal_name:'IEEE IoT-J',
+          full_name:'Multi-Line Special Issue Title '.repeat(5),ccf:null,
+        }));
+        window.pushState(state);
+        return [...document.querySelectorAll('#widget, .w-agenda, .w-col, .w-clock, .w-header')]
+          .filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+          .map(el => el.className);
+      }, {layout,size});
+      assert.deepEqual(clipped, [], size + ' ' + layout + ' clipped at 125%');
+    }
     await page.close();
   }
   const page = await openRenderer(browser, store, 'taskbar', 168, 32);

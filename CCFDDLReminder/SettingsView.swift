@@ -1,6 +1,136 @@
 import SwiftUI
 import UserNotifications
 
+// Neutral surfaces and semantic colors are shared by the library, discovery and calendar pages.
+enum SettingsPalette {
+    private static func color(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let value = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat(value >> 16) / 255, green: CGFloat((value >> 8) & 255) / 255,
+                           blue: CGFloat(value & 255) / 255, alpha: 1)
+        })
+    }
+
+    static let ink = color(0x183831, 0xe3f1ed)
+    static let secondary = color(0x596963, 0xacbdb7)
+    static let surface = color(0xfffefa, 0x203233)
+    static let rail = color(0xeaf0eb, 0x142729)
+    static let muted = color(0xe7eeea, 0x223a39)
+    static let bronze = color(0x995222, 0xf4bf87)
+    static let indigo = color(0x4a6089, 0xa9c4ed)
+    static let sun = color(0xdb854a, 0xecc88d)
+    static let line = ink.opacity(0.115)
+
+    static func rank(_ level: String?) -> Color {
+        switch level {
+        case "A", "T1": return .pine
+        case "B", "T2": return indigo
+        case "C", "T3": return bronze
+        default: return secondary
+        }
+    }
+}
+
+extension View {
+    func settingsSurface(_ radius: CGFloat = 12, focused: Bool = false) -> some View {
+        background(SettingsPalette.surface, in: RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius)
+                .strokeBorder(focused ? Color.pine.opacity(0.75) : SettingsPalette.line, lineWidth: focused ? 1.4 : 0.8))
+    }
+
+    func settingsChip(_ tint: Color) -> some View {
+        font(.system(size: 10.5, weight: .semibold, design: .rounded))
+            .foregroundStyle(tint).fixedSize()
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(tint.opacity(0.095), in: RoundedRectangle(cornerRadius: 5))
+    }
+}
+
+struct SettingsFilterStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            HStack(spacing: 5) {
+                Image(systemName: configuration.isOn ? "checkmark.square.fill" : "square")
+                    .foregroundStyle(configuration.isOn ? Color.pine : SettingsPalette.secondary.opacity(0.75))
+                    .font(.system(size: 13, weight: .medium))
+                configuration.label.font(.system(size: 12, weight: configuration.isOn ? .semibold : .regular))
+                    .foregroundStyle(configuration.isOn ? Color.pine : SettingsPalette.secondary)
+            }.frame(height: 25).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+    }
+}
+
+struct SettingsTabs<Value: Hashable>: View {
+    let choices: [Value]
+    @Binding var selected: Value
+    let label: (Value) -> String
+    @State private var hovered: Value?
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(choices, id: \.self) { choice in
+                let active = selected == choice
+                Button { selected = choice } label: {
+                    Text(label(choice))
+                        .font(.system(size: 12, weight: active ? .semibold : .regular))
+                        .foregroundStyle(active ? Color.accentInk : SettingsPalette.ink)
+                        .lineLimit(1).minimumScaleFactor(0.83)
+                        .frame(maxWidth: .infinity).frame(height: 26)
+                        .background(active ? Color.pine : Color.pine.opacity(hovered == choice ? 0.09 : 0),
+                                    in: RoundedRectangle(cornerRadius: 7))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
+                    .onHover { over in hovered = over ? choice : nil }
+            }
+        }
+        .padding(3)
+        .background(SettingsPalette.muted, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+/// Scale the hand-drawn ridges to their frame without stretching the sun or birds.
+private struct HeaderRidges: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: w * x, y: h * y) }
+            let sun = CGRect(x: w * 0.68 - 11, y: h * 0.31 - 11, width: 22, height: 22)
+            context.fill(Path(ellipseIn: sun), with: .color(SettingsPalette.sun.opacity(0.70)))
+            if scheme == .dark {
+                context.fill(Path(ellipseIn: sun.offsetBy(dx: -6, dy: -4)), with: .color(Color.paper))
+            }
+            func ridge(_ coords: [(CGFloat, CGFloat)], opacity: Double) {
+                var path = Path()
+                path.move(to: point(0, 1))
+                for (x, y) in coords { path.addLine(to: point(x, y)) }
+                path.addLine(to: point(1, 1))
+                path.closeSubpath()
+                context.fill(path, with: .color(Color.pine.opacity(opacity)))
+            }
+            ridge([(0.06,0.91),(0.18,0.66),(0.23,0.67),(0.30,0.46),(0.34,0.52),(0.44,0.26),
+                   (0.47,0.33),(0.50,0.29),(0.60,0.56),(0.65,0.46),(0.70,0.52),(0.78,0.35),
+                   (0.82,0.41),(0.89,0.21),(0.96,0.35),(1,0.27)], opacity: 0.10)
+            ridge([(0.12,0.9),(0.21,0.72),(0.26,0.79),(0.37,0.57),(0.42,0.64),(0.50,0.51),
+                   (0.57,0.67),(0.61,0.63),(0.70,0.74),(0.78,0.56),(0.82,0.57),(0.88,0.45),
+                   (0.91,0.49),(1,0.32)], opacity: 0.13)
+            ridge([(0.28,0.95),(0.39,0.79),(0.41,0.79),(0.46,0.72),(0.59,0.86),(0.69,0.8),
+                   (0.76,0.74),(0.81,0.78),(0.9,0.62),(0.96,0.57),(1,0.48)], opacity: 0.16)
+            for (x, y, scale) in [(0.18,0.42,0.8),(0.23,0.31,1.0),(0.26,0.39,0.6)] {
+                let center = point(x, y)
+                var wings = Path()
+                wings.move(to: CGPoint(x: center.x - 5 * scale, y: center.y - 2 * scale))
+                wings.addQuadCurve(to: center, control: CGPoint(x: center.x - 2, y: center.y - 2 * scale))
+                wings.addQuadCurve(to: CGPoint(x: center.x + 5 * scale, y: center.y - 3 * scale),
+                                   control: CGPoint(x: center.x + 1, y: center.y - 2 * scale))
+                context.stroke(wings, with: .color(Color.pine.opacity(0.56)), lineWidth: 1.05)
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+
 enum SettingsPane: String, CaseIterable, Identifiable {
     case catalog = "会议库"
     case journals = "期刊库"
@@ -36,15 +166,15 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .issues: return "关注期刊后，开放征稿的特刊会自动加入日程。也可以单独收藏。"
+        case .issues: return "关注期刊或收藏单篇征稿，即可加入日程。"
         case .calendar: return "按本地日期查看会议、期刊和个人日程。"
-        case .widgets: return "在桌面右键选择“编辑小组件”，搜索 CCF 添加截止提醒或特刊组件。"
+        case .widgets: return "右键桌面，选择“编辑小组件”，搜索 CCF。"
         case .sync: return "管理偏好同步、备份、恢复与本机日历订阅。"
         case .catalog: return "按级别与领域筛选会议。"
         case .journals: return "按领域浏览期刊，关注常用刊物，手动添加特刊截止。"
-        case .appearance: return "预览菜单栏封面，选择侧栏与桌面小组件共用的山景。"
+        case .appearance: return "同步设置菜单栏、侧栏和小组件的封面。"
         case .personal: return "管理个人截止、手动添加的特刊及本地改期。"
-        case .filters: return "按 CCF 级别、学科领域、截止类型与关键词做精细规则组合。"
+        case .filters: return "按级别、学科、截止类型与关键词筛选。"
         case .reminders: return "管理开机自启、菜单栏和通知。"
         case .updates: return "获取新功能和修复，保留现有会议偏好与收藏。"
         case .about: return "纯原生 macOS 会议截止提醒，让每一次投稿都从容一点。"
@@ -66,116 +196,190 @@ struct SettingsView: View {
         updater.hasUpdate && store.preferences.skipped_release_version != updater.latestVersion
     }
 
+    @State private var hovering: SettingsPane?
     private func catalogCount(_ count: Int, _ label: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(String(count)).font(.system(size: 21, weight: .medium, design: .serif))
+        VStack(alignment: .trailing, spacing: 1) {
+            Text(String(count)).font(.system(size: 20, weight: .semibold, design: .serif))
                 .monospacedDigit().foregroundStyle(Color.pine)
-            Text(label).font(.system(size: 11.5)).foregroundStyle(.secondary)
+            Text(label).font(.system(size: 10.5, weight: .medium)).foregroundStyle(SettingsPalette.secondary)
+        }.fixedSize().accessibilityElement(children: .combine)
+    }
+
+    private func heading(_ pane: SettingsPane, _ deadlines: [ConferenceItem]) -> some View {
+        let stats = pane == .catalog || pane == .journals
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(pane.rawValue)
+                    .font(.custom("STSongti-SC-Bold", size: 26))
+                    .foregroundStyle(SettingsPalette.ink).tracking(1)
+                if !stats {
+                    Text(pane.subtitle).font(.system(size: 11.5)).foregroundStyle(SettingsPalette.secondary)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 0)
+            if stats {
+                HStack(spacing: 17) {
+                    if pane == .catalog {
+                        catalogCount(store.catalog.count, "会议")
+                        Divider().frame(height: 25)
+                        catalogCount(store.preferences.included_conferences.count, "已关注")
+                        Divider().frame(height: 25)
+                        catalogCount(deadlines.filter { !$0.isCustom && !$0.isIssue }.count, "待截止")
+                    } else {
+                        catalogCount(store.journals.count, "条记录")
+                        Divider().frame(height: 25)
+                        catalogCount(store.preferences.followed_journals.count, "已关注")
+                        Divider().frame(height: 25)
+                        catalogCount(deadlines.filter { $0.journal_id != nil }.count, "特刊待截止")
+                    }
+                }
+            }
         }
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, 24).frame(height: stats ? 75 : 82)
+        .background(alignment: .bottomTrailing) {
+            if !["minimal","solid"].contains(store.preferences.art_mode) {
+                HeaderRidges()
+                    .frame(width: stats ? 240 : 220, height: 64)
+                    .mask(LinearGradient(colors: [.clear, .black, .black], startPoint: .leading, endPoint: .trailing))
+                    .opacity(stats ? 0.83 : 0.88)
+                    .padding(.trailing, stats ? 230 : 0)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                                 .init(color: .black, location: stats ? 0.30 : 0.82),
+                                                 .init(color: .clear, location: stats ? 0.515 : 1)],
+                                          startPoint: stats ? .leading : .top, endPoint: stats ? .trailing : .bottom))
+            }
+        }
+        .padding(.bottom, 5)
     }
 
     private func sidebarArtwork(_ next: ConferenceItem?) -> some View {
         let minimal = store.preferences.art_mode == "minimal"
-        return ZStack(alignment: .bottomLeading) {
-            if !minimal {
-                ConferenceLandscape(conference: next?.conference ?? "ICML")
-                LinearGradient(colors: [.clear, .black.opacity(0.68)], startPoint: .center, endPoint: .bottom)
-            }
-            VStack(alignment: .leading, spacing: 7) {
-                if minimal { Divider().padding(.bottom, 7) }
-                if let next {
-                    Label("下一项截止", systemImage: "clock").font(.system(size: 11, weight: .medium))
-                    Text(next.displayConference).font(.system(size: 20, weight: .bold, design: .serif))
-                        .lineLimit(1).minimumScaleFactor(0.62)
-                    Text(next.displayType + "  ·  " + next.remaining(now: store.now))
-                        .font(.system(size: 11.5, weight: .medium)).monospacedDigit()
-                        .foregroundStyle(minimal ? Color.pine : Color.moon).lineLimit(1).minimumScaleFactor(0.85)
-                } else {
-                    Text("学术截止提醒").font(.system(size: 12, weight: .medium))
-                    Text("v" + updater.currentVersion).font(.system(size: 10, design: .monospaced))
+        let name = next?.displayConference ?? "CCF DDL"
+        let parts = next?.journal_id == nil ? [name] : name.components(separatedBy: " · ")
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Image(systemName: "clock")
+                Text(next == nil ? "学术截止提醒" : "下一项截止")
+                Spacer(minLength: 0)
+                if let date = next?.deadlineDate {
+                    Text(date, format: .dateTime.month(.twoDigits).day(.twoDigits))
+                        .monospacedDigit().padding(.horizontal, 6).padding(.vertical, 3)
+                        .background((minimal ? Color.pine : .black).opacity(minimal ? 0.10 : 0.34), in: Capsule())
                 }
             }
-            .foregroundStyle(minimal ? Color.primary : .white).shadow(color: .black.opacity(minimal ? 0 : 0.5), radius: 3)
-            .padding(.horizontal, 18).padding(.bottom, 14)
+            .font(.system(size: 10.5, weight: .semibold))
+            Spacer(minLength: 0)
+            Text(parts.first ?? name)
+                .font(.system(size: 20, weight: .bold, design: .serif))
+                .lineLimit(1).minimumScaleFactor(0.68)
+            HStack(spacing: 6) {
+                if let next {
+                    Text(next.displayType).lineLimit(1).minimumScaleFactor(0.75)
+                    Spacer(minLength: 0)
+                    Text(next.remaining(now: store.now)).fontWeight(.semibold)
+                        .monospacedDigit().foregroundStyle(minimal ? Color.pine : .moon).fixedSize()
+                } else {
+                    Text("v" + updater.currentVersion)
+                }
+            }.font(.system(size: 11, weight: .medium))
         }
-        .frame(width: 194).frame(minHeight: 106, maxHeight: 191, alignment: .bottomLeading)
-        .clipped()
-        .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
-                                     .init(color: .black, location: 0.22)], startPoint: .top, endPoint: .bottom))
+        .foregroundStyle(minimal ? SettingsPalette.ink : .white)
+        .shadow(color: .black.opacity(minimal ? 0 : 0.50), radius: 2, y: 1)
+        .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .background {
+            if minimal { SettingsPalette.surface }
+            else {
+                ConferenceLandscape(conference: next?.conference ?? "ICML")
+                LinearGradient(colors: [.black.opacity(0.26), .clear, .black.opacity(0.38)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(SettingsPalette.line))
+        .help(name)
         .accessibilityElement(children: .combine)
+    }
+
+    private func navigationButton(_ pane: SettingsPane, height: CGFloat) -> some View {
+        let active = selection == pane
+        let count = pane == .catalog ? store.preferences.included_conferences.count
+            : pane == .journals ? store.preferences.followed_journals.count : 0
+        return Button { selection = pane } label: {
+            HStack(spacing: 10) {
+                Image(systemName: pane.symbol).frame(width: 19)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(active ? Color.accentInk : .pine)
+                Text(pane.rawValue).font(.system(size: 13, weight: active ? .semibold : .regular))
+                Spacer(minLength: 0)
+                if count > 0 {
+                    Text(String(count)).font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                        .padding(.horizontal, 7).frame(height: 18)
+                        .background((active ? Color.accentInk : .pine).opacity(active ? 0.17 : 0.08), in: Capsule())
+                }
+                if pane == .updates && showUpdate {
+                    Circle().fill(SettingsPalette.sun).frame(width: 7, height: 7).accessibilityLabel("有新版本")
+                }
+            }
+            .foregroundStyle(active ? Color.accentInk : SettingsPalette.ink)
+            .padding(.horizontal, 12).frame(height: height)
+            .background {
+                if active {
+                    RoundedRectangle(cornerRadius: 9).fill(Color.pine)
+                        .overlay(RoundedRectangle(cornerRadius: 9)
+                            .fill(LinearGradient(colors: [.white.opacity(0.065), .black.opacity(0.055)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing)))
+                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(.white.opacity(0.12)))
+                        .shadow(color: Color.black.opacity(0.11), radius: 3, y: 1.5)
+                } else if hovering == pane {
+                    RoundedRectangle(cornerRadius: 9).fill(Color.pine.opacity(0.075))
+                }
+            }.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
+        .onHover { over in hovering = over ? pane : nil }
+    }
+
+    private func sidebar(_ first: ConferenceItem?) -> some View {
+        let headings: [SettingsPane: String] = [.catalog: "发现", .calendar: "日程", .appearance: "偏好", .updates: "应用"]
+        return GeometryReader { geo in
+            let row = min(35, max(27, (geo.size.height - 298) / 12))
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 10) {
+                    SummitMark(tint: .pine)
+                    Text("CCF DDL").font(.system(size: 20, weight: .bold, design: .serif))
+                        .foregroundStyle(SettingsPalette.ink).tracking(0.5)
+                }.padding(.leading, 12).frame(height: 51)
+                ForEach(SettingsPane.allCases) { pane in
+                    if let group = headings[pane] {
+                        HStack(spacing: 9) {
+                            Text(group).tracking(1.5).font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(SettingsPalette.secondary)
+                            Rectangle().fill(SettingsPalette.line).frame(height: 0.7)
+                        }
+                        .padding(.horizontal, 10).frame(height: 21)
+                    }
+                    navigationButton(pane, height: row)
+                }
+                Spacer(minLength: 6)
+                sidebarArtwork(first)
+                    .frame(height: max(98, min(194, geo.size.height - 12 * row - 178)))
+            }
+            .padding(.horizontal, 12).padding(.bottom, 12)
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .frame(width: 194)
+        .background(SettingsPalette.rail)
     }
 
     var body: some View {
         let deadlines = store.filteredItems()
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 10) {
-                    SummitMark()
-                    Text("CCF DDL").font(.system(size: 19, weight: .bold, design: .serif))
-                }.padding(.leading, 15).padding(.top, 19).padding(.bottom, 15)
-                ForEach(SettingsPane.allCases) { pane in
-                    if pane == .calendar || pane == .appearance || pane == .updates { Divider().padding(.horizontal, 10).padding(.vertical, 3) }
-                    let active = selection == pane
-                    Button { selection = pane } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: pane.symbol).frame(width: 18)
-                            Text(pane.rawValue)
-                            Spacer(minLength: 0)
-                            if pane == .catalog && store.preferences.hasSelection {
-                                Text("\(store.preferences.included_conferences.count)")
-                                    .font(.system(size: 11, design: .monospaced))
-                            }
-                            if pane == .journals && !store.preferences.followed_journals.isEmpty {
-                                Text("\(store.preferences.followed_journals.count)")
-                                    .font(.system(size: 11, design: .monospaced))
-                            }
-                            if pane == .updates && showUpdate {
-                                Circle().fill(Color.ember).frame(width: 7, height: 7).accessibilityLabel("有新版本")
-                            }
-                        }
-                        .font(.system(size: 13, weight: active ? .semibold : .regular))
-                        .foregroundStyle(active ? Color.accentInk : .primary)
-                        .padding(.horizontal, 13).frame(height: 31)
-                        .background(active ? Color.pine : .clear, in: RoundedRectangle(cornerRadius: 9))
-                        .contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
-                }
-                Spacer(minLength: 0)
-                sidebarArtwork(deadlines.first).padding(.horizontal, -12)
-            }
-            .padding(.horizontal, 12)
-            .frame(width: 194)
-            .background(Color.pine.opacity(0.045))
-            Divider()
+            sidebar(deadlines.first)
+            Rectangle().fill(SettingsPalette.line).frame(width: 0.8)
             let pane = selection ?? .catalog
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .center, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(pane.rawValue).font(.system(size: 24, weight: .bold))
-                        if pane != .catalog && pane != .journals {
-                            Text(pane.subtitle).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
-                    if pane == .catalog {
-                        Spacer()
-                        catalogCount(store.catalog.count, "会议")
-                        Divider().frame(height: 22)
-                        catalogCount(store.preferences.included_conferences.count, "已关注")
-                        Divider().frame(height: 22)
-                        catalogCount(deadlines.filter { !$0.isCustom && !$0.isIssue }.count, "待截止")
-                    } else if pane == .journals {
-                        Spacer()
-                        catalogCount(store.journals.count, "条记录")
-                        Divider().frame(height: 22)
-                        catalogCount(store.preferences.followed_journals.count, "已关注")
-                        Divider().frame(height: 22)
-                        catalogCount(deadlines.filter { $0.journal_id != nil }.count, "特刊待截止")
-                    }
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 23)
-                .padding(.bottom, 17)
+                heading(pane, deadlines)
 
                 if showUpdate && pane != .updates {
                     Button { selection = .updates } label: {
@@ -212,7 +416,7 @@ struct SettingsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(minWidth: 820, idealWidth: 900, minHeight: 640, idealHeight: 720)
+        .frame(minWidth: 820, idealWidth: 900, minHeight: 604, idealHeight: 720)
         .background(Color.paper)
         .tint(Color.pine)
         .environment(\.landscapeStyle, LandscapeStyle(store.preferences, at: store.now))
@@ -688,7 +892,7 @@ private struct AppearanceSettingsView: View {
     private func appearancePicker(_ title: String, value: Binding<String>,
                                   choices: [(String, String, String)]) -> some View {
         HStack(spacing: 8) {
-            Text(title).font(.callout).frame(width: 72, alignment: .leading)
+            Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(SettingsPalette.ink).frame(width: 72, alignment: .leading)
             ForEach(choices, id: \.0) { choice in
                 let active = value.wrappedValue == choice.0
                 Button {
@@ -700,9 +904,10 @@ private struct AppearanceSettingsView: View {
                         Text(choice.1)
                     }
                     .font(.system(size: 12, weight: active ? .semibold : .regular))
-                    .foregroundStyle(active ? Color.accentInk : .primary)
-                    .frame(maxWidth: .infinity).frame(height: 30)
-                    .background(active ? Color.pine : .primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(active ? Color.accentInk : SettingsPalette.secondary)
+                    .frame(maxWidth: .infinity).frame(height: 31)
+                    .background(active ? Color.pine : SettingsPalette.surface, in: RoundedRectangle(cornerRadius: 9))
+                    .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(active ? .clear : SettingsPalette.line))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -714,7 +919,7 @@ private struct AppearanceSettingsView: View {
     private func datePicker(_ item: ConferenceItem?) -> some View {
         let example = Calendar.current.date(byAdding: .day, value: 7, to: store.now) ?? store.now
         return HStack(spacing: 8) {
-            Text("列表日期").font(.callout).frame(width: 72, alignment: .leading)
+            Text("列表日期").font(.system(size: 12, weight: .semibold)).foregroundStyle(SettingsPalette.ink).frame(width: 72, alignment: .leading)
             ForEach(style.minimal ? ["plain"] : ["scenery", "plain"], id: \.self) { key in
                 let active = style.minimal || key == store.preferences.list_style
                 Button {
@@ -757,8 +962,11 @@ private struct AppearanceSettingsView: View {
                 }
             }.font(.system(size: 11.5, weight: .medium))
             Spacer(minLength: 0)
-            Text(item?.displayConference ?? "ICML").font(.system(size: 28, weight: .bold, design: .serif))
-                .lineLimit(1).minimumScaleFactor(0.75)
+            Text(item?.displayConference ?? "ICML")
+                .font(.system(size: item?.journal_id == nil ? 28 : 21, weight: .bold, design: .serif))
+                .lineLimit(item?.journal_id == nil ? 1 : 2).minimumScaleFactor(0.78)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: item?.journal_id == nil ? .infinity : 430, alignment: .leading)
             HStack(spacing: 10) {
                 Text(item?.displayType ?? "全文提交")
                 Text(item?.remaining(now: store.now) ?? "7 天后截止")
@@ -784,7 +992,7 @@ private struct AppearanceSettingsView: View {
 
     private var phasePicker: some View {
         HStack(spacing: 6) {
-            Text("时段预览").font(.callout).frame(width: 74, alignment: .leading)
+            Text("时段预览").font(.system(size: 12, weight: .semibold)).foregroundStyle(SettingsPalette.ink).frame(width: 74, alignment: .leading)
             ForEach(LandscapeStyle.Phase.allCases, id: \.self) { phase in
                 let active = phase == (previewPhase ?? style.phase)
                 Button {
@@ -795,7 +1003,7 @@ private struct AppearanceSettingsView: View {
                         .background(active ? Color.pine.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 7))
                         .contentShape(Rectangle())
                 }
-                .foregroundStyle(active ? Color.pine : .secondary)
+                .foregroundStyle(active ? Color.pine : SettingsPalette.secondary)
                 .accessibilityAddTraits(active ? .isSelected : [])
                 .help("预览本地时间 " + phase.hours + " 的封面色调")
             }
@@ -849,7 +1057,8 @@ private struct AppearanceSettingsView: View {
     private var scenePicker: some View {
         VStack(spacing: 9) {
             HStack {
-                Text("封面场景").fontWeight(.semibold)
+                Text("封面场景").fontWeight(.semibold).foregroundStyle(SettingsPalette.ink)
+                Text(String(LandscapeStyle.allScenes.count)).settingsChip(.pine)
                 if let sceneName = LandscapeStyle.sceneNames[style.scene] {
                     Text(sceneName).foregroundStyle(.secondary)
                 }

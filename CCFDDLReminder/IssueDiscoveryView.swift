@@ -9,6 +9,8 @@ struct IssueDiscoveryView: View {
     @State private var query = ""
     @State private var sources = false
     @State private var selectedJournal: Journal?
+    @FocusState private var searching: Bool
+    @State private var hovering: String?
 
     private func filtered(_ journals: [String: Journal], _ followed: Set<String>, _ ignored: Set<String>) -> [Issue] {
         let calendar = Calendar(identifier: .gregorian)
@@ -53,15 +55,14 @@ struct IssueDiscoveryView: View {
                 HStack(spacing: 14) {
                     HStack(spacing: 7) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                        TextField("搜索特刊、刊名、出版方或日期", text: $query).textFieldStyle(.plain)
+                        TextField("搜索特刊、刊名、出版方或日期", text: $query).textFieldStyle(.plain).focused($searching)
                         if !query.isEmpty {
                             Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                                 .buttonStyle(.plain).accessibilityLabel("清空搜索")
                         }
                     }
                     .font(.system(size: 12.5)).padding(.horizontal, 10).frame(height: 32)
-                    .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
-                    .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.primary.opacity(0.07)))
+                    .settingsSurface(10, focused: searching)
                     Toggle("自动同步", isOn: $store.preferences.issue_sync)
                         .toggleStyle(.switch).controlSize(.small).help("关闭后保留已有特刊和关注")
                     Button { store.refreshIssues() } label: {
@@ -70,24 +71,25 @@ struct IssueDiscoveryView: View {
                             else { Image(systemName: "arrow.clockwise") }
                             Text(store.isRefreshingIssues ? "正在刷新" : "刷新")
                         }
-                    }.disabled(store.isRefreshingIssues)
+                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.accentInk)
+                        .padding(.horizontal, 14).frame(height: 32)
+                        .background(Color.pine, in: RoundedRectangle(cornerRadius: 9))
+                    }.buttonStyle(.plain).disabled(store.isRefreshingIssues)
                 }
                 HStack {
-                    Picker("特刊范围", selection: $scope) {
-                        ForEach(Scope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.labelsHidden().pickerStyle(.segmented)
+                    SettingsTabs(choices: Scope.allCases, selected: $scope) { $0.rawValue }
+                        .accessibilityLabel("特刊范围")
                     Spacer(minLength: 5)
                     Text("\(issues.count) 条").monospacedDigit().foregroundStyle(.secondary).fixedSize()
                 }
             }.padding(.horizontal, 24).padding(.bottom, 13)
-            Divider()
             ScrollView {
                 LazyVStack(spacing: 1) {
                     ForEach(issues) { issue in
                         issueRow(issue, journal: journals[issue.journal_id],
                                  followed: followed.contains(issue.journal_id), ignored: ignored.contains(issue.id))
                     }
-                }.padding(.horizontal, 24).padding(.vertical, 5)
+                }.padding(.horizontal, 6).padding(.vertical, 6)
             }
             .id(scope)
             .overlay {
@@ -103,7 +105,8 @@ struct IssueDiscoveryView: View {
                     }
                 }
             }
-            Divider()
+            .clipShape(RoundedRectangle(cornerRadius: 14)).settingsSurface(14)
+            .padding(.horizontal, 18)
             sourceBar
         }
         .sheet(isPresented: $sources) { IssueSourcesView(store: store) }
@@ -130,6 +133,28 @@ struct IssueDiscoveryView: View {
         }.padding(.horizontal, 24).frame(height: 40).font(.system(size: 11.5))
     }
 
+    private func issueDate(_ issue: Issue, item: ConferenceItem?, ready: Bool, changed: Bool) -> some View {
+        let urgent = (item?.issueDays(store.now) ?? 100) <= 7
+        let tint = (urgent || changed || !ready) ? SettingsPalette.bronze : Color.pine
+        let date = issue.deadline.split(separator: "-")
+        return VStack(spacing: 1) {
+            if date.count == 3 {
+                Text("\(String(date[0])) · \(String(date[1]))月")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                Text(String(date[2])).font(.system(size: 23, weight: .semibold, design: .serif)).monospacedDigit()
+            }
+            Text(ready ? (item?.remaining(now: store.now) ?? "截稿") : issue.status == "closed" ? "已结束" : "待核实")
+                .font(.system(size: 10.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(tint).frame(width: 70, height: 65)
+        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(alignment: .top) {
+            Capsule().fill(tint.opacity(0.50)).frame(width: 21, height: 2)
+        }
+        .help("截稿日 " + issue.deadline)
+        .accessibilityElement(children: .combine)
+    }
+
     private func issueRow(_ issue: Issue, journal: Journal?, followed: Bool, ignored: Bool) -> some View {
         let item = store.issueItem(issue)
         let starred = item.map { store.isStarred($0) } ?? false
@@ -138,20 +163,7 @@ struct IssueDiscoveryView: View {
         let changed = !issue.previous.isEmpty
         let ready = issue.status == "open" && item != nil
         return HStack(spacing: 13) {
-            VStack(alignment: .leading, spacing: 5) {
-                Text(issue.status == "closed" ? "已结束" : ready ? "截稿" : "待核实")
-                    .font(.system(size: 10.5, weight: .medium))
-                Text(issue.deadline.isEmpty ? "日期待定" : issue.deadline)
-                    .font(.system(size: 12.5, weight: .semibold, design: .rounded)).monospacedDigit()
-                if changed {
-                    Text(issue.previous).strikethrough().font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                } else if ready, let item {
-                    Text(item.remaining(now: store.now)).monospacedDigit().font(.caption)
-                }
-            }
-            .foregroundStyle(changed || !ready ? Color.ember : .pine).padding(9)
-            .frame(width: 100, alignment: .leading)
-            .background((changed || !ready ? Color.ember : .pine).opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+            issueDate(issue, item: item, ready: ready, changed: changed)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     if let journal {
@@ -171,13 +183,16 @@ struct IssueDiscoveryView: View {
                     if changed { Text("改期").foregroundStyle(Color.ember).fixedSize() }
                     if followed { Text("已关注").foregroundStyle(.secondary).fixedSize() }
                 }.font(.system(size: 11.5))
-                Text(issue.title).font(.system(size: 13, weight: .medium)).lineLimit(4)
+                Text(issue.title).font(.system(size: 13.5, weight: .semibold)).lineLimit(4)
+                    .foregroundStyle(SettingsPalette.ink).lineSpacing(1)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled).help(issue.title)
                 HStack(spacing: 10) {
                     if let url = JournalProfileView.webURL(issue.url) {
                         Link("征稿原文 ↗", destination: url).foregroundStyle(Color.pine).help(issue.url)
                     }
-                    if !issue.discovered_at.isEmpty {
+                    if changed {
+                        Text("原 " + issue.previous).strikethrough().foregroundStyle(SettingsPalette.bronze)
+                    } else if !issue.discovered_at.isEmpty {
                         Text("发现于 " + issue.discovered_at).foregroundStyle(.secondary).monospacedDigit()
                     }
                 }.font(.system(size: 11))
@@ -202,8 +217,12 @@ struct IssueDiscoveryView: View {
                 }.help(ignored ? "恢复特刊" : "忽略特刊，可在已忽略中恢复")
             }.foregroundStyle(.secondary).fixedSize()
         }
-        .buttonStyle(.plain).padding(.vertical, 13)
-        .overlay(alignment: .bottom) { Divider() }
+        .buttonStyle(.plain).padding(.horizontal, 11).padding(.vertical, 10)
+        .background(Color.pine.opacity(hovering == issue.id ? 0.05 : 0), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(SettingsPalette.line).frame(height: 0.6).padding(.leading, 95)
+        }
+        .contentShape(Rectangle()).onHover { over in hovering = over ? issue.id : nil }
     }
 }
 

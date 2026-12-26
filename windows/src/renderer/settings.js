@@ -47,7 +47,8 @@ function renderSidebar() {
   if (foot.dataset.key !== key) {
     foot.dataset.key = key;
     const artLayer = landscapeMarkup(next?.conference || 'ICML');
-    foot.innerHTML = next ? `${artLayer}下一项截止<strong title="${esc(displayName(next))}">${esc(displayName(next))}</strong>
+    foot.innerHTML = next ? `${artLayer}<div class="next-label">${uiIcon('calendar',13)} 下一项截止</div>
+      <strong title="${esc(displayName(next))}">${esc(next.journal_name || displayName(next))}</strong>
       <span>${esc(itemTypeLabel(next, state.deadlineTypeLabels))} · <span data-ts></span></span>`
       : artLayer + 'CCF DDL　v' + esc(state.currentVersion);
   }

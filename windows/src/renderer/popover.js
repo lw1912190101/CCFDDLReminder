@@ -10,6 +10,16 @@ let expandedId = null;
 const element = id => document.getElementById(id);
 let animatedStar = null;
 
+for (const [id,icon] of Object.entries({
+  btnCalendar:'calendar', btnIssues:'issue', btnJournals:'journal', addDeadline:'add', footQuit:'exit', btnCatalog:'catalog',
+})) element(id).insertAdjacentHTML('afterbegin',uiIcon(icon));
+
+function starButton(it, isFav) {
+  const label = isFav ? '取消收藏' : '收藏';
+  return `<button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(it.id)}"
+    title="${label}" aria-label="${label}" aria-pressed="${isFav}">${uiIcon('star',15,isFav)}</button>`;
+}
+
 function heroParts(ts, nowMs) {
   if (!Number.isFinite(ts)) return { num: '—', tail: '' };
   const delta = Math.max(0, Math.floor(ts - nowMs / 1000));
@@ -63,7 +73,7 @@ function render() {
   const wlHint = prefs.included_conferences.length ? ` · 已关注 ${prefs.included_conferences.length} 场` : '';
   element('headerSub').textContent = state.isUpdating
     ? '正在同步 ccfddl.com 最新数据…'
-    : (state.items.length ? `${state.upcoming.length} 项临近 · ${state.filtered.length} 项待截止${wlHint}` : '尚未获取会议数据');
+    : (state.items.length ? `会议库 ${state.catalog.length} · ${state.filtered.length} 项待截止${wlHint}` : '尚未获取会议数据');
 
   const btnRefresh = element('btnRefresh');
   btnRefresh.disabled = state.isUpdating;
@@ -83,6 +93,7 @@ function render() {
   element('tabStarred').textContent = `收藏 ${state.starred.length}`;
   document.querySelectorAll('[data-tab]').forEach((el) => {
     el.classList.toggle('active', !searchAllCached && el.dataset.tab === selectedTab);
+    el.setAttribute('aria-pressed', el.classList.contains('active'));
   });
 
   const active = document.querySelector('[data-tab].active');
@@ -100,11 +111,12 @@ function render() {
   // Footer
   const dot = element('statusDot');
   dot.style.background = state.isUpdating ? 'var(--accent)' : (state.lastUpdateFailed ? 'var(--red)' : (state.isDataStale ? 'var(--orange)' : 'var(--green)'));
-  element('footerStatus').title = state.updateMessage || '';
+  element('footerStatus').title = [state.updateMessage, `会议库 ${state.catalog.length}${wlHint}`].filter(Boolean).join(' · ');
   element('footerStatus').textContent = state.isUpdating
     ? '正在同步…'
-    : state.usingBaseline ? '离线会议库 · 请联网同步'
-    : (state.lastUpdateFailed ? '上次更新失败（使用缓存）' : `${state.lastFetchedAt ? '更新于 ' + fmtShortDate(state.lastFetchedAt) : '尚未同步'} · 会议库 ${state.catalog.length}`);
+    : state.usingBaseline ? '离线会议库'
+    : state.lastUpdateFailed ? '同步失败 · 使用缓存'
+    : state.lastFetchedAt ? '更新于 ' + fmtShortDate(state.lastFetchedAt) : '尚未同步';
 
   const listWrap = element('listWrap');
   if (!state.items.length) {
@@ -146,7 +158,7 @@ function render() {
       const globalHits = state.items.filter((i) => (i.day || i.deadline_ts > nowMs / 1000) && matchesSearch(i, q)).length;
       if (globalHits > 0) {
         listWrap.innerHTML = `<div class="empty">
-          <div class="empty-icon">🔍</div>
+          <div class="empty-icon">${uiIcon('search',30)}</div>
           <div class="empty-title">当前筛选下无“${esc(searchText)}”</div>
           <div class="empty-desc">在已保存的截止中找到 ${globalHits} 条匹配结果</div>
           <div class="empty-btns">
@@ -187,7 +199,7 @@ function render() {
       return;
     }
     listWrap.innerHTML = `<div class="empty">
-      <div class="empty-icon">${selectedTab === 'starred' ? '⭐' : '📋'}</div>
+      <div class="empty-icon">${uiIcon(selectedTab === 'starred' ? 'star' : 'calendar',30)}</div>
       <div class="empty-title">${selectedTab === 'starred' ? '还没有收藏的截止' : '暂无符合条件的截止'}</div>
       <div class="empty-desc">${selectedTab === 'starred' ? '点击截止旁的星标即可收藏' : '打开会议库，按领域和级别可视化勾选'}</div>
       <div class="empty-btns"><button class="btn btn-primary" id="btnEmptyAction">${selectedTab === 'starred' ? '浏览全部截止' : '浏览会议库'}</button></div>
@@ -218,9 +230,9 @@ function render() {
       <div class="hero ${urg}" data-open-id="${esc(hero.id)}">
         ${landscapeMarkup(hero.conference)}
         <div class="hero-top">
-          <span class="hero-meta">${hero.ccf && hero.ccf.ccf ? `<b>CCF ${esc(hero.ccf.ccf)}</b>` : ''}${esc(meta.join('  ·  '))}</span>
+          <span class="hero-meta">${hero.ccf && hero.ccf.ccf ? `<b>CCF ${esc(hero.ccf.ccf)}</b>` : ''}<span title="${esc(meta.join(' · '))}">${esc(meta.join(' · '))}</span></span>
           <div class="spacer"></div>
-          <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(hero.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
+          ${starButton(hero,isFav)}
         </div>
         <div class="hero-title ${hero.type === 'Custom' || hero.day ? 'custom-title' : ''}" title="${esc(hero.full_name || hero.conference)}">${esc(hero.day ? hero.full_name : displayName(hero))}</div>
         ${hero.note ? `<div class="hero-note" title="${esc(hero.note)}">${esc(hero.note)}</div>` : ''}
@@ -231,12 +243,12 @@ function render() {
         <div class="hero-date mono">${esc(deadlineLabel(hero, true))}</div>
         <div class="progress-track" title="最后 30 天的倒计时进度"><div class="progress-fill ${ratio ? 'started' : ''}" style="width:${ratio}%;background:var(--progress,#ffe1ab)"></div></div>
         <div class="hero-actions">
-          ${(hero.website || hero.link) ? `<button data-action="open" data-id="${esc(hero.id)}">${hero.journal_id ? '征稿原文' : '会议官网'} ↗</button>` : ''}
-          <button data-action="ics" data-id="${esc(hero.id)}">加入日历</button>
+          ${(hero.website || hero.link) ? `<button data-action="open" data-id="${esc(hero.id)}">${uiIcon('open',13)}${hero.journal_id ? '征稿原文' : '会议官网'}</button>` : ''}
+          <button data-action="ics" data-id="${esc(hero.id)}">${uiIcon('calendar',14)}加入日历</button>
           <div class="spacer"></div>
           ${hero.dblp ? `<button data-action="dblp" data-id="${esc(hero.id)}">DBLP</button>` : ''}
-          <button data-action="copy" data-id="${esc(hero.id)}">复制</button>
-          <button data-action="expand" data-id="${esc(hero.id)}">${expandedId === hero.id ? '收起 ↑' : '详情 ↓'}</button>
+          <button data-action="copy" data-id="${esc(hero.id)}">${uiIcon('copy',13)}复制</button>
+          <button data-action="expand" data-id="${esc(hero.id)}">${expandedId === hero.id ? '收起' + uiIcon('up',13) : '详情' + uiIcon('down',13)}</button>
         </div>
       </div>
       ${expandedId === hero.id ? detailMarkup(hero) : ''}
@@ -257,15 +269,20 @@ function render() {
   };
 
   let lastBucket = null;
-  const distinctBuckets = new Set(rest.map(bucketKey)).size;
+  const buckets = {};
+  for (const item of rest) {
+    const key = bucketKey(item);
+    buckets[key] = (buckets[key] || 0) + 1;
+  }
+  const distinctBuckets = Object.keys(buckets).length;
 
-  if (showHero && distinctBuckets === 1) htmlParts.push(`<div class="section-hdr">接下来　${rest.length}</div>`);
+  if (showHero && distinctBuckets === 1) htmlParts.push(`<div class="section-hdr">接下来 <b>${rest.length}</b></div>`);
   for (const [index, it] of rest.entries()) {
     if (!isFiltering && distinctBuckets > 1) {
       const bk = bucketKey(it);
       if (bk !== lastBucket) {
         lastBucket = bk;
-        htmlParts.push(`<div class="section-hdr">${bucketTitle[bk]}</div>`);
+        htmlParts.push(`<div class="section-hdr ${bk}">${bucketTitle[bk]} <b>${buckets[bk]}</b></div>`);
       }
     }
     const urg = eventUrgency(it,nowMs);
@@ -277,16 +294,16 @@ function render() {
         <div class="calendar-day ${urg} ${plainDates ? 'plain' : ''}">${plainDates ? '' : landscapeMarkup(it.conference, index >= 6)}${Number(eventDay(it).slice(5,7))}月<strong>${eventDay(it).slice(8,10)}</strong></div>
         <div class="row-body">
           <div class="row-line1">
-            <span class="row-name" title="${esc(displayName(it))}">${esc(displayName(it))}</span>
+            <span class="row-name ${it.day || it.type === 'Custom' ? 'long' : ''}" title="${esc(displayName(it))}">${esc(it.day ? it.full_name : displayName(it))}</span>
             ${ccfBadge(it.ccf && it.ccf.ccf)}
             ${it.category && it.category.abbr ? `<span class="badge badge-domain">${esc(it.category.abbr)}</span>` : ''}
             <span class="row-remain mono urgency-${urg}">${esc(eventRemaining(it,nowMs))}</span>
           </div>
           <div class="row-line3">
             <span class="mono">${it.day ? '仅日期' : esc(fmtLocal(it.deadline_ts).slice(11))}</span>
-            <span class="row-line2" title="${esc(it.location || it.full_name)}">${esc(typeLabel(it))}${it.note || it.location ? ' · ' + esc(it.note || it.location) : ''}</span>
+            <span class="row-line2" title="${esc(it.location || it.full_name)}">${it.journal_name ? esc(it.journal_name)+' · ' : ''}${esc(typeLabel(it))}${it.note || it.location ? ' · ' + esc(it.note || it.location) : ''}</span>
             <div class="row-tools">
-              <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(it.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
+              ${starButton(it,isFav)}
               <button class="icon-btn" data-action="ics" data-id="${esc(it.id)}" title="导出日历 (.ics)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="1.5" y="3" width="13" height="11" rx="2"/><path d="M5 1v4m6-4v4M2 6h12M6 10h4M8 8v4"/></svg></button>
               <button class="icon-btn" data-action="expand" data-id="${esc(it.id)}" title="${isExp ? '收起详情' : '展开详情'}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="${isExp ? 'M1 8l5-5 5 5' : 'M1 4l5 5 5-5'}"/></svg></button>
             </div>
@@ -400,14 +417,15 @@ element('listWrap').addEventListener('click', async event => {
       return window.ccfApi.toggleStar(item.id);
     case 'ics':
       if (!await window.ccfApi.exportICS(item)) {
-        element('footerStatus').textContent = '日历打开失败，请检查默认日历应用';
+        element('footerStatus').title = '日历打开失败，请检查默认日历应用';
+        element('footerStatus').textContent = '日历打开失败';
       }
       return;
     case 'copy': {
       const copied = await window.ccfApi.copySummary(item).catch(() => false);
       button.textContent = copied ? '✓ 已复制' : '复制失败';
       clearTimeout(button.restoreLabel);
-      button.restoreLabel = setTimeout(() => { button.textContent = '复制'; }, 1500);
+      button.restoreLabel = setTimeout(() => { button.innerHTML = (button.closest('.hero') ? uiIcon('copy',13) : '') + '复制'; }, 1500);
       return;
     }
     case 'journal': return window.ccfApi.openSettings({pane:'issues',journalId:item.journal_id});

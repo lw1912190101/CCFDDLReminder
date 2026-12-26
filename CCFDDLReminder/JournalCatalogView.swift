@@ -79,7 +79,6 @@ struct JournalCatalogView: View {
         })
         VStack(alignment: .leading, spacing: 0) {
             controls
-            Divider()
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing: 1) {
@@ -95,14 +94,15 @@ struct JournalCatalogView: View {
                                 .id(journal.id)
                         }
                     }
-                    .padding(.horizontal, 24).padding(.vertical, 8)
+                    .padding(.horizontal, 7).padding(.vertical, 5)
                 }
                 .overlay { if matches.isEmpty { emptyState } }
                 .onChange(of: filter) { _, _ in
                     if let first = matches.first { proxy.scrollTo(first.id, anchor: .top) }
                 }
             }
-            Divider()
+            .clipShape(RoundedRectangle(cornerRadius: 14)).settingsSurface(14)
+            .padding(.horizontal, 18)
             sourceFooter(count: matches.count)
         }
         .sheet(item: $profile) { JournalProfileView(store: store, journal: $0) }
@@ -143,11 +143,10 @@ struct JournalCatalogView: View {
                     }
                 }
                 .padding(.horizontal, 10).frame(height: 33)
-                .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(searchFocused ? Color.pine : .primary.opacity(0.07)))
-                Toggle("有指标", isOn: $onlyMetrics).toggleStyle(.checkbox).fixedSize()
+                .settingsSurface(10, focused: searchFocused)
+                Toggle("有指标", isOn: $onlyMetrics).toggleStyle(SettingsFilterStyle()).fixedSize()
                     .help("仅显示有公开指标及来源的期刊")
-                Toggle("有特刊", isOn: $onlyIssues).toggleStyle(.checkbox).fixedSize()
+                Toggle("有特刊", isOn: $onlyIssues).toggleStyle(SettingsFilterStyle()).fixedSize()
                     .help("只显示特刊发现中有开放征稿的期刊")
                 Button { editor = .personal(nil) } label: {
                     Label("添加期刊", systemImage: "plus")
@@ -157,10 +156,8 @@ struct JournalCatalogView: View {
                 .buttonStyle(.plain).help("手动添加 SCI、EI 等个人期刊")
             }
             HStack(spacing: 10) {
-                Picker("期刊范围", selection: $filter.scope) {
-                    ForEach(JournalFilter.Scope.allCases, id: \.self) { scope in Text(scope.rawValue).tag(scope) }
-                }
-                .pickerStyle(.segmented).frame(width: 285)
+                SettingsTabs(choices: JournalFilter.Scope.allCases, selected: $filter.scope) { $0.rawValue }
+                    .frame(width: 284).accessibilityLabel("期刊范围")
                 Spacer(minLength: 0)
                 Picker("级别或收录标签", selection: $filter.level) {
                     Text("全部级别").tag("")
@@ -271,12 +268,8 @@ private struct JournalRow: View {
 
     private var levelColor: Color {
         if journal.isCustom { return .ember }
-        if journal.isDomestic { return Color(nsColor: .systemBlue) }
-        switch journal.level {
-        case "A": return .pine
-        case "B": return Color(nsColor: .systemIndigo)
-        default: return .secondary
-        }
+        if journal.isDomestic { return SettingsPalette.indigo }
+        return SettingsPalette.rank(journal.level)
     }
 
     private var spine: some View {
@@ -288,10 +281,16 @@ private struct JournalRow: View {
                 .lineLimit(1).minimumScaleFactor(0.8)
         }
         .foregroundStyle(levelColor)
-        .padding(.leading, 3).frame(width: 45, height: 51)
-        .background(levelColor.opacity(0.1))
+        .padding(.leading, 4).frame(width: 43, height: 52)
+        .background(levelColor.opacity(0.095))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(levelColor.opacity(0.17)).frame(height: 2).padding(.leading, 6)
+        }
         .overlay(alignment: .leading) {
-            Rectangle().fill(levelColor.opacity(0.32)).frame(width: 2).padding(.leading, 4)
+            HStack(spacing: 2) {
+                Rectangle().fill(levelColor.opacity(0.72)).frame(width: 3)
+                Rectangle().fill(levelColor.opacity(0.21)).frame(width: 0.75)
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 5))
         .help(journal.isCustom ? "自定义收录标签" : "CCF " + journal.level)
@@ -305,8 +304,9 @@ private struct JournalRow: View {
                 HStack(spacing: 7) {
                     Button(action: onProfile) {
                         Text(journal.displayName)
-                            .font(.system(size: 14, weight: .semibold)).lineLimit(journal.abbr.isEmpty ? 2 : 1)
-                            .foregroundStyle(hovered ? Color.pine : .primary)
+                            .font(.system(size: journal.abbr.isEmpty ? 13.5 : 15.5, weight: .bold, design: .serif))
+                            .lineLimit(journal.abbr.isEmpty ? 2 : 1).multilineTextAlignment(.leading)
+                            .foregroundStyle(hovered ? Color.pine : SettingsPalette.ink)
                     }.buttonStyle(.plain).help("查看期刊资料与投稿链接")
                     if hasIssues {
                         Button("征稿中", action: onProfile)
@@ -320,9 +320,9 @@ private struct JournalRow: View {
                     }
                 }
                 if journal.isDomestic {
-                    Text(journal.publisher).font(.system(size: 11.5)).lineLimit(2).foregroundStyle(.secondary)
+                    Text(journal.publisher).font(.system(size: 11.5)).lineLimit(2).foregroundStyle(SettingsPalette.secondary)
                 } else if !journal.abbr.isEmpty && journal.title != journal.abbr {
-                    Text(journal.title).font(.system(size: 11.5)).lineLimit(2).foregroundStyle(.secondary)
+                    Text(journal.title).font(.system(size: 11.5)).lineLimit(2).foregroundStyle(SettingsPalette.secondary)
                 }
                 HStack(spacing: 7) {
                     if let domain = CCFDomain.byAbbr[journal.category] {
@@ -342,7 +342,7 @@ private struct JournalRow: View {
                         Link(journal.isDomestic ? "CCF 目录 ↗" : "来源 ↗", destination: source)
                             .help("打开 CCF 目录").fixedSize()
                     }
-                }.font(.system(size: 10.5)).foregroundStyle(.secondary)
+                }.font(.system(size: 11)).foregroundStyle(SettingsPalette.secondary)
             }
             .help(journal.title)
             Spacer(minLength: 0)
@@ -362,7 +362,7 @@ private struct JournalRow: View {
                 Label("特刊", systemImage: "plus")
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(Color.pine).padding(.horizontal, 9).frame(height: 25)
-                    .background(Color.pine.opacity(0.09), in: RoundedRectangle(cornerRadius: 7))
+                    .background(Color.pine.opacity(hovered ? 0.14 : 0.075), in: RoundedRectangle(cornerRadius: 7))
             }
             .buttonStyle(.plain).help("为该期刊添加特刊截止").accessibilityLabel("新增特刊截止")
             Button(action: onFollow) {
@@ -374,10 +374,10 @@ private struct JournalRow: View {
                 .accessibilityLabel((followed ? "取消关注 " : "关注 ") + journal.displayName)
                 .help(followed ? "取消关注期刊" : "关注期刊")
         }
-        .padding(.horizontal, 11).padding(.vertical, 11)
+        .padding(.horizontal, 11).padding(.vertical, 10)
         .background(Color.pine.opacity(hovered ? 0.075 : followed ? 0.045 : 0), in: RoundedRectangle(cornerRadius: 9))
         .overlay(alignment: .bottom) {
-            Rectangle().fill(Color.primary.opacity(0.075)).frame(height: 0.6).padding(.leading, 68)
+            Rectangle().fill(SettingsPalette.line).frame(height: 0.6).padding(.leading, 68)
         }
         .contentShape(Rectangle())
         .onHover { hovered = $0 }

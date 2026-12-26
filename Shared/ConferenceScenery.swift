@@ -248,3 +248,44 @@ struct ConferenceLandscape: View {
         .accessibilityHidden(true)
     }
 }
+
+/// A single vector mark for the menu, settings and all three widget sizes.
+struct SummitMark: View {
+    var tint: Color = .primary
+    var width: CGFloat = 35
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Path(ellipseIn: CGRect(x: 4, y: 1.5, width: 7.2, height: 7.2))
+                .fill(Color(red: 0.97, green: 0.58, blue: 0.23))
+            Path { p in
+                p.move(to: CGPoint(x: 0.8, y: 19.3))
+                p.addLine(to: CGPoint(x: 10, y: 9.1))
+                p.addQuadCurve(to: CGPoint(x: 12.9, y: 9.2), control: CGPoint(x: 11.5, y: 7.6))
+                p.addLine(to: CGPoint(x: 15.7, y: 12.4))
+                p.addLine(to: CGPoint(x: 9.6, y: 20.2))
+                p.addLine(to: CGPoint(x: 1.2, y: 20.2))
+                p.closeSubpath()
+            }.fill(tint.opacity(0.62))
+            Path { p in
+                p.move(to: CGPoint(x: 11.6, y: 20.2))
+                p.addLine(to: CGPoint(x: 22.1, y: 5.7))
+                p.addQuadCurve(to: CGPoint(x: 24.9, y: 5.8), control: CGPoint(x: 23.5, y: 3.8))
+                p.addLine(to: CGPoint(x: 34.2, y: 19.0))
+                p.addQuadCurve(to: CGPoint(x: 33.3, y: 20.2), control: CGPoint(x: 35, y: 20.2))
+                p.closeSubpath()
+                p.move(to: CGPoint(x: 18.3, y: 14.5))
+                p.addLine(to: CGPoint(x: 23.6, y: 7.2))
+                p.addLine(to: CGPoint(x: 27, y: 12.6))
+                p.addLine(to: CGPoint(x: 23.5, y: 11.3))
+                p.addLine(to: CGPoint(x: 21.5, y: 14.6))
+                p.addLine(to: CGPoint(x: 20.6, y: 13.5))
+                p.closeSubpath()
+            }.fill(tint, style: FillStyle(eoFill: true))
+        }
+        .frame(width: 35, height: 22)
+        .scaleEffect(width / 35)
+        .frame(width: width, height: width * 22 / 35)
+        .accessibilityHidden(true)
+    }
+}

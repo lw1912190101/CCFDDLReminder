@@ -14,7 +14,7 @@ struct SyncSettingsView: View {
 
     var body: some View {
         Form {
-            Section("跨设备同步") {
+            Section {
                 if store.syncFolder.isEmpty {
                     HStack {
                         Label("尚未启用", systemImage: "icloud.slash").foregroundStyle(.secondary)
@@ -43,9 +43,12 @@ struct SyncSettingsView: View {
                 if !store.syncStatus.isEmpty {
                     Text(store.syncStatus).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                 }
+            } header: {
+                Label("跨设备同步", systemImage: "icloud")
+                    .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Color.pine)
             }
 
-            Section("本机日历订阅") {
+            Section {
                 Toggle("提供本机日历地址", isOn: Binding(get: { !store.calendarURL.isEmpty },
                                                     set: { store.setCalendarSharing($0) }))
                 Text("订阅地址仅在此 Mac 运行 CCF DDL 时可用。日历客户端按自己的刷新频率更新，请勿分享此地址。")
@@ -59,8 +62,11 @@ struct SyncSettingsView: View {
                 if !store.calendarStatus.isEmpty {
                     Text(store.calendarStatus).font(.caption).foregroundStyle(.secondary)
                 }
+            } header: {
+                Label("本机日历订阅", systemImage: "calendar.badge.clock")
+                    .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Color.pine)
             }
-            Section("本地备份") {
+            Section {
                 HStack {
                     Button("立即备份") { store.createBackup() }
                     Button("在访达中显示") { store.showBackups() }
@@ -83,18 +89,24 @@ struct SyncSettingsView: View {
                 if store.backups.count > 4 {
                     Button(showAll ? "仅显示最近 4 份" : "查看全部备份") { showAll.toggle() }.buttonStyle(.link)
                 }
+            } header: {
+                Label("本地备份", systemImage: "clock.arrow.circlepath")
+                    .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Color.pine)
             }
 
-            Section("手动迁移") {
+            Section {
                 HStack {
                     Button("导出偏好…") { store.exportPreferences() }
                     Button("导入偏好…") { store.importPreferences() }
                 }
                 Text("偏好文件包含关注、收藏、个人日程和提醒设置。导入会替换现有偏好，请妥善保管。")
                     .font(.caption).foregroundStyle(.secondary)
+            } header: {
+                Label("手动迁移", systemImage: "arrow.left.arrow.right")
+                    .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Color.pine)
             }
         }
-        .formStyle(.grouped)
+        .formStyle(.grouped).foregroundStyle(SettingsPalette.ink)
         .scrollContentBackground(.hidden)
     }
 }

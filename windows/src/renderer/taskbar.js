@@ -7,6 +7,10 @@ function render(state) {
   const item = state && state.primary;
   const mode = (state && state.preferences && state.preferences.menubar_display_mode) || 'nameAndCountdown';
 
+  document.getElementById('bar').title = [
+    item && displayName(item), item && eventRemaining(item,state.nowMs),
+    '左键打开截止倒计时面板 · 拖动左侧手柄调整位置 · 右键菜单',
+  ].filter(Boolean).join(' · ');
   if (!item) {
     confEl.textContent = state && state.isUpdating ? '同步中…' : 'CCF DDL';
     remainEl.textContent = '';

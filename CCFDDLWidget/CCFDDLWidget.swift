@@ -135,142 +135,187 @@ struct CCFWidgetEntryView: View {
     private var scale: CGFloat { entry.style.scale }
     private var issuesOnly: Bool { entry.style.layout == "issues" }
     private var compact: Bool { entry.style.layout == "compact" }
-    private var detailColor: Color { illustrated ? .white.opacity(0.91) : .primary }
+    private var summit: Color { Color(red: 0.014, green: 0.105, blue: 0.12) }
+
+    private var detailColor: Color { illustrated ? .white.opacity(0.88) : .primary.opacity(0.72) }
+    private var textColor: Color { illustrated ? .white : .primary }
+    private var pine: Color {
+        guard fullColor && showsBackground else { return .primary }
+        return colorScheme == .dark ? Color(red: 0.56, green: 0.86, blue: 0.79) : Color(red: 0.025, green: 0.35, blue: 0.31)
+    }
+    private var small: Bool { family == .systemSmall }
+    private var large: Bool { family == .systemLarge }
+    private var enlarged: Bool { scale > 1.08 }
+    private var inset: CGFloat { small ? (enlarged ? 12 : 14) : (enlarged ? 14 : 16) }
 
     private func urgencyColor(for item: ConferenceItem) -> Color {
         guard illustrated else {
-            guard fullColor && entry.style.minimal && showsBackground else { return .primary }
+            guard fullColor && showsBackground else { return .primary }
             if item.urgency(now: entry.date) <= .soon {
                 return colorScheme == .dark ? Color(red: 1, green: 0.67, blue: 0.55) : Color(red: 0.72, green: 0.22, blue: 0.13)
             }
-            return colorScheme == .dark ? Color(red: 0.52, green: 0.83, blue: 0.75) : Color(red: 0.03, green: 0.36, blue: 0.33)
+            return pine
         }
         switch item.urgency(now: entry.date) {
-        case .critical, .expired: return Color(red: 1, green: 0.60, blue: 0.51)
-        case .soon: return Color(red: 1, green: 0.76, blue: 0.52)
-        case .upcoming, .later: return Color(red: 1, green: 0.88, blue: 0.65)
+        case .critical, .expired: return Color(red: 1, green: 0.64, blue: 0.54)
+        case .soon: return Color(red: 1, green: 0.78, blue: 0.54)
+        case .upcoming, .later: return Color(red: 1, green: 0.88, blue: 0.66)
         }
     }
 
-    private var ccfBadgeColor: Color { illustrated ? .white : .primary }
+    // A single journal call gets the whole canvas, even with the special-issue layout selected.
+    private var rowsOnly: Bool { (compact || issuesOnly) && entry.items.count > 1 && !(small && issuesOnly) }
 
     var body: some View {
         Group {
             if let first = entry.items.first {
-                if compact || issuesOnly {
+                if rowsOnly {
                     list
-                        .widgetURL(family == .systemSmall ? first.preferredURL ?? openPanel : openPanel)
-                } else {
-                    switch family {
-                case .systemSmall:
-                    small(first)
+                        .widgetURL(small ? first.preferredURL ?? openPanel : openPanel)
+                } else if small {
+                    hero(first)
                         .widgetURL(first.preferredURL ?? openPanel)
-                case .systemMedium:
-                    medium(first)
-                default:
-                    large(first)
-                    }
+                } else if large {
+                    largeLayout(first)
+                        .widgetURL(openPanel)
+                } else {
+                    mediumLayout(first)
+                        .widgetURL(openPanel)
                 }
             } else {
-                VStack(alignment: .leading, spacing: scale > 1.08 ? 5 : 10) {
-                    header
-                    Spacer(minLength: 0)
-                    Image(systemName: "calendar.badge.checkmark")
-                        .font(.title2)
-                        .foregroundStyle(detailColor)
-                    Text(issuesOnly ? "暂无特刊截止" : "暂无匹配截止")
-                        .font(.system(size: 15 * scale, weight: .semibold))
-                    Text(issuesOnly ? "关注期刊或收藏特刊后在这里查看" : "点按打开面板，更新数据或调整筛选")
-                        .font(.system(size: 11.5 * scale, weight: .medium))
-                        .foregroundStyle(detailColor)
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .widgetURL(openPanel)
+                empty.widgetURL(openPanel)
             }
         }
-        .shadow(color: .black.opacity(illustrated ? 0.45 : 0), radius: 2, y: 1)
-        .padding(scale > 1.09 ? 12 : 16)
+        .foregroundStyle(textColor)
+        .shadow(color: .black.opacity(illustrated ? 0.22 : 0), radius: 1, y: 0.5)
+        .padding(inset)
         .environment(\.colorScheme, illustrated ? .dark : colorScheme)
         .containerBackground(for: .widget) {
             if illustrated, let first = entry.items.first {
                 ConferenceLandscape(conference: first.conference)
                     .environment(\.landscapeStyle, entry.style)
-                    .overlay(Color.black.opacity(issuesOnly || compact ? 0.22 : 0.045))
                     .opacity(entry.style.opacity)
-                    .background(.black.opacity(0.45 * (1 - entry.style.opacity)))
+                    .background(summit.opacity(0.65 * (1 - entry.style.opacity)))
+                    .overlay {
+                        let journal = first.journal_id != nil
+                        let agenda = large && entry.items.count > 1
+                        let titleShade = rowsOnly ? 0.5 : (journal || small || agenda ? 0.41 : 0.06)
+                        // Preserve the upper-right skyline, shade only the text and lower rows.
+                        LinearGradient(colors: [summit.opacity(0.44), summit.opacity(0.08), .clear],
+                                       startPoint: .leading, endPoint: .trailing)
+                        LinearGradient(stops: [
+                            .init(color: summit.opacity(0.28), location: 0),
+                            .init(color: summit.opacity(titleShade), location: 0.32),
+                            .init(color: summit.opacity(rowsOnly || agenda ? 0.75 : 0.14), location: 0.61),
+                            .init(color: summit.opacity(0.87), location: 1)
+                        ], startPoint: .top, endPoint: .bottom)
+                    }
             } else {
                 Color(nsColor: .windowBackgroundColor).opacity(entry.style.opacity)
             }
         }
     }
 
-    @ViewBuilder
-    private var listBackground: some View {
-        if illustrated {
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(.black.opacity(0.32))
-                .strokeBorder(.white.opacity(0.17), lineWidth: 0.7)
-        }
+    private var empty: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            brand
+            Spacer(minLength: 5)
+            Image(systemName: "calendar.badge.checkmark")
+                .font(.system(size: small ? 18 : 24, weight: .medium))
+                .foregroundStyle(pine)
+            Text(issuesOnly ? "暂无特刊截止" : "暂无匹配截止")
+                .font(.system(size: 15 * scale, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(issuesOnly ? "关注期刊或收藏特刊后在这里查看" : "点按打开面板，更新数据或调整筛选")
+                .font(.system(size: 11 * scale))
+                .foregroundStyle(detailColor)
+                .lineLimit(3).minimumScaleFactor(0.85)
+            Spacer(minLength: 0)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var header: some View {
+    private var brand: some View {
         HStack(spacing: 5) {
-            Image(systemName: issuesOnly ? "books.vertical.fill" : "mountain.2.fill").foregroundStyle(ccfBadgeColor).widgetAccentable()
-            Text(issuesOnly ? "期刊特刊" : "CCF DDL").font(.system(size: 14 * scale, weight: .bold, design: .serif))
-            Spacer(minLength: 2)
-            if family != .systemSmall {
-                Text("\(entry.items.count) 项截止")
-                    .foregroundStyle(detailColor)
-                    .monospacedDigit()
-                    .padding(.horizontal, 5)
-                    .background(.black.opacity(illustrated ? 0.22 : 0), in: Capsule())
+            if issuesOnly {
+                Image(systemName: "books.vertical.fill")
+                    .font(.system(size: 12 * scale, weight: .medium))
+                    .widgetAccentable()
+            } else {
+                SummitMark(tint: illustrated ? .white : pine, width: 21 * scale)
+                    .widgetAccentable()
+            }
+            if !small || issuesOnly || rowsOnly || entry.items.isEmpty {
+                Text(issuesOnly ? "期刊特刊" : "CCF DDL")
+                    .font(.system(size: 11 * scale, weight: .semibold, design: .serif))
+                    .tracking(issuesOnly ? 0.5 : 0.35)
+                    .lineLimit(1)
             }
         }
-        .font(.system(size: 12 * scale, weight: .medium))
-        .foregroundStyle(.primary)
+        .foregroundStyle(illustrated ? .white : pine)
     }
 
-    private func badge(_ item: ConferenceItem) -> some View {
-        Text(item.journal_id != nil ? "特刊" : item.isCustom ? "自定义" : item.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
-            .font(.system(size: 10 * scale, weight: .semibold, design: .monospaced))
-            .foregroundStyle(ccfBadgeColor).fixedSize()
-            .padding(.horizontal, 3)
-            .background(.black.opacity(illustrated ? 0.22 : 0), in: RoundedRectangle(cornerRadius: 4))
-    }
-
-    @ViewBuilder
-    private func countdown(_ item: ConferenceItem, size: CGFloat) -> some View {
-        if item.isIssue {
-            Text(item.remaining(now: entry.date))
-                .font(.system(size: size * scale * 0.82, weight: .medium, design: .serif))
-                .foregroundStyle(urgencyColor(for: item)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                .widgetAccentable()
-        } else {
-            exactCountdown(item, size: size)
+    private func masthead(_ item: ConferenceItem? = nil) -> some View {
+        HStack(spacing: 7) {
+            brand
+            if let item, !small, !issuesOnly {
+                Capsule().fill(textColor.opacity(0.28)).frame(width: 0.8, height: 10)
+                Text(classification(item)).foregroundStyle(detailColor).lineLimit(1)
+            }
+            Spacer(minLength: 2)
+            if small, let item, !issuesOnly {
+                Text(classification(item)).lineLimit(1)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(textColor.opacity(0.12), in: Capsule())
+            } else if small {
+                Text("\(entry.items.count) 项").lineLimit(1).minimumScaleFactor(0.72)
+                    .monospacedDigit().foregroundStyle(detailColor)
+            } else {
+                HStack(spacing: 4) {
+                    Image(systemName: "calendar").font(.system(size: 9 * scale))
+                    Text("\(entry.items.count) 项").monospacedDigit().lineLimit(1)
+                }
+                .padding(.vertical, 2.5).padding(.horizontal, 6)
+                .background((illustrated ? summit : pine).opacity(illustrated ? 0.48 : 0.09), in: Capsule())
+                .foregroundStyle(illustrated ? .white : pine)
+                .minimumScaleFactor(0.72)
+                .accessibilityLabel("\(entry.items.count) 项截止")
+            }
         }
+        .font(.system(size: 10 * scale, weight: .medium))
     }
 
-    private func exactCountdown(_ item: ConferenceItem, size: CGFloat) -> some View {
+    private func classification(_ item: ConferenceItem) -> String {
+        item.journal_id != nil ? "特刊" : item.isCustom ? "自定义" : item.ccf.ccf.map { "CCF " + $0 } ?? "未评级"
+    }
+
+    private func labels(_ item: ConferenceItem) -> (name: String, detail: String) {
+        if item.journal_id != nil, let split = item.displayConference.range(of: " · ") {
+            let title = String(item.displayConference[split.upperBound...])
+                .replacingOccurrences(of: #"(?i)^Special Issue (?:on|of)\s+"#, with: "", options: .regularExpression)
+            return (String(item.displayConference[..<split.lowerBound]), title)
+        }
+        let note = item.note.flatMap { $0.isEmpty ? nil : $0 }
+        return (item.displayConference, note.map { item.displayType + " · " + $0 } ?? item.displayType)
+    }
+
+    private func countdown(_ item: ConferenceItem) -> some View {
         let seconds = max(0, Int((item.deadline_ts ?? entry.date.timeIntervalSince1970) - entry.date.timeIntervalSince1970))
-        let value = seconds >= 86400 ? seconds / 86400 : (seconds >= 3600 ? seconds / 3600 : max(1, seconds / 60))
-        let unit = seconds >= 86400 ? "天" : (seconds >= 3600 ? "小时" : "分钟")
+        let issueDays = item.issueDays(entry.date)
+        let days = issueDays ?? (seconds / 86400)
+        let value = days > 0 ? String(days) : issueDays != nil ? "今日" :
+            seconds >= 3600 ? String(seconds / 3600) : seconds >= 60 ? String(seconds / 60) : "<1"
+        let unit = days > 0 ? "天" : issueDays != nil ? "" : seconds >= 3600 ? "小时" : "分钟"
+        let size: CGFloat = large ? (enlarged ? 39 : 42) : (enlarged ? 27 : 34) - (item.journal_id == nil ? 0 : 4)
         return HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text(seconds < 60 ? "<1" : "\(value)")
-                .font(.system(size: size * scale, weight: .medium, design: .serif))
+            Text(value)
+                .font(.system(size: size * scale * (value == "今日" ? 0.67 : 1), weight: .medium, design: .serif))
                 .monospacedDigit()
+                .foregroundStyle(urgencyColor(for: item))
                 .widgetAccentable()
-            Text(unit + "后截止")
-                .font(.system(size: 12 * scale, weight: .semibold))
+            Text(unit.isEmpty ? "截止" : unit + "后截止")
+                .font(.system(size: 11 * scale, weight: .medium))
+                .foregroundStyle(textColor)
         }
-        .foregroundStyle(urgencyColor(for: item)).lineLimit(1).minimumScaleFactor(0.65)
-    }
-
-    private func subtitleText(_ item: ConferenceItem) -> String {
-        if let note = item.note, !note.isEmpty {
-            return "\(item.displayType) · \(note)"
-        }
-        return item.displayType
+        .lineLimit(1).minimumScaleFactor(0.65)
     }
 
     private func dateLabel(_ item: ConferenceItem) -> some View {
@@ -281,17 +326,10 @@ struct CCFWidgetEntryView: View {
                 Text(dl, format: .dateTime.month(.twoDigits).day(.twoDigits).hour().minute())
             }
         }
-        .font(.system(size: 11 * scale, weight: .medium))
+        .font(.system(size: 10.5 * scale, weight: .medium))
         .monospacedDigit()
         .foregroundStyle(detailColor)
-        .lineLimit(1)
-        .minimumScaleFactor(0.9)
-    }
-
-    @ViewBuilder
-    private func optionalLink<Content: View>(to url: URL?, @ViewBuilder content: () -> Content) -> some View {
-        Link(destination: url ?? openPanel, label: content)
-            .buttonStyle(.plain)
+        .lineLimit(1).minimumScaleFactor(0.85)
     }
 
     private func progressBar(_ item: ConferenceItem) -> some View {
@@ -299,243 +337,180 @@ struct CCFWidgetEntryView: View {
             ?? max(0, (item.deadline_ts ?? entry.date.timeIntervalSince1970) - entry.date.timeIntervalSince1970)
         let ratio = min(1.0, max(0.08, 1.0 - remaining / (30.0 * 86400.0)))
         return GeometryReader { geo in
+            let length = max(6, geo.size.width * ratio)
             ZStack(alignment: .leading) {
-                Capsule().fill(.primary.opacity(0.25))
-                Capsule()
-                    .fill(urgencyColor(for: item))
-                    .frame(width: max(6, geo.size.width * ratio))
-                    .widgetAccentable()
+                Capsule().fill(textColor.opacity(0.23)).frame(height: 2)
+                Capsule().fill(urgencyColor(for: item)).frame(width: length, height: 2)
+                Circle().fill(urgencyColor(for: item)).frame(width: 5, height: 5)
+                    .offset(x: length - 5)
             }
-        }
-        .frame(height: 4)
+            .widgetAccentable()
+        }.frame(height: 5)
     }
 
-    private var list: some View {
-        let small = family == .systemSmall
-        let large = family == .systemLarge
-        let rows = small ? (issuesOnly ? 1 : 2) : large ? (scale > 1.1 ? 5 : 6) : (scale > 1.1 ? 2 : 3)
-        return VStack(alignment: .leading, spacing: 6) {
-            header
-            ForEach(Array(entry.items.prefix(rows))) { item in
-                if small {
-                    compactRow(item, small: true)
-                } else {
-                    optionalLink(to: item.preferredURL) { compactRow(item, small: false) }
+    private func hero(_ item: ConferenceItem) -> some View {
+        let label = labels(item)
+        let isJournal = item.journal_id != nil
+        let titleSize: CGFloat = large ? 23 : small ? 17 : 18
+        let solo = entry.items.count == 1
+        let lines = isJournal ? (large && solo ? 4 : 2) : (large && solo ? 2 : 1)
+        let content = small && enlarged && !isJournal ? item.displayType : label.detail
+        let detailSize: CGFloat = large ? (isJournal && !solo && enlarged ? 10.5 : 12) : 10.5
+        // In a two-column medium widget the date stays under the countdown.
+        let alignDate = !small && (large != solo)
+        return VStack(alignment: .leading, spacing: enlarged || isJournal ? 2 : 3) {
+            if small { masthead(item).padding(.bottom, enlarged ? 0 : 2) }
+            Text(label.name).font(.system(size: titleSize * scale, weight: .semibold, design: .serif))
+                .lineLimit(1).minimumScaleFactor(0.69)
+            Text(content).font(.system(size: detailSize * scale))
+                .foregroundStyle(detailColor).lineLimit(lines).minimumScaleFactor(0.9)
+                .accessibilityLabel(label.detail)
+            Spacer(minLength: 0)
+            if alignDate {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    countdown(item)
+                    Spacer(minLength: 0)
+                    timestamp(item)
+                }
+            } else {
+                countdown(item)
+                if small { progressBar(item) }
+                timestamp(item)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func timestamp(_ item: ConferenceItem) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: item.isIssue ? "calendar" : "clock")
+                .font(.system(size: 10 * scale)).foregroundStyle(detailColor)
+            dateLabel(item)
+        }
+    }
+
+    private var rule: some View {
+        Rectangle().fill(textColor.opacity(illustrated ? 0.16 : 0.11)).frame(height: 0.5)
+    }
+
+    private func linked<Content: View>(_ item: ConferenceItem, @ViewBuilder content: () -> Content) -> some View {
+        Link(destination: item.preferredURL ?? openPanel, label: content).buttonStyle(.plain)
+    }
+
+    private func mediumLayout(_ first: ConferenceItem) -> some View {
+        let extras = Array(entry.items.dropFirst().prefix(enlarged ? 1 : 2))
+        return VStack(alignment: .leading, spacing: enlarged ? 5 : 8) {
+            masthead(first)
+            HStack(alignment: .bottom, spacing: 16) {
+                linked(first) { hero(first) }
+                if !extras.isEmpty {
+                    VStack(alignment: .leading, spacing: enlarged ? 6 : 5) {
+                        ForEach(extras) { item in
+                            if item.id != extras.first?.id { rule }
+                            linked(item) { secondary(item) }
+                        }
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 7)
+                    .frame(maxWidth: .infinity)
+                    .background((illustrated ? summit : pine).opacity(illustrated ? 0.54 : 0.075),
+                                in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
             }
-            Spacer(minLength: 0)
+        }
+    }
+
+    private func secondary(_ item: ConferenceItem) -> some View {
+        let label = labels(item)
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text(label.name).font(.system(size: 11.5 * scale, weight: .semibold))
+                    .lineLimit(1).minimumScaleFactor(0.78)
+                if let ccf = item.ccf.ccf, item.journal_id == nil {
+                    Text(ccf).font(.system(size: 9 * scale, weight: .medium)).foregroundStyle(detailColor)
+                }
+            }
+            Text(item.journal_id == nil ? item.displayType : label.detail)
+                .font(.system(size: 9.5 * scale)).lineLimit(enlarged ? 2 : 1).foregroundStyle(detailColor)
+            Text(item.remaining(now: entry.date))
+                .font(.system(size: 11 * scale, weight: .medium, design: .rounded))
+                .monospacedDigit().foregroundStyle(urgencyColor(for: item)).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityLabel(label.name + "，" + label.detail + "，" + item.remaining(now: entry.date))
+    }
+
+    private func largeLayout(_ first: ConferenceItem) -> some View {
+        let extras = Array(entry.items.dropFirst().prefix(enlarged ? 3 : 4))
+        return VStack(alignment: .leading, spacing: enlarged ? 6 : 9) {
+            masthead(first)
+            linked(first) { hero(first) }
+            ForEach(extras) { item in
+                rule
+                linked(item) { row(item) }
+            }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func compactRow(_ item: ConferenceItem, small: Bool) -> some View {
-        let fullTitle = item.displayConference
-        let components = fullTitle.components(separatedBy: " · ")
-        let name = issuesOnly ? components.first ?? fullTitle : fullTitle
-        let subtitle = issuesOnly && components.count > 1 ? components.dropFirst().joined(separator: " · ") : subtitleText(item)
-        return HStack(spacing: 7) {
-            if !small {
-                Capsule().fill(urgencyColor(for: item)).frame(width: 2.5, height: 25)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).font(.system(size: 13 * scale, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.83)
-                if !small || issuesOnly {
-                    Text(subtitle).lineLimit(small ? 2 : 1)
-                        .font(.system(size: 10.5 * scale, weight: .medium)).foregroundStyle(detailColor)
-                }
+    private var list: some View {
+        let count = small ? 2 : large ? (enlarged ? 5 : 6) : (enlarged ? 2 : 3)
+        let shown = Array(entry.items.prefix(count))
+        return VStack(alignment: .leading, spacing: 0) {
+            masthead().padding(.bottom, 3)
+            ForEach(shown) { item in
+                if item.id != shown.first?.id { rule }
                 if small {
-                    Text(item.compactRemaining(now: entry.date))
-                        .font(.system(size: 12 * scale, weight: .bold)).foregroundStyle(urgencyColor(for: item)).monospacedDigit()
-                    if issuesOnly { dateLabel(item) }
+                    row(item).frame(maxHeight: .infinity)
+                } else {
+                    linked(item) { row(item).frame(maxHeight: .infinity) }
                 }
             }
-            if !small {
+        }
+    }
+
+    private func row(_ item: ConferenceItem) -> some View {
+        let label = labels(item)
+        let isJournal = item.journal_id != nil
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if !small {
+                    Circle().fill(urgencyColor(for: item)).frame(width: 5, height: 5)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 2 }
+                }
+                Text(label.name).font(.system(size: 12.5 * scale, weight: .semibold))
+                    .lineLimit(1).minimumScaleFactor(0.78)
+                if let ccf = item.ccf.ccf, !small && !isJournal {
+                    Text("CCF " + ccf).font(.system(size: 9 * scale)).foregroundStyle(detailColor)
+                }
                 Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
+                if !small && isJournal {
+                    dateLabel(item).fixedSize()
+                    Text("·").foregroundStyle(detailColor)
+                }
+                if !small {
                     Text(item.remaining(now: entry.date))
-                        .font(.system(size: 12 * scale, weight: .semibold)).monospacedDigit().foregroundStyle(urgencyColor(for: item))
+                        .font(.system(size: 12 * scale, weight: .medium, design: .rounded)).monospacedDigit()
+                        .foregroundStyle(urgencyColor(for: item)).fixedSize()
+                }
+            }
+            HStack(spacing: 6) {
+                if !small {
+                    Text(label.detail).font(.system(size: 10.5 * scale)).foregroundStyle(detailColor)
+                        .lineLimit(isJournal && rowsOnly && large ? 2 : 1)
+                        .minimumScaleFactor(isJournal ? 0.9 : 0.96)
+                    Spacer(minLength: 0)
+                    if !isJournal { dateLabel(item).fixedSize() }
+                } else {
+                    Text(item.compactRemaining(now: entry.date))
+                        .font(.system(size: 11 * scale, weight: .semibold)).foregroundStyle(urgencyColor(for: item))
+                        .fixedSize()
                     dateLabel(item)
-                }.fixedSize(horizontal: true, vertical: false)
+                }
             }
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: - Small
-
-    private func small(_ item: ConferenceItem) -> some View {
-        VStack(alignment: .leading, spacing: scale > 1.08 ? 2 : 5) {
-            HStack {
-                Image(systemName: issuesOnly ? "books.vertical.fill" : "mountain.2.fill").foregroundStyle(ccfBadgeColor).widgetAccentable()
-                Spacer()
-                badge(item)
-            }
-            .font(.system(size: 12 * scale, weight: .semibold))
-
-            Text(item.displayConference)
-                .font(.system(size: 16 * scale, weight: .bold, design: .serif))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-
-            Text(subtitleText(item))
-                .font(.system(size: 11 * scale, weight: .medium))
-                .foregroundStyle(detailColor)
-                .lineLimit(1).minimumScaleFactor(0.86)
-
-            Spacer(minLength: 0)
-            countdown(item, size: scale > 1.10 ? 28 : 34)
-            progressBar(item)
-            dateLabel(item)
+            .padding(.leading, small ? 0 : 11)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    // MARK: - Medium
-
-    private func medium(_ item: ConferenceItem) -> some View {
-        VStack(alignment: .leading, spacing: scale > 1.08 ? 5 : 10) {
-            header
-            HStack(alignment: .top, spacing: 14) {
-                optionalLink(to: item.preferredURL) {
-                    VStack(alignment: .leading, spacing: scale > 1.08 ? 2 : 5) {
-                        HStack(spacing: 6) {
-                            Text(item.displayConference)
-                                .font(.system(size: 16 * scale, weight: .bold, design: .serif))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
-                            Spacer(minLength: 0)
-                            badge(item)
-                        }
-                        Text(subtitleText(item))
-                            .font(.system(size: 11 * scale, weight: .medium))
-                            .foregroundStyle(detailColor)
-                            .lineLimit(1).minimumScaleFactor(0.86)
-                        Spacer(minLength: 0)
-                        countdown(item, size: scale > 1.10 ? 28 : 34)
-                        dateLabel(item)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-
-                if entry.items.count > 1 {
-                    VStack(alignment: .leading, spacing: scale > 1.08 ? 2 : 5) {
-                        ForEach(Array(entry.items.dropFirst().prefix(scale > 1.05 ? 1 : 2))) { next in
-                            optionalLink(to: next.preferredURL) {
-                                VStack(alignment: .leading, spacing: 2.5) {
-                                    HStack(spacing: 4) {
-                                        Text(next.displayConference)
-                                            .font(.system(size: 12 * scale, weight: .bold))
-                                            .lineLimit(1).minimumScaleFactor(0.78)
-                                        if let ccf = next.ccf.ccf {
-                                            Text(ccf)
-                                                .font(.system(size: 9 * scale, weight: .bold))
-                                                .foregroundStyle(ccfBadgeColor)
-                                        }
-                                    }
-                                    Text(next.remaining(now: entry.date))
-                                        .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
-                                        .monospacedDigit()
-                                        .foregroundStyle(urgencyColor(for: next))
-                                    Text(subtitleText(next))
-                                        .font(.system(size: 10 * scale, weight: .medium))
-                                        .foregroundStyle(detailColor)
-                                        .lineLimit(1)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 5)
-                    .padding(.horizontal, 9)
-                    .background { listBackground }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    // MARK: - Large
-
-    private func large(_ item: ConferenceItem) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            header
-
-            optionalLink(to: item.preferredURL) {
-                VStack(alignment: .leading, spacing: scale > 1.08 ? 2 : 5) {
-                    HStack {
-                        Text(item.displayConference)
-                            .font(.system(size: 20 * scale, weight: .bold, design: .serif))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                        Spacer(minLength: 4)
-                        badge(item)
-                    }
-                    HStack(alignment: .firstTextBaseline) {
-                        countdown(item, size: 38)
-                        Spacer()
-                        Text(item.displayType)
-                            .font(.system(size: 12 * scale, weight: .medium))
-                            .foregroundStyle(detailColor)
-                    }
-                    HStack(spacing: 8) {
-                        dateLabel(item)
-                        if let note = item.note, !note.isEmpty {
-                            Text("· " + note)
-                                .font(.system(size: 10.5 * scale))
-                                .foregroundStyle(detailColor)
-                                .lineLimit(1)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if entry.items.count > 1 {
-                VStack(spacing: 6) {
-                    ForEach(Array(entry.items.dropFirst().prefix(scale > 1.03 ? 3 : 4))) { next in
-                        optionalLink(to: next.preferredURL) {
-                            HStack(alignment: .center, spacing: 8) {
-                                RoundedRectangle(cornerRadius: 1.5)
-                                    .fill(urgencyColor(for: next))
-                                    .frame(width: 2.5, height: 26)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 5) {
-                                        Text(next.displayConference)
-                                            .font(.system(size: 13.5 * scale, weight: .semibold))
-                                            .lineLimit(1)
-                                        if let ccf = next.ccf.ccf {
-                                            Text("CCF \(ccf)")
-                                                .font(.system(size: 9 * scale, weight: .bold))
-                                                .foregroundStyle(ccfBadgeColor)
-                                        }
-                                    }
-                                    Text(subtitleText(next))
-                                        .font(.system(size: 10.5 * scale, weight: .medium))
-                                        .foregroundStyle(detailColor)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 0)
-                                VStack(alignment: .trailing, spacing: 3) {
-                                    Text(next.remaining(now: entry.date))
-                                        .font(.system(size: 12 * scale, weight: .semibold, design: .rounded))
-                                        .monospacedDigit()
-                                        .foregroundStyle(urgencyColor(for: next))
-                                    dateLabel(next)
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                }
-                .padding(.vertical, 7)
-                .padding(.horizontal, 9)
-                .background { listBackground }
-            }
-            Spacer(minLength: 0)
-            Text("点按查看来源或面板 · 特刊日期以征稿原文为准")
-                .font(.system(size: 10 * scale, weight: .medium))
-                .foregroundStyle(detailColor)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

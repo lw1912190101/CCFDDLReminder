@@ -39,21 +39,24 @@ struct JournalProfileView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
                 Label(editing ? "编辑个人资料" : "期刊资料", systemImage: "books.vertical")
-                    .font(.headline).foregroundStyle(Color.pine)
+                    .font(.custom("STSongti-SC-Bold", size: 19)).foregroundStyle(SettingsPalette.ink)
                 Spacer()
                 if !editing {
                     let followed = store.preferences.followed_journals.contains(journal.id)
                     Button { store.toggleJournal(journal) } label: {
                         Label(followed ? "已关注" : "关注", systemImage: followed ? "bookmark.fill" : "bookmark")
-                    }
+                            .font(.system(size: 12, weight: .semibold)).foregroundStyle(followed ? Color.pine : .accentInk)
+                            .padding(.horizontal, 12).frame(height: 28)
+                            .background(Color.pine.opacity(followed ? 0.1 : 1), in: RoundedRectangle(cornerRadius: 8))
+                    }.buttonStyle(.plain)
                 }
             }
-            Text(journal.title).font(.system(size: 19, weight: .semibold, design: .serif))
+            Text(journal.title).font(.system(size: 20, weight: .semibold, design: .serif)).foregroundStyle(SettingsPalette.ink)
                 .lineLimit(3).textSelection(.enabled).help(journal.title)
             Text([journal.abbr, journal.isCustom ? journal.level : "CCF " + journal.level,
                   CCFDomain.byAbbr[journal.category]?.shortName ?? "", journal.publisher]
                 .filter { !$0.isEmpty }.joined(separator: "  ·  "))
-                .lineLimit(2).font(.callout).foregroundStyle(.secondary)
+                .lineLimit(2).font(.callout).foregroundStyle(SettingsPalette.secondary)
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 15) {
@@ -75,7 +78,7 @@ struct JournalProfileView: View {
                 } else {
                     Button("编辑个人资料…") { fields = saved; editing = true }
                     Spacer()
-                    Button("完成") { dismiss() }.keyboardShortcut(.defaultAction)
+                    Button("完成") { dismiss() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 }
             }
         }
@@ -107,11 +110,11 @@ struct JournalProfileView: View {
                 link("来源", details.source)
             }.font(.caption).foregroundStyle(.secondary)
             if !details.metrics.isEmpty {
-                Text("公开指标").font(.headline)
+                Label("公开指标", systemImage: "chart.bar").font(.headline).foregroundStyle(SettingsPalette.ink)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 9)], spacing: 9) {
                     ForEach(Array(details.metrics.enumerated()), id: \.offset) { _, metric in
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(metric.name).font(.callout).foregroundStyle(.secondary)
+                            Text(metric.name).font(.callout).foregroundStyle(SettingsPalette.secondary)
                             Text(metric.value).font(.system(size: 22, weight: .semibold, design: .serif))
                                 .foregroundStyle(Color.pine).monospacedDigit().textSelection(.enabled)
                             HStack {
@@ -119,7 +122,7 @@ struct JournalProfileView: View {
                                 Spacer(minLength: 2)
                                 link("来源", metric.source)
                             }.font(.caption)
-                        }.padding(12).background(Color.pine.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
+                        }.padding(12).settingsSurface(11)
                     }
                 }
             }
@@ -129,15 +132,18 @@ struct JournalProfileView: View {
             $0.journal_id == journal.id && $0.status == "open" && (ConferenceItem.dayStart($0.deadline) ?? .distantPast) >= today
         }.sorted { $0.deadline < $1.deadline }
         if !issues.isEmpty {
-            Text("特刊征稿").font(.headline)
+            HStack {
+                Label("特刊征稿", systemImage: "newspaper").font(.headline).foregroundStyle(SettingsPalette.ink)
+                Text(String(issues.count)).settingsChip(.pine)
+            }
             ForEach(issues) { issue in
                 HStack(alignment: .top) {
-                    Text(issue.deadline).monospacedDigit().foregroundStyle(Color.ember).fixedSize()
+                    Text(issue.deadline).monospacedDigit().settingsChip(SettingsPalette.bronze)
                     link(issue.title, issue.url)
                 }.font(.callout)
             }
         }
-        Text("个人补充").font(.headline)
+        Label("个人补充", systemImage: "square.and.pencil").font(.headline).foregroundStyle(SettingsPalette.ink)
         if saved.isEmpty {
             Text("可自行记录官网、投稿入口、期刊分区、指标年份、费用和审稿周期。")
                 .font(.callout).foregroundStyle(.secondary)

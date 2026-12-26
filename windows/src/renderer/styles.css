@@ -1,35 +1,38 @@
 :root {
   color-scheme: light;
   --serif: "Sitka Display", Cambria, Georgia, serif;
-  --bg: #f5f5ef;
-  --surface: #faf9f5;
+  --bg: #f5f5ee;
+  --surface: #fdfcf7;
   --card: rgba(255, 255, 255, 0.86);
   --card-hover: rgba(255, 255, 255, 1);
-  --border: rgba(15, 23, 42, 0.09);
-  --border-strong: rgba(15, 23, 42, 0.16);
-  --text: #182927;
-  --text-secondary: #586663;
-  --text-tertiary: #94a3b8;
-  --accent: #095f55;
-  --accent-soft: rgba(12, 101, 90, 0.12);
+  --border: rgba(29, 65, 54, 0.11);
+  --border-strong: rgba(29, 65, 54, 0.19);
+  --text: #172f2b;
+  --text-secondary: #536761;
+  --text-tertiary: #71817c;
+  --accent: #0e6053;
+  --accent-soft: rgba(24, 111, 94, 0.105);
   --red: #b83b24;
   --red-soft: rgba(220, 38, 38, 0.12);
-  --orange: #b55211;
-  --orange-soft: rgba(234, 88, 12, 0.13);
-  --teal: #0d9488;
+  --orange: #a94c13;
+  --orange-soft: rgba(230, 113, 32, 0.11);
+  --teal: #0b756d;
   --teal-soft: rgba(13, 148, 136, 0.13);
   --purple: #7c3aed;
   --purple-soft: rgba(124, 58, 237, 0.12);
   --green: #16a34a;
-  --input-bg: rgba(15, 23, 42, 0.05);
-  --shadow: 0 3px 11px rgba(13, 36, 34, .20);
+  --input-bg: rgba(33, 81, 62, 0.055);
+  --shadow: 0 4px 13px #112e2933, 0 1px 4px #132b2810;
+  --lift: 0 2px 5px #152f2510, 0 1px 1px #152f2508;
+  --mist: #e9f1ea;
+  --pine: #0b5047;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #11191a;
-    --surface: #141d1e;
+    --bg: #101b1d;
+    --surface: #162326;
     --card: rgba(34, 46, 46, 0.78);
     --card-hover: rgba(42, 56, 55, 0.95);
     --border: rgba(255, 255, 255, 0.08);
@@ -37,11 +40,11 @@
     --text: #f2f5f3;
     --text-secondary: #a7b7b4;
     --text-tertiary: #92a4a2;
-    --accent: #87d6c0;
+    --accent: #97ddc7;
     --accent-soft: rgba(134, 218, 191, 0.16);
     --red: #ffa68b;
     --red-soft: rgba(248, 113, 113, 0.16);
-    --orange: #fb923c;
+    --orange: #ffb477;
     --orange-soft: rgba(251, 146, 60, 0.16);
     --teal: #2dd4bf;
     --teal-soft: rgba(45, 212, 191, 0.16);
@@ -49,7 +52,10 @@
     --purple-soft: rgba(167, 139, 250, 0.16);
     --green: #4ade80;
     --input-bg: rgba(255, 255, 255, 0.07);
-    --shadow: 0 3px 11px rgba(0, 0, 0, .48);
+    --shadow: 0 4px 13px rgba(0, 0, 0, .48);
+    --lift: 0 2px 6px #0002, 0 1px 2px #0001;
+    --mist: #213633;
+    --pine: #b7e6d8;
   }
 }
 
@@ -132,6 +138,8 @@ button, input, select, textarea {
   transition: background 0.14s, border-color 0.14s, opacity 0.14s;
 }
 
+.btn-primary { box-shadow: var(--lift); }
+button svg { flex: none; }
 .btn:hover:not(:disabled) {
   background: var(--card-hover);
   border-color: var(--border-strong);
@@ -247,7 +255,7 @@ input { accent-color: var(--accent); }
 .landscape img { width: 100%; height: 100%; object-fit: cover; }
 .landscape::after {
   content: "";
-  background: linear-gradient(to right, #0005, rgba(0,0,0,.24) 46%, transparent 72%),
+  background: linear-gradient(to right, #071e26a6, #071e265e 46%, transparent 74%),
               linear-gradient(transparent 50%, rgba(0,0,0,.64));
 }
 
