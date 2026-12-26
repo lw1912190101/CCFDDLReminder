@@ -78,6 +78,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
     public var raw_deadline: String?
     public var raw_timezone: String?
     public var catalog_name: String?
+    public var journal_id: String?
 
     public var originalDeadlineText: String? {
         guard let raw = raw_deadline, let tz = raw_timezone else { return nil }
@@ -142,6 +143,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         note: String? = nil,
         raw_deadline: String? = nil,
         raw_timezone: String? = nil,
+        journal_id: String? = nil,
         category: Category,
         ccf: Levels
     ) {
@@ -160,6 +162,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         self.note = note
         self.raw_deadline = raw_deadline
         self.raw_timezone = raw_timezone
+        self.journal_id = journal_id
         self.category = category
         self.ccf = ccf
     }
@@ -197,7 +200,8 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 统一中文截止类型文案
     public var displayType: String {
-        isCustom ? "自定义" : Self.localizedDeadlineType(type)
+        guard isCustom else { return Self.localizedDeadlineType(type) }
+        return journal_id == nil ? "自定义" : "期刊特刊"
     }
 
     public static func localizedDeadlineType(_ raw: String) -> String {
@@ -488,18 +492,75 @@ public struct DataRoot: Codable, Sendable {
     }
 }
 
+/// 同刊可在不同方向独立收录。目录 ID 包含领域，个人期刊用 journal: 命名空间。
+public struct Journal: Codable, Identifiable, Hashable, Sendable {
+    public let id: String
+    public let abbr: String
+    public let title: String
+    public let category: String
+    public let level: String
+    public let publisher: String
+    public let url: String
+    public let source: String
+
+    public var cn: String? = nil
+    public var language: String? = nil
+
+    public var isDomestic: Bool { id.hasPrefix("CN-") }
+    public var isCustom: Bool { id.hasPrefix("journal:") }
+    public var displayName: String { abbr.isEmpty ? title : abbr }
+
+    public var preferredURL: URL? {
+        guard !url.contains("\\"), !url.contains(where: { $0.isWhitespace }),
+              let value = URL(string: url), ["http", "https"].contains(value.scheme?.lowercased()),
+              value.host?.isEmpty == false, value.user == nil, value.password == nil else { return nil }
+        return value
+    }
+
+    public var linkLabel: String {
+        let host = preferredURL?.host?.lowercased() ?? ""
+        return ["dblp.org", "dblp.uni-trier.de", "www.dblp.org"].contains(host) ? "DBLP" : "期刊网站"
+    }
+
+    static func validID(_ id: String) -> Bool {
+        id.range(of: #"^(journal:|[A-Z]{2}-)[A-Za-z0-9_.-]+$"#, options: .regularExpression) != nil
+    }
+
+    var validPersonalEntry: Bool {
+        isCustom && Self.validID(id) && source.isEmpty &&
+        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        (category.isEmpty || CCFDomain.byAbbr[category] != nil) &&
+        ["SCI", "SCIE", "EI", "CSSCI", "其他", "未标注"].contains(level) &&
+        (url.isEmpty || preferredURL != nil)
+    }
+}
+
+public struct JournalCatalog: Decodable, Sendable {
+    public let edition: String
+    public let source: String
+    public let fetched_at: String
+    public let journals: [Journal]
+
+    static func bundled(_ name: String = "journals", in bundle: Bundle = .main) -> JournalCatalog? {
+        guard let url = bundle.url(forResource: name, withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(JournalCatalog.self, from: data)
+    }
+}
+
 /// 用户记录与 RSS 缓存分开保存。时间戳在两个平台均为 Unix 秒。
 public struct CustomDeadline: Codable, Equatable, Sendable, Identifiable {
     public let id: String
     public let title: String
     public let deadline_ts: Double
     public let note: String
+    public var journal_id: String? = nil
 
     public var item: ConferenceItem {
         ConferenceItem(title: title, conference: title, type: "Custom", link: "", guid: id,
                        deadline: nil, deadline_ts: deadline_ts, full_name: nil, date: nil,
                        location: nil, website: nil, dblp: nil, note: note.isEmpty ? nil : note,
-                       category: .init(abbr: nil, name: nil), ccf: .init(ccf: nil))
+                       journal_id: journal_id, category: .init(abbr: nil, name: nil), ccf: .init(ccf: nil))
     }
 }
 
@@ -529,9 +590,37 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var skipped_release_version: String? = nil
     public var theme = "system"
     public var list_style = "scenery"
+    public static let artScenes = ["glacier", "karst", "alpine", "canyon", "sakura", "falls",
+                                   "volcano", "autumn", "coast", "dunes", "winter", "cloudsea"]
+    public var art_mode = "scenery"
+    public var art_scene = "auto"
+    public var followed_journals: [String] = []
+    public var custom_journals: [Journal] = []
     public var notify_starred = false
     public var custom_deadlines: [CustomDeadline] = []
     public var deadline_overrides: [String: DeadlineOverride] = [:]
+
+    // Widget 只需要截止项与展示偏好，不复制期刊资料和独立关注名单。
+    var widgetPreferences: Preferences {
+        var copy = self
+        copy.custom_journals = []
+        copy.followed_journals = []
+        return copy
+    }
+
+    // 调整主题、预览山景或关注期刊时不取消和重新添加已排期的系统通知。
+    func affectsReminders(comparedTo previous: Preferences?) -> Bool {
+        guard var previous else { return true }
+        previous.theme = theme
+        previous.list_style = list_style
+        previous.art_mode = art_mode
+        previous.art_scene = art_scene
+        previous.widget_starred_only = widget_starred_only
+        previous.menubar_display_mode = menubar_display_mode
+        previous.max_menu_items = max_menu_items
+        previous.skipped_release_version = skipped_release_version
+        return previous.widgetPreferences != widgetPreferences
+    }
 
     public func applyingLocalChanges(to remote: [ConferenceItem]) -> [ConferenceItem] {
         var result = remote
@@ -612,6 +701,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         case max_menu_items, menubar_display_mode
         case starred_ids, hidden_ids, widget_starred_only, skipped_release_version
         case theme, list_style, notify_starred, custom_deadlines, deadline_overrides
+        case art_mode, art_scene, followed_journals, custom_journals
     }
 
     public init(from decoder: Decoder) throws {
@@ -636,10 +726,21 @@ public struct Preferences: Codable, Equatable, Sendable {
         skipped_release_version = try c.decodeIfPresent(String.self, forKey: .skipped_release_version) ?? d.skipped_release_version
         theme = try c.decodeIfPresent(String.self, forKey: .theme) ?? d.theme
         list_style = try c.decodeIfPresent(String.self, forKey: .list_style) ?? d.list_style
+        art_mode = try c.decodeIfPresent(String.self, forKey: .art_mode) ?? d.art_mode
+        art_scene = try c.decodeIfPresent(String.self, forKey: .art_scene) ?? d.art_scene
+        followed_journals = try c.decodeIfPresent([String].self, forKey: .followed_journals) ?? []
+        custom_journals = try c.decodeIfPresent([Journal].self, forKey: .custom_journals) ?? []
         notify_starred = try c.decodeIfPresent(Bool.self, forKey: .notify_starred) ?? d.notify_starred
         custom_deadlines = try c.decodeIfPresent([CustomDeadline].self, forKey: .custom_deadlines) ?? []
         deadline_overrides = try c.decodeIfPresent([String: DeadlineOverride].self, forKey: .deadline_overrides) ?? [:]
         guard ["system", "light", "dark"].contains(theme), ["scenery", "plain"].contains(list_style),
+              ["scenery", "daylight", "minimal"].contains(art_mode),
+              art_scene == "auto" || Self.artScenes.contains(art_scene),
+              Set(followed_journals).count == followed_journals.count,
+              followed_journals.allSatisfy(Journal.validID),
+              Set(custom_journals.map(\.id)).count == custom_journals.count,
+              custom_journals.allSatisfy(\.validPersonalEntry),
+              custom_deadlines.allSatisfy({ $0.journal_id.map(Journal.validID) ?? true }),
               MenuBarDisplayMode(rawValue: menubar_display_mode) != nil,
               (1...365).contains(remind_days_ahead), (1...50).contains(max_menu_items),
               (0...23).contains(notify_hour), (0...59).contains(notify_minute),
@@ -648,7 +749,7 @@ public struct Preferences: Codable, Equatable, Sendable {
                   && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
               deadline_overrides.values.allSatisfy({ $0.deadline_ts.map(Self.validTime) ?? true }) else {
             throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
-                debugDescription: "不支持的偏好值，或自定义截止时间、标识符无效。"))
+                debugDescription: "请检查外观选项、期刊信息及自定义截止时间和标识符。"))
         }
     }
 }

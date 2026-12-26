@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             store: store,
             onOpenSettings: { [weak self] in self?.openSettings() },
             onOpenCatalog: { [weak self] in self?.openCatalog() },
+            onOpenJournals: { [weak self] in self?.openJournals() },
             onClosePopover: { [weak self] in self?.closePopover() },
             onQuit: { NSApp.terminate(nil) }
         )
@@ -267,6 +268,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         catalogItem.target = self
         menu.addItem(catalogItem)
 
+        let journalItem = NSMenuItem(title: "浏览期刊库…", action: #selector(openJournals), keyEquivalent: "j")
+        journalItem.target = self
+        menu.addItem(journalItem)
+
         let settingsItem = NSMenuItem(title: "偏好设置…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         menu.addItem(settingsItem)
@@ -307,6 +312,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         NotificationCenter.default.post(name: .ccfOpenCatalog, object: nil)
     }
 
+    @objc private func openJournals() {
+        showSettingsWindow(initialPane: .journals)
+        NotificationCenter.default.post(name: .ccfOpenJournals, object: nil)
+    }
+
     @objc private func openSettings() {
         showSettingsWindow(initialPane: .filters)
         NotificationCenter.default.post(name: .ccfShowFilters, object: nil)
@@ -317,7 +327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         if settingsWindow == nil {
             let hosting = NSHostingController(rootView: SettingsView(store: store, initialPane: initialPane))
             let window = NSWindow(contentViewController: hosting)
-            window.title = "CCF 会议截止提醒 · 偏好与会议库"
+            window.title = "CCF 截止提醒 · 会议与期刊"
             window.setContentSize(NSSize(width: 900, height: 720))
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.minSize = NSSize(width: 820, height: 640)

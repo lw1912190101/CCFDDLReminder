@@ -23,6 +23,7 @@ enum ConferenceDiscovery {
 }
 
 struct ConferenceCatalogView: View {
+    @Environment(\.landscapeStyle) private var style
     @ObservedObject var store: DataStore
 
     @State private var searchText = ""
@@ -175,7 +176,7 @@ struct ConferenceCatalogView: View {
                             .foregroundStyle(.secondary)
                         ForEach(activeList, id: \.self) { name in
                             HStack(spacing: 6) {
-                                ConferenceLandscape.swatch(name)
+                                if !style.minimal { ConferenceLandscape.swatch(name, style: style) }
                                 Text(name)
                                     .font(.system(size: 11.5, weight: .semibold))
                                 Button {

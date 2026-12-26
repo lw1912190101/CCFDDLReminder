@@ -19,7 +19,11 @@ node - <<'JS' > "$temp/windows.json"
 const parser = require('./windows/src/parser');
 const prefs = parser.mergePreferences({
   notify_starred:true, theme:'dark', list_style:'plain', included_conferences:['FSE (SC)'],
-  custom_deadlines:[{ id:'custom:example', title:'研究计划', deadline_ts:4102444800, note:'附件' }],
+  art_mode:'daylight', art_scene:'cloudsea', followed_journals:['AI-pami','CN-11-1826-TP','journal:abc'],
+  custom_journals:[{ id:'journal:abc', abbr:'JL', title:'个人期刊', category:'AI', level:'EI',
+                     publisher:'测试', url:'https://example.org/jl', source:'' }],
+  custom_deadlines:[{ id:'custom:example', title:'研究计划', deadline_ts:4102444800, note:'附件' },
+                    { id:'custom:issue', title:'JL · 特刊', deadline_ts:4102444800, note:'', journal_id:'journal:abc' }],
   deadline_overrides:{ 'old-id':{ deadline_ts:4102448400, note:'延期' } },
 });
 process.stdout.write(JSON.stringify(parser.portablePreferences(prefs)));
@@ -32,6 +36,8 @@ function read(source) {
   const raw = require(process.argv[2] + '/' + source + '.json');
   return parser.mergePreferences(parser.portablePreferences(raw), true);
 }
+assert.equal(read('mac').custom_journals.length, 1);
+assert.equal(read('mac').custom_deadlines[1].journal_id, 'journal:abc');
 assert.deepEqual(read('mac'), read('windows'));
 console.log('✅ Windows → macOS → Windows 偏好往返一致');
 JS

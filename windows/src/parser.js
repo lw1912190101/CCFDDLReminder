@@ -8,8 +8,10 @@ const RSS_URL = 'https://ccfddl.com/conference/deadlines/deadlines_en.xml';
 const MIRROR_URL = 'https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/conference/deadlines/deadlines_en.xml';
 const {
   extractBaseConferenceName, shortConferenceName, formatRemaining, formatCompactRemaining,
-  getUrgency, fmtLocal, displayName,
+  getUrgency, fmtLocal, displayName, itemTypeLabel,
 } = require('./renderer/format');
+
+const { scenes } = require('./renderer/scenery');
 
 const CCF_DOMAINS = [
   { abbr: 'AI', name: '人工智能', shortName: '人工智能' },
@@ -49,6 +51,8 @@ const DEADLINE_TYPE_LABELS = {
   Other: '其他',
   Custom: '自定义',
 };
+
+const deadlineTypeLabel = item => itemTypeLabel(item, DEADLINE_TYPE_LABELS);
 
 const REGIONAL_IANA = {
   PT: 'America/Los_Angeles',
@@ -100,6 +104,10 @@ const DEFAULT_PREFERENCES = {
   skipped_release_version: null,
   theme: 'system',
   list_style: 'scenery',
+  art_mode: 'scenery',
+  art_scene: 'auto',
+  followed_journals: [],
+  custom_journals: [],
   notify_starred: false,
   custom_deadlines: [],
   deadline_overrides: {},
@@ -122,16 +130,40 @@ const RANGE = { remind_days_ahead: [1, 365], notify_hour: [0, 23], notify_minute
 const CHOICES = {
   theme: ['system', 'light', 'dark'], list_style: ['scenery', 'plain'],
   menubar_display_mode: ['nameAndCountdown', 'countdownOnly', 'iconOnly'],
+  art_mode: ['scenery', 'daylight', 'minimal'], art_scene: ['auto', ...scenes],
   desktop_widget_size: ['small', 'medium', 'large'],
 };
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const validTimestamp = ts => Number.isFinite(ts) && ts > 0 && ts < 253402300800;
 
+const validJournalID = id => typeof id === 'string' && /^(journal:|[A-Z]{2}-)[\w.-]+$/.test(id);
+
+function validPersonalJournal(j) {
+  if (!isRecord(j) || !validJournalID(j.id) || !j.id.startsWith('journal:') || j.source !== ''
+      || !['title', 'abbr', 'category', 'publisher', 'level', 'url'].every(key => typeof j[key] === 'string')
+      || !j.title.trim() || (j.category && !Object.hasOwn(DOMAIN_BY_ABBR, j.category))
+      || !['SCI', 'SCIE', 'EI', 'CSSCI', '其他', '未标注'].includes(j.level)) return false;
+  if (!j.url) return true;
+  if (!/^https?:\/\/[^/\s]/i.test(j.url) || /[\s\\]/.test(j.url)) return false;
+  try {
+    const u = new URL(j.url);
+    return !!u.hostname && !u.username && !u.password;
+  } catch { return false; }
+}
+
 function validPreference(key, value) {
+  if (key === 'followed_journals') {
+    return Array.isArray(value) && value.every(validJournalID) && new Set(value).size === value.length;
+  }
+  if (key === 'custom_journals') {
+    return Array.isArray(value) && value.every(validPersonalJournal)
+      && new Set(value.map(j => j.id)).size === value.length;
+  }
   if (key === 'custom_deadlines') {
     return Array.isArray(value) && value.every(d => isRecord(d)
       && typeof d.id === 'string' && /^custom:[\w-]+$/.test(d.id)
       && typeof d.title === 'string' && d.title.trim() && typeof d.note === 'string'
+      && (d.journal_id == null || validJournalID(d.journal_id))
       && validTimestamp(d.deadline_ts)) && new Set(value.map(d => d.id)).size === value.length;
   }
   if (key === 'deadline_overrides') {
@@ -517,9 +549,10 @@ function effectiveItems(items, prefs) {
       note: [item.note, edit.note].filter(Boolean).join(' · ') || null,
     };
   });
-  for (const { id, title, deadline_ts, note } of prefs.custom_deadlines || []) {
+  for (const { id, title, deadline_ts, note, journal_id } of prefs.custom_deadlines || []) {
     data.push({
       id, guid: id, title, conference: title, base_name: title, catalog_name: title, type: 'Custom',
+      ...(journal_id ? { journal_id } : {}),
       link: '', deadline_ts, deadline: new Date(deadline_ts * 1000).toISOString(), note,
       category: { abbr: null, name: null }, ccf: { ccf: null, core: null, thcpl: null },
     });
@@ -685,7 +718,7 @@ function buildEvent(item, nowMs) {
   const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n');
   const dlMs = item.deadline_ts * 1000;
   const levelPrefix = item.ccf && item.ccf.ccf ? `[CCF-${item.ccf.ccf}] ` : '';
-  const typeLabel = DEADLINE_TYPE_LABELS[item.type] || item.type;
+  const typeLabel = deadlineTypeLabel(item);
   const summary = `${levelPrefix}${displayName(item)} · ${typeLabel}`;
   const url = item.website || item.link || '';
   const descParts = [];
@@ -780,6 +813,7 @@ module.exports = {
   DOMAIN_BY_ABBR,
   ALL_DEADLINE_TYPES,
   DEADLINE_TYPE_LABELS,
+  deadlineTypeLabel,
   DEFAULT_PREFERENCES,
   mergePreferences,
   portablePreferences,

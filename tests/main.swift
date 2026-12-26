@@ -332,6 +332,57 @@ do {
     }
 }
 
+// 两套官方目录保留各自的标识与分级，不将关注期刊解释为会议筛选或到期日期。
+do {
+    func directory(_ name: String) throws -> JournalCatalog {
+        let data = try Data(contentsOf: URL(fileURLWithPath: "windows/assets/\(name).json"))
+        return try JSONDecoder().decode(JournalCatalog.self, from: data)
+    }
+    let international = try directory("journals").journals
+    let domestic = try directory("domestic-journals").journals
+    let all = international + domestic
+    expect(Set(all.map(\.id)).count == 363 && all.count == 363, "每条目录记录应有独立标识")
+    expect(all.allSatisfy { Journal.validID($0.id) && !$0.isCustom && !$0.displayName.isEmpty &&
+        $0.source.hasPrefix("https://www.ccf.org.cn/") }, "官方期刊应可追溯")
+    expect(international.count == 295 && Set(international.map(\.url)).count == 291, "国际期刊跨学科记录")
+    expect(international.allSatisfy { $0.preferredURL != nil && CCFDomain.byAbbr[$0.category] != nil &&
+        ["A", "B", "C"].contains($0.level) }, "国际目录的级别、领域和链接")
+    expect(domestic.count == 68 && domestic.allSatisfy { $0.isDomestic && $0.cn != nil &&
+        ["T1","T2","T3"].contains($0.level) && ["中文","英文"].contains($0.language) }, "国内分级与刊号")
+    var prefs = try Preferences.imported(from: Data(#"{"included_conferences":["ACL"]}"#.utf8))
+    expect(prefs.art_mode == "scenery" && prefs.art_scene == "auto", "旧偏好保留按会议选景")
+    let previous = prefs
+    prefs.art_mode = "daylight"
+    prefs.art_scene = "karst"
+    prefs.followed_journals = ["AI-dke", "CN-11-1826-TP"]
+    expect(prefs.widgetPreferences.followed_journals.isEmpty && prefs.widgetPreferences.art_scene == "karst",
+           "小组件应能还原场景，无需复制期刊库")
+    expect(!prefs.affectsReminders(comparedTo: previous), "切换外观和关注期刊时不重新排期")
+    expect(prefs.hasSelection && prefs.included_conferences == ["ACL"] && prefs.applyingLocalChanges(to: []).isEmpty,
+           "期刊关注与会议筛选、本地提醒独立")
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let issue = CustomDeadline(id: "custom:issue", title: "学报 · 专题", deadline_ts: now.timeIntervalSince1970 + 86400 * 5,
+                               note: "投稿", journal_id: "CN-11-1826-TP")
+    prefs.custom_deadlines = [issue]
+    expect(prefs.affectsReminders(comparedTo: previous), "新建特刊后应重新排期")
+    prefs.followed_journals.removeAll()
+    prefs.notify_starred = true
+    prefs.starred_ids = [issue.id]
+    let items = prefs.applyingLocalChanges(to: [])
+    expect(SharedDataStore.shared.filter(items, with: prefs, now: now).first?.displayType == "期刊特刊", "取消关注不能删除特刊提醒")
+    expect(SharedDataStore.starredAlerts(items, prefs: prefs, now: now).count == 4, "特刊分级提醒")
+    expect(issue.item.calendarICS(now: now)?.contains("期刊特刊") == true, "特刊日历标题")
+    for json in [#"{"art_scene":"../art"}"#, #"{"art_mode":"unknown"}"#,
+                 #"{"followed_journals":["AI-dke","AI-dke"]}"#,
+                 #"{"custom_journals":[{"id":"journal:x","abbr":"X","title":"试刊","category":"AI","level":"EI","publisher":"","url":"file:///tmp/x","source":""}]}"#] {
+        expect(SharedDataStore.decodePreferences(Data(json.utf8)) == nil, "拒绝损坏的目录与外观设置")
+    }
+    let phases: [LandscapeStyle.Phase] = [.night, .dawn, .dawn, .day, .day, .dusk, .dusk, .night]
+    expect([4, 5, 8, 9, 16, 17, 19, 20].map { LandscapeStyle.Phase(hour: $0) } == phases, "本地时段边界")
+    expect(Set(Preferences.artScenes) == Set(LandscapeStyle.sceneNames.keys), "全部场景均有名称")
+    print("✅ 期刊目录、特刊提醒和本地时段边界")
+}
+
 // 使用 Node 实际计算的 391 个会议及额外 Unicode 样例核对双端取图。
 if let file = ProcessInfo.processInfo.environment["SCENERY_FIXTURE"] {
     struct Sample: Decodable {

@@ -114,9 +114,13 @@ function bindSearch(input, update) {
   input.addEventListener('input', event => { if (!composing && !event.isComposing) commit(); });
 }
 
+function itemTypeLabel(item, labels) {
+  return item.journal_id ? '期刊特刊' : (labels?.[item.type] || item.type);
+}
+
 if (typeof module !== 'undefined') {
   module.exports = {
     extractBaseConferenceName, shortConferenceName, formatRemaining, formatCompactRemaining,
-    getUrgency, fmtLocal, displayName, searchAliases,
+    getUrgency, fmtLocal, displayName, searchAliases, itemTypeLabel,
   };
 }

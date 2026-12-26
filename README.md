@@ -4,25 +4,48 @@
 
 # CCFDDLReminder
 
-跨平台（**macOS 原生 Swift + Windows 桌面版**）CCF 会议截止提醒工具，支持菜单栏/任务栏常驻倒计时、**可离线浏览的会议库**与桌面小组件。会议数据来自 [ccfddl.com](https://ccfddl.com)。
+在 **macOS 菜单栏和 Windows 任务栏**查看会议和期刊特刊倒计时。内置离线会议库、期刊库和桌面小组件。
 
 [下载安装](https://github.com/lw1912190101/CCFDDLReminder/releases/latest) · [Windows 版说明](windows/README.md) · [版本记录](CHANGELOG.md)
 
-## 2.5.0 使用指南
+## 2.6.0 使用指南
+
+### 先试试期刊库
+
+点击面板里的书本图标或「期刊库」，也可以右键菜单栏或托盘图标，选择「浏览期刊库」。两套目录都能离线检索，点击来源可以核对官方原文。
+
+| 目录 | 收录情况 | 示例 |
+| --- | --- | --- |
+| [CCF 国际期刊第七版](https://www.ccf.org.cn/Academic_Evaluation/By_category/2026-03-31/870181.shtml) | 10 个领域的 291 种期刊，共 295 条分类记录。A 类 37 条、B 类 113 条、C 类 145 条。 | 搜索 `TPAMI`，或选择人工智能和 A 类。 |
+| [CCF 计算领域高质量科技期刊分级目录 2025 版](https://www.ccf.org.cn/ccftjgjxskwml/2025-04-16/841096.shtml) | 68 本国内期刊。T1、T2、T3 分别为 19、22、27 本。 | 搜索「计算机学报」或 `11-1826/TP`，也可以按中文、英文筛选。 |
+
+同一本期刊可能在不同学科或目录中出现，363 是记录总数。两套分级体系各自独立。书签只保存当前条目，不改变已选会议或已有提醒。
+
+- **有特刊征稿时**，在期刊右侧点「＋ 特刊」或「＋ 特刊截止」，按征稿公告填写特刊名和本地截止时间。保存后可在主面板查看倒计时，收藏、编辑或导出到日历。关注期刊本身不会自动添加日期。
+- **未收录的期刊**，可手动填写刊名、简称、出版方和网站。SCI、SCIE、EI、CSSCI 等个人标签需要自行核实。删除个人期刊时保留已添加的特刊截止。
+- **目录更新**随应用版本发布。在线刷新只更新会议数据。目录原文、DBLP 和出版方页面需要联网访问。
+
+### 设置外观
+
+打开「外观」，选择跟随系统、暖纸浅色或松墨深色。山景可随会议切换，也能从 12 个场景中固定一幅。封面提供山景原色、随时段和极简三种模式。极简模式会隐藏面板、侧栏和桌面小组件中的山景。仅想简化列表时，将「列表日期」切换为极简日期块即可。
+
+「随时段」使用本地时间。05 时进入晨曦，09 时进入日光，17 时进入暮色，20 时进入夜幕。预览其他时段不会改动系统时间。WidgetKit 小组件的生效时间取决于系统刷新。
+
+### 截止与提醒
 
 | 想做的事 | 操作 |
 | --- | --- |
 | 查一场会议的完整日程 | 点击日程行或焦点卡片的「详情」。时间线按届次和学科聚合，包含已过节点、不同投稿轮次和未勾选的截止类型。只有数据源给出时间的节点才显示，开会日期保留来源原文。 |
 | 了解 AoE 截止 | 焦点卡片和详情同时显示本地与原始时间。复制和日历导出也保留来源时区。 |
-| 添加基金、特刊或答辩 | 在 macOS 的「个人日程」或 Windows 的「个人截止」添加名称、本地时间和备注。个人截止绕过会议级别与关注名单筛选，仍可收藏、隐藏和编辑。 |
+| 添加基金或答辩 | 在 macOS 的「个人日程」或 Windows 的「个人截止」添加名称、本地时间和备注。个人截止绕过会议级别与关注名单筛选，仍可收藏、隐藏和编辑。 |
 | 记录会议延期 | 展开日程后修改时间或备注。个人记录独立保存在本机，刷新不会清空。清除本地修改可恢复为官方时间。 |
 | 提醒重点投稿 | 收藏相应节点，在提醒设置中单独开启收藏提醒。按实际截止前 72、24、6 和 1 小时提醒，手动隐藏后取消该项分级提醒。 |
-| 迁移配置或导出日历 | 在 macOS 的「个人日程」或 Windows 的「导入与导出」交换 `preferences.json`，或将当前筛选、收藏中的未来日期批量保存为一个 `.ics`。导入前请备份，文件含个人备注。开机启动和窗口位置留在原设备。 |
+| 迁移配置或导出日历 | 在 macOS 的「个人日程」或 Windows 的「导入与导出」交换 `preferences.json`，或将当前筛选、收藏中的未来日期批量保存为一个 `.ics`。导入前请备份，文件含个人期刊、特刊截止、外观选择和备注。开机启动和窗口位置留在原设备。 |
 | 查找会议 | 用方向预设批量关注，按最近可投时间排序，或搜索 NIPS、Oakland、WebConf 等别名。面板搜索快捷键为 ⌘F 或 Ctrl+F，Esc 收起。 |
 
 - **提醒机制**　分级提醒默认关闭，每日摘要可独立开关。macOS 调用系统通知中心，预排最近 56 个收藏提醒和未来 7 天的每日摘要。Windows 需应用在托盘运行，每分钟检查，唤醒后补发最近一个已到达的档位。实际送达受系统通知权限与专注模式影响。
 - **会议数据**　首次离线可浏览内置目录，首次联网后才有官方截止。主源不可用时尝试 [GitHub 上的同源 RSS](https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/conference/deadlines/deadlines_en.xml)，失败时保留原缓存。旧版 FSE、SEC 选择会展开为不同学科的同名会议。若上游更换某条记录的 GUID，请核对该项的本地修改和收藏。
-- **界面与小组件**　浅色、深色和跟随系统三种外观，可切换山景日期卡或极简日期块。两个平台共用 12 幅离线山景，按会议简称固定取景。macOS 提供原生 WidgetKit 小组件，Windows 提供托盘、任务栏倒计时条和可拖动的桌面小组件。
+- **界面与小组件**　macOS 提供原生 WidgetKit 小组件，Windows 提供托盘、任务栏倒计时条和可拖动的桌面小组件。
 - **日历文件**　每项事件从截止前一小时开始，结束于截止时刻。导出的日历是快照，之后官网改期时需重新核对日期。
 
 ## 勾选后如何查看倒计时
@@ -81,7 +104,7 @@ bash install.sh
 ### 维护与发布
 
 - `bash scripts/test.sh` 检查版本、Swift 和 Node 核心逻辑、模拟 Electron 通信，按内置会议库逐项对比两端山景。界面回归测试见 [Windows 说明](windows/README.md)。
-- `python3 scripts/version.py 2.5.1` 以主应用的 Info.plist 为基准，递增构建号并同步小组件与 Windows 版本。`python3 scripts/version.py --check` 可检查一致性。
+- `python3 scripts/version.py 2.6.1` 以主应用的 Info.plist 为基准，递增构建号并同步小组件与 Windows 版本。`python3 scripts/version.py --check` 可检查一致性。
 - `bash scripts/icons.sh` 从 Swift 绘制代码生成两端图标。修改工程资源清单后运行 `python3 scripts/generate_xcodeproj.py`。
 - 发布前可用以下命令从同一份 RSS 更新离线目录。快照只包含公开目录和来源，避免把用户配置和会过期的个人日程放入安装包。
 
@@ -92,13 +115,25 @@ swiftc -parse-as-library Shared/SharedModels.swift Shared/CCFDDLParser.swift scr
 "$tmp/baseline" "$tmp/feed.xml" windows/assets/baseline.json
 ```
 
+### 维护离线期刊目录
+
+两端从 `windows/assets/` 加载同一份数据。用上方两个官方来源下载第七版勘误后的 PDF 和 2025 年 4 月 16 日的完整 HTML，分别运行以下命令。仅国际期刊的提取脚本需要额外安装 `pdfplumber==0.11.9`。用户安装和运行应用时无需该依赖。
+
+```sh
+python3 scripts/update_journals.py /path/to/ccf.pdf
+python3 scripts/update_domestic_journals.py /path/to/ccf.html
+bash scripts/test.sh
+```
+
+脚本会校验版本、分级和条目数。PDF 或目录结构变动时，应当先对照新版原文核对解析规则、刊号和分级，再更新快照与测试。保留稳定的条目标识，避免影响已有关注和特刊关联。
+
 ## 项目结构
 
 ```text
-CCFDDLReminder/       macOS 菜单栏应用、Popover 面板、会议库选择器与设置
+CCFDDLReminder/       macOS 菜单栏应用、Popover 面板、会议库、期刊库与设置
 CCFDDLWidget/         macOS WidgetKit 原生桌面小组件
 Shared/               macOS 共享数据模型、筛选、ICS 导出与纯 Swift RSS 解析引擎
-windows/              Windows 桌面版（任务栏倒计时条、托盘面板、会议库、悬浮小组件）
+windows/              Windows 桌面版（任务栏倒计时条、托盘面板、会议库、期刊库、悬浮小组件）
 scripts/              macOS Xcode 工程生成、构建、图标与发布打包脚本
 assets/               应用图标
 windows/assets/Landscapes/  两个平台共用的会议山景插图

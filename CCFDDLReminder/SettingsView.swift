@@ -3,8 +3,10 @@ import UserNotifications
 
 enum SettingsPane: String, CaseIterable, Identifiable {
     case catalog = "会议库"
+    case journals = "期刊库"
     case personal = "个人日程"
     case filters = "筛选规则"
+    case appearance = "外观"
     case reminders = "提醒与显示"
     case updates = "软件更新"
     case about = "关于"
@@ -14,6 +16,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .catalog: return "checklist"
+        case .journals: return "books.vertical"
+        case .appearance: return "paintpalette"
         case .personal: return "calendar.badge.plus"
         case .filters: return "line.3.horizontal.decrease.circle"
         case .reminders: return "bell.badge"
@@ -25,6 +29,8 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .catalog: return "不用背会议缩写——按 CCF 级别与 10 大学科可视化勾选你想追踪的会议。"
+        case .journals: return "按领域浏览期刊，关注常用刊物，手动添加特刊截止。"
+        case .appearance: return "预览菜单栏封面，选择侧栏与桌面小组件共用的山景。"
         case .personal: return "管理自定义截止和本地修改，批量导出日历或迁移偏好设置。"
         case .filters: return "按 CCF 级别、学科领域、截止类型与关键词做精细规则组合。"
         case .reminders: return "管理开机自启、菜单栏样式、系统通知与桌面小组件。"
@@ -58,30 +64,30 @@ struct SettingsView: View {
     }
 
     private func sidebarArtwork(_ next: ConferenceItem?) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            if let next {
-                ConferenceLandscape(conference: next.conference)
-            } else {
-                SummitArt()
+        let minimal = store.preferences.art_mode == "minimal"
+        return ZStack(alignment: .bottomLeading) {
+            if !minimal {
+                ConferenceLandscape(conference: next?.conference ?? "ICML")
+                LinearGradient(colors: [.clear, .black.opacity(0.68)], startPoint: .center, endPoint: .bottom)
             }
-            LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 7) {
+                if minimal { Divider().padding(.bottom, 7) }
                 if let next {
                     Label("下一项截止", systemImage: "clock").font(.system(size: 11, weight: .medium))
                     Text(next.displayConference).font(.system(size: 20, weight: .bold, design: .serif))
                         .lineLimit(1).minimumScaleFactor(0.62)
                     Text(next.displayType + "  ·  " + next.remaining(now: store.now))
                         .font(.system(size: 11.5, weight: .medium)).monospacedDigit()
-                        .foregroundStyle(Color.moon).lineLimit(1).minimumScaleFactor(0.85)
+                        .foregroundStyle(minimal ? Color.pine : Color.moon).lineLimit(1).minimumScaleFactor(0.85)
                 } else {
-                    Text("会议截止提醒").font(.system(size: 12, weight: .medium))
+                    Text("学术截止提醒").font(.system(size: 12, weight: .medium))
                     Text("v" + updater.currentVersion).font(.system(size: 10, design: .monospaced))
                 }
             }
-            .foregroundStyle(.white).shadow(color: .black.opacity(0.5), radius: 3)
+            .foregroundStyle(minimal ? Color.primary : .white).shadow(color: .black.opacity(minimal ? 0 : 0.5), radius: 3)
             .padding(20)
         }
-        .frame(width: 194, height: 238)
+        .frame(width: 194, height: 191, alignment: .bottomLeading)
         .clipped()
         .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
                                      .init(color: .black, location: 0.35)], startPoint: .top, endPoint: .bottom))
@@ -97,6 +103,7 @@ struct SettingsView: View {
                     Text("CCF DDL").font(.system(size: 19, weight: .bold, design: .serif))
                 }.padding(.leading, 15).padding(.top, 26).padding(.bottom, 24)
                 ForEach(SettingsPane.allCases) { pane in
+                    if pane == .appearance || pane == .updates { Divider().padding(.horizontal, 10).padding(.vertical, 3) }
                     let active = selection == pane
                     Button { selection = pane } label: {
                         HStack(spacing: 10) {
@@ -105,6 +112,10 @@ struct SettingsView: View {
                             Spacer(minLength: 0)
                             if pane == .catalog && store.preferences.hasSelection {
                                 Text("\(store.preferences.included_conferences.count)")
+                                    .font(.system(size: 11, design: .monospaced))
+                            }
+                            if pane == .journals && !store.preferences.followed_journals.isEmpty {
+                                Text("\(store.preferences.followed_journals.count)")
                                     .font(.system(size: 11, design: .monospaced))
                             }
                             if pane == .updates && showUpdate {
@@ -130,7 +141,7 @@ struct SettingsView: View {
                 HStack(alignment: .center, spacing: 16) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(pane.rawValue).font(.system(size: 24, weight: .bold))
-                        if pane != .catalog {
+                        if pane != .catalog && pane != .journals {
                             Text(pane.subtitle).font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -140,7 +151,14 @@ struct SettingsView: View {
                         Divider().frame(height: 22)
                         catalogCount(store.preferences.included_conferences.count, "已关注")
                         Divider().frame(height: 22)
-                        catalogCount(deadlines.count, "待截止")
+                        catalogCount(deadlines.filter { !$0.isCustom }.count, "待截止")
+                    } else if pane == .journals {
+                        Spacer()
+                        catalogCount(store.journals.count, "条记录")
+                        Divider().frame(height: 22)
+                        catalogCount(store.preferences.followed_journals.count, "已关注")
+                        Divider().frame(height: 22)
+                        catalogCount(deadlines.filter { $0.journal_id != nil }.count, "特刊待截止")
                     }
                 }
                 .padding(.horizontal, 24)
@@ -167,6 +185,8 @@ struct SettingsView: View {
 
                 switch pane {
                 case .catalog: ConferenceCatalogView(store: store)
+                case .journals: JournalCatalogView(store: store)
+                case .appearance: AppearanceSettingsView(store: store)
                 case .personal: PersonalScheduleView(store: store)
                 case .filters: FilterSettingsView(store: store, onOpenCatalog: { selection = .catalog })
                 case .reminders: ReminderSettingsView(store: store)
@@ -179,11 +199,15 @@ struct SettingsView: View {
         .frame(minWidth: 820, idealWidth: 900, minHeight: 640, idealHeight: 720)
         .background(Color.paper)
         .tint(Color.pine)
+        .environment(\.landscapeStyle, LandscapeStyle(store.preferences, at: store.now))
         .onChange(of: store.preferences) { _, _ in
             store.savePreferences()
         }
         .onReceive(NotificationCenter.default.publisher(for: .ccfShowFilters)) { _ in
             selection = .filters
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .ccfOpenJournals)) { _ in
+            selection = .journals
         }
         .onReceive(NotificationCenter.default.publisher(for: .ccfOpenCatalog)) { _ in
             selection = .catalog
@@ -307,6 +331,9 @@ private struct PersonalScheduleView: View {
     private func scheduleRow(_ item: ConferenceItem) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
+                if item.journal_id != nil {
+                    Label("期刊特刊", systemImage: "book.closed").font(.caption).foregroundStyle(Color.pine)
+                }
                 Text(item.isCustom ? item.displayConference : item.displayConference + " · " + item.displayType)
                     .font(.headline).lineLimit(1)
                 if let date = item.deadlineDate {
@@ -337,6 +364,7 @@ private struct PersonalScheduleView: View {
 struct LocalDeadlineEditor: View {
     @ObservedObject var store: DataStore
     let item: ConferenceItem?
+    let journal: Journal?
     let onFinish: () -> Void
 
     @State private var title: String
@@ -345,9 +373,10 @@ struct LocalDeadlineEditor: View {
     @State private var changeDate: Bool
     @State private var confirmDeletion = false
 
-    init(store: DataStore, item: ConferenceItem?, onFinish: @escaping () -> Void) {
+    init(store: DataStore, item: ConferenceItem?, journal: Journal? = nil, onFinish: @escaping () -> Void) {
         self.store = store
         self.item = item
+        self.journal = journal
         self.onFinish = onFinish
         let change = item.flatMap { store.preferences.deadline_overrides[$0.id] }
         _title = State(initialValue: item?.displayConference ?? "")
@@ -366,8 +395,15 @@ struct LocalDeadlineEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if custom {
-                Text(item == nil ? "新增自定义截止" : "编辑自定义截止").font(.headline)
-                TextField("日程名称", text: $title)
+                if let journal {
+                    Label("新增特刊截止", systemImage: "book.closed").font(.headline).foregroundStyle(Color.pine)
+                    Text(journal.title).font(.system(size: 16, weight: .semibold, design: .serif))
+                        .fixedSize(horizontal: false, vertical: true)
+                    TextField("特刊名称", text: $title)
+                } else {
+                    Text(item?.journal_id != nil ? "编辑特刊截止" : item == nil ? "新增自定义截止" : "编辑自定义截止").font(.headline)
+                    TextField("日程名称", text: $title)
+                }
             } else if let item {
                 Text(item.displayConference + " · " + item.displayType).font(.headline)
                 if let original = item.originalDeadlineText {
@@ -406,16 +442,20 @@ struct LocalDeadlineEditor: View {
                     }
                 }
                 Spacer()
-                Button("取消", action: onFinish)
+                Button("取消", action: onFinish).keyboardShortcut(.cancelAction)
                 Button("保存") {
                     if custom {
-                        store.saveCustomDeadline(id: item?.id, title: title, date: date, note: note)
+                        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let fullTitle = journal.map { $0.displayName + " · " + name } ?? name
+                        store.saveCustomDeadline(id: item?.id, title: fullTitle, date: date, note: note,
+                                                 journalID: journal?.id ?? item?.journal_id)
                     } else if let item {
                         store.setOverride(for: item, date: changeDate ? date : nil, note: note)
                     }
                     onFinish()
                 }
                 .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
                 .disabled(invalid)
             }
         }
@@ -585,6 +625,212 @@ struct FilterSettingsView: View {
 
 // MARK: - 提醒与显示页
 
+private struct AppearanceSettingsView: View {
+    @ObservedObject var store: DataStore
+    @Environment(\.landscapeStyle) private var style
+    @State private var previewPhase: LandscapeStyle.Phase?
+
+    var body: some View {
+        ScrollView {
+            let next = store.filteredItems().first
+            VStack(alignment: .leading, spacing: 12) {
+                preview(next)
+                appearancePicker("主题", value: $store.preferences.theme,
+                                 choices: [("system", "跟随系统", "circle.lefthalf.filled"),
+                                           ("light", "暖纸浅色", "sun.max"),
+                                           ("dark", "松墨深色", "moon")])
+                appearancePicker("封面", value: $store.preferences.art_mode,
+                                 choices: [("scenery", "山景原色", "mountain.2"),
+                                           ("daylight", "随时段", "sun.horizon"),
+                                           ("minimal", "极简", "rectangle")])
+                if style.mode == "daylight" { phasePicker }
+                datePicker(next)
+                if style.minimal {
+                    Divider()
+                    Label("面板、侧栏和小组件均已隐藏山景。", systemImage: "rectangle.slash")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    scenePicker
+                }
+            }
+            .padding(.horizontal, 24).padding(.bottom, 22)
+        }
+        .onChange(of: style.mode) { _, _ in previewPhase = nil }
+        .onChange(of: style.phase) { _, _ in previewPhase = nil }
+    }
+
+    private func appearancePicker(_ title: String, value: Binding<String>,
+                                  choices: [(String, String, String)]) -> some View {
+        HStack(spacing: 8) {
+            Text(title).font(.callout).frame(width: 72, alignment: .leading)
+            ForEach(choices, id: \.0) { choice in
+                let active = value.wrappedValue == choice.0
+                Button {
+                    value.wrappedValue = choice.0
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: choice.2)
+                        Text(choice.1)
+                    }
+                    .font(.system(size: 12, weight: active ? .semibold : .regular))
+                    .foregroundStyle(active ? Color.accentInk : .primary)
+                    .frame(maxWidth: .infinity).frame(height: 30)
+                    .background(active ? Color.pine : .primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+        }
+    }
+
+    private func datePicker(_ item: ConferenceItem?) -> some View {
+        let example = Calendar.current.date(byAdding: .day, value: 7, to: store.now) ?? store.now
+        return HStack(spacing: 8) {
+            Text("列表日期").font(.callout).frame(width: 72, alignment: .leading)
+            ForEach(style.minimal ? ["plain"] : ["scenery", "plain"], id: \.self) { key in
+                let active = style.minimal || key == store.preferences.list_style
+                Button {
+                    if !style.minimal { store.preferences.list_style = key }
+                } label: {
+                    HStack(spacing: 10) {
+                        ConferenceDateTile(date: item?.deadlineDate ?? example,
+                                           conference: item?.conference ?? "ICML", plainDate: key == "plain")
+                            .environment(\.landscapeStyle, LandscapeStyle(mode: style.mode, scene: style.scene,
+                                                                          phase: previewPhase ?? style.phase))
+                        Text(key == "plain" ? "极简日期块" : "山景日期卡")
+                        Spacer(minLength: 0)
+                        if active { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.pine) }
+                    }
+                    .font(.system(size: 12, weight: active ? .semibold : .regular))
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.pine.opacity(active ? 0.06 : 0), in: RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(
+                        active ? Color.pine.opacity(0.6) : Color.primary.opacity(0.09)))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).allowsHitTesting(!style.minimal)
+                .accessibilityAddTraits(active ? .isSelected : [])
+            }
+        }
+    }
+
+    private func preview(_ item: ConferenceItem?) -> some View {
+        let art = LandscapeStyle(mode: style.mode, scene: style.scene, phase: previewPhase ?? style.phase)
+        let ink: Color = art.minimal ? .primary : .white
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Label(item == nil ? "封面示例" : "下一项截止", systemImage: "clock")
+                Spacer()
+                if art.mode == "daylight" {
+                    Label((previewPhase == nil ? "当前 · " : "预览 · ") + art.phase.rawValue,
+                          systemImage: art.phase.symbol)
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(.black.opacity(0.35), in: Capsule())
+                }
+            }.font(.system(size: 11.5, weight: .medium))
+            Spacer(minLength: 0)
+            Text(item?.displayConference ?? "ICML").font(.system(size: 28, weight: .bold, design: .serif))
+                .lineLimit(1).minimumScaleFactor(0.75)
+            HStack(spacing: 10) {
+                Text(item?.displayType ?? "全文提交")
+                Text(item?.remaining(now: store.now) ?? "7 天后截止")
+                    .foregroundStyle(art.minimal ? Color.pine : Color.moon)
+            }
+            .font(.system(size: 13, weight: .medium)).monospacedDigit()
+        }
+        .foregroundStyle(ink)
+        .shadow(color: .black.opacity(art.minimal ? 0 : 0.68), radius: 3, y: 1)
+        .padding(.horizontal, 20).padding(.vertical, 16)
+        .frame(maxWidth: .infinity).frame(height: 148)
+        .background {
+            if art.minimal {
+                Color.pine.opacity(0.055)
+            } else {
+                ConferenceLandscape(conference: item?.conference ?? "ICML")
+                    .environment(\.landscapeStyle, art)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 15))
+        .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(Color.primary.opacity(0.08)))
+    }
+
+    private var phasePicker: some View {
+        HStack(spacing: 6) {
+            Text("时段预览").font(.callout).frame(width: 74, alignment: .leading)
+            ForEach(LandscapeStyle.Phase.allCases, id: \.self) { phase in
+                let active = phase == (previewPhase ?? style.phase)
+                Button {
+                    previewPhase = phase == style.phase ? nil : phase
+                } label: {
+                    Label(phase.rawValue, systemImage: phase.symbol)
+                        .frame(maxWidth: .infinity).frame(height: 24)
+                        .background(active ? Color.pine.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        .contentShape(Rectangle())
+                }
+                .foregroundStyle(active ? Color.pine : .secondary)
+                .accessibilityAddTraits(active ? .isSelected : [])
+                .help("预览本地时间 " + phase.hours + " 的封面色调")
+            }
+            Button("回到当前") { previewPhase = nil }.disabled(previewPhase == nil)
+        }
+        .font(.system(size: 11.5, weight: .medium)).buttonStyle(.plain)
+    }
+
+    private var scenePicker: some View {
+        VStack(spacing: 9) {
+            HStack {
+                Text("封面场景").fontWeight(.semibold)
+                if let sceneName = LandscapeStyle.sceneNames[style.scene] {
+                    Text(sceneName).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button {
+                    store.preferences.art_scene = "auto"
+                } label: {
+                    Label("随会议切换", systemImage: style.scene == "auto" ? "checkmark.circle.fill" : "shuffle")
+                        .foregroundStyle(Color.pine)
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(style.scene == "auto" ? .isSelected : [])
+            }.font(.callout)
+
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
+                ForEach(ConferenceScenery.scenes, id: \.self) { scene in
+                    let selected = style.scene == scene
+                    Button {
+                        store.preferences.art_scene = scene
+                    } label: {
+                        ConferenceLandscape(conference: "", thumbnail: true)
+                            .environment(\.landscapeStyle, LandscapeStyle(mode: style.mode, scene: scene, phase: previewPhase ?? style.phase))
+                            .frame(height: 64)
+                            .overlay(alignment: .bottomLeading) {
+                                Text(LandscapeStyle.sceneNames[scene] ?? scene)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 2)
+                                    .padding(7)
+                            }
+                            .overlay(alignment: .topTrailing) {
+                                if selected {
+                                    Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
+                                        .foregroundStyle(Color.accentInk, Color.pine)
+                                        .background(Circle().fill(Color.paper).padding(-1)).padding(6)
+                                }
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 9))
+                            .overlay {
+                                if selected { RoundedRectangle(cornerRadius: 11).strokeBorder(Color.pine, lineWidth: 2).padding(-3) }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(LandscapeStyle.sceneNames[scene] ?? scene)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
 struct ReminderSettingsView: View {
     @ObservedObject var store: DataStore
 
@@ -602,18 +848,6 @@ struct ReminderSettingsView: View {
                             .font(.caption)
                             .buttonStyle(.link)
                     }
-                }
-            }
-
-            Section("外观") {
-                Picker("主题", selection: $store.preferences.theme) {
-                    Text("跟随系统").tag("system")
-                    Text("暖纸浅色").tag("light")
-                    Text("松墨深色").tag("dark")
-                }
-                Picker("列表样式", selection: $store.preferences.list_style) {
-                    Text("山景日期卡").tag("scenery")
-                    Text("极简日期块").tag("plain")
                 }
             }
 

@@ -356,6 +356,53 @@ async function testNetworkCache() {
   }
 }
 
+// 9. 独立期刊目录、个人期刊和保留特刊提醒。所有读写限定于临时目录。
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccfddl-journal-'));
+  try {
+    const store = new DataStore(dir);
+    const initial = store.getSnapshot('2.6.0');
+    const all = initial.journals;
+    const domestic = all.filter(j => j.id.startsWith('CN-'));
+    const international = all.filter(j => !j.id.startsWith('CN-'));
+    assert.strictEqual(initial.journalCatalog.edition, '第七版');
+    assert.strictEqual(initial.domesticCatalog.edition, '2025 版');
+    assert.strictEqual(all.length, 363);
+    assert.strictEqual(new Set(all.map(j => j.id)).size, all.length);
+    assert.strictEqual(new Set(international.map(j => j.url)).size, 291);
+    assert.strictEqual(new Set(international.map(j => j.category)).size, 10);
+    assert.deepStrictEqual(['A', 'B', 'C'].map(l => international.filter(j => j.level === l).length), [37, 113, 145]);
+    assert.deepStrictEqual(['T1', 'T2', 'T3'].map(l => domestic.filter(j => j.level === l).length), [19, 22, 27]);
+    assert.strictEqual(new Set(domestic.map(j => j.cn)).size, 68);
+    assert(all.every(j => new URL(j.source).host === 'www.ccf.org.cn'));
+    const dke = international.filter(j => j.abbr === 'DKE');
+    assert.deepStrictEqual(dke.map(j => j.id).sort(), ['AI-dke', 'DB-dke']);
+    const journal = { id: 'journal:test', title: '个人期刊', abbr: 'JL', category: '', level: 'EI',
+      publisher: '', url: 'https://example.org', source: '' };
+    store.savePreferences({ custom_journals: [journal], followed_journals: [journal.id, 'AI-dke'] });
+    assert.strictEqual(store.getSnapshot('2.6.0').journals.length, 364);
+    assert.deepStrictEqual(store.preferences.included_conferences, []);
+    assert.strictEqual(store.getEffectiveItems().length, 0);
+    const issue = { id: 'custom:j', journal_id: journal.id, title: 'JL · 专题', note: '', deadline_ts: Date.now() / 1000 + 3600 };
+    store.savePreferences({ art_mode: 'daylight', art_scene: 'karst', custom_deadlines: [issue] });
+    store.savePreferences({ custom_journals: [], followed_journals: ['AI-dke'] });
+    const snapshot = new DataStore(dir).getSnapshot('2.6.0');
+    assert.strictEqual(snapshot.filtered[0].journal_id, journal.id);
+    assert.match(parser.buildICS(snapshot.filtered), /期刊特刊/);
+    assert.strictEqual(snapshot.preferences.art_scene, 'karst');
+    for (const bad of [{ art_mode: 'x' }, { art_scene: '../file' }, { followed_journals: ['a', 'a'] },
+      { custom_journals: [journal, journal] }, { custom_journals: [{ ...journal, id: 'AI-ai' }] },
+      { custom_journals: [{ ...journal, url: 'file:///tmp/journal' }] }]) {
+      assert.throws(() => store.savePreferences(bad), /无效/);
+    }
+    const { localPhase } = require('../src/renderer/scenery');
+    assert.deepStrictEqual([4, 5, 8, 9, 16, 17, 19, 20].map(hour => localPhase(new Date(2026, 0, 1, hour).getTime())),
+      ['night', 'dawn', 'dawn', 'day', 'day', 'dusk', 'dusk', 'night']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 testNetworkCache().then(() => {
   console.log('✅ Windows 版核心单元测试全部通过');
 }).catch(error => {

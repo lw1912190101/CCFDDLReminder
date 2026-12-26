@@ -19,10 +19,31 @@ function conferenceScenery(conference) {
   return {scene, hue, zoom: 1 + (1 + code % 16) / 100, anchor: 0.60 + Math.floor(code / 16) % 4 / 10};
 }
 
+const sceneTitles = ['冰川','喀斯特','高山','峡谷','樱花','瀑布','火山','秋林','海岸','沙丘','冬雪','云海'];
+const phases = { dawn:'晨曦', day:'日光', dusk:'暮色', night:'夜幕' };
+
+function localPhase(nowMs) {
+  const hour = new Date(nowMs).getHours();
+  return hour < 5 || hour >= 20 ? 'night' : hour < 9 ? 'dawn' : hour < 17 ? 'day' : 'dusk';
+}
+
+// Resolve once per state update. The clock changes the overlay without reloading artwork.
+function applyScenery(state) {
+  const {art_mode, art_scene} = state.preferences;
+  const {dataset} = document.documentElement;
+  dataset.art = art_mode || 'scenery';
+  dataset.scene = scenes.includes(art_scene) ? art_scene : 'auto';
+  dataset.light = art_mode === 'daylight' ? localPhase(state.nowMs) : 'original';
+}
+
 function landscapeMarkup(conference, lazy = false) {
-  const {scene, hue, zoom, anchor} = conferenceScenery(conference);
+  const prefs = typeof document === 'undefined' ? {} : document.documentElement.dataset;
+  if (prefs.art === 'minimal') return '';
+  const {scene, hue, zoom, anchor} = scenes.includes(prefs.scene)
+    ? {scene:prefs.scene, hue:0, zoom:1, anchor:.75}
+    : conferenceScenery(conference);
   return `<div class="landscape" aria-hidden="true"><img ${lazy ? 'loading="lazy"' : ''} src="../../assets/Landscapes/${scene}.jpg" alt=""
     style="filter:hue-rotate(${hue}deg);transform:scale(${zoom});transform-origin:${anchor * 100}% 50%"></div>`;
 }
 
-if (typeof module !== 'undefined') module.exports = {conferenceScenery, landscapeMarkup};
+if (typeof module !== 'undefined') module.exports = {conferenceScenery, landscapeMarkup, localPhase, scenes};

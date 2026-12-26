@@ -182,6 +182,10 @@ test('Windows 主进程与预加载桥的离线启动、恢复、提醒和导出
   const api = state.windows.settings.ccfApi;
   let pane;
   const unsubscribe = api.onSwitchPane(request => { pane = request; });
+  await popover.ccfApi.openSettings('journals');
+  assert.equal(pane, 'journals');
+  assert.equal((await api.getState()).journals.length, 363);
+  assert.equal((await widget.ccfApi.getState()).journals, undefined);
   await popover.ccfApi.openSettings({ pane: 'deadlines', id: 'paper' });
   unsubscribe();
   assert.deepEqual(pane, { pane: 'deadlines', id: 'paper' });
@@ -205,10 +209,11 @@ test('Windows 主进程与预加载桥的离线启动、恢复、提醒和导出
   await idle();
   assert.equal(state.badgeDraws, draws, '相同倒计时应复用托盘图标');
 
-  const entry = { id: 'custom:abc', title: '申请', note: '测试', deadline_ts: Math.floor(Date.now() / 1000) + 3500 };
+  const entry = { id: 'custom:abc', journal_id: 'AI-pami', title: 'TPAMI · 申请', note: '测试', deadline_ts: Math.floor(Date.now() / 1000) + 3500 };
   await api.savePreferences({ theme: 'dark', custom_deadlines: [entry], notify_starred: true });
   await api.toggleStar(entry.id);
   assert.equal(state.notifications.length, 1);
+  assert.match(state.notifications[0].body, /期刊特刊/);
   electron.powerMonitor.emit('resume');
   await idle();
   assert.equal(state.notifications.length, 1, '唤醒后不重复通知');

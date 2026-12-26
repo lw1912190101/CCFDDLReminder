@@ -10,6 +10,7 @@ const parser = require('./parser');
 
 const GITHUB_REPO = 'lw1912190101/CCFDDLReminder';
 const BASELINE_PATH = path.join(__dirname, '..', 'assets', 'baseline.json');
+const journalPath = name => path.join(__dirname, '..', 'assets', name + '.json');
 const MAX_RESPONSE_SIZE = 16 * 1024 * 1024;
 
 // Windows Defender/同步客户端可能短暂持有目标文件。只重试短暂的文件锁错误。
@@ -35,6 +36,17 @@ class DataStore {
 
     this.preferences = this._readJson(this.prefFile, null);
     this.preferences = parser.mergePreferences(this.preferences);
+
+    this.journals = [];
+    const loadDirectory = name => {
+      const data = this._readJson(journalPath(name), null);
+      if (!Array.isArray(data?.journals)) return null;
+      this.journals.push(...data.journals);
+      const { edition, source, fetched_at } = data;
+      return { edition, source, fetched_at };
+    };
+    this.journalCatalog = loadDirectory('journals');
+    this.domesticCatalog = loadDirectory('domestic-journals');
 
     const cache = this._readJson(this.dataFile, null);
     this.usingBaseline = !Array.isArray(cache?.items) || !cache.items.length;
@@ -390,6 +402,9 @@ class DataStore {
       items,
       usingBaseline: this.usingBaseline,
       catalog: this.catalog,
+      journalCatalog: this.journalCatalog,
+      domesticCatalog: this.domesticCatalog,
+      journals: this.journals.concat(this.preferences.custom_journals),
       upcoming: filtered.filter(it => it.deadline_ts <= horizon),
       filtered,
       starred,

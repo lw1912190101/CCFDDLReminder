@@ -12,6 +12,8 @@ let catOnlySelected = false;
 let catOnlyUpcoming = false;
 let sortByDeadline = false;
 let editingId = null;
+let specialJournal = null;
+const searchIcon = '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>';
 const byId = (id) => document.getElementById(id);
 const PRESETS = {
   'AI / ML': ['NeurIPS', 'ICML', 'ICLR', 'AAAI', 'IJCAI'],
@@ -22,7 +24,9 @@ const PRESETS = {
 };
 
 const PANE_META = {
-  catalog: ['会议库', '不用背会议缩写——按 CCF 级别与 10 大学科可视化勾选你想追踪的会议。'],
+  catalog: ['会议库', ''],
+  journals: ['期刊库', ''],
+  appearance: ['外观', '调整倒计时面板、桌面小组件和侧栏的配色与山景。选择后自动保存。'],
   deadlines: ['个人截止', '添加自定义事项。要修改会议日期或备注，请在倒计时面板展开对应日程。'],
   transfer: ['导入与导出', '在设备间迁移偏好设置，或将截止日期添加到日历。'],
   filters: ['筛选规则', '按 CCF 级别、学科领域、截止类型与关键词做精细规则组合。'],
@@ -33,19 +37,23 @@ const PANE_META = {
 
 function renderSidebar() {
   if (!state) return;
+  applyScenery(state);
   const next = state.filtered[0];
   const foot = byId('verFoot');
-  if (next && foot.dataset.item === next.id && foot.dataset.title === displayName(next)) {
-    foot.querySelector('[data-ts]').textContent = formatRemaining(next.deadline_ts, state.nowMs);
-  } else if (next) {
-    foot.dataset.item = next.id;
-    foot.dataset.title = displayName(next);
-    foot.innerHTML = `${landscapeMarkup(next.conference)}下一项截止<strong>${esc(displayName(next))}</strong>
-      <span>${esc(state.deadlineTypeLabels[next.type] || next.type)} · <span data-ts="${next.deadline_ts}">${esc(formatRemaining(next.deadline_ts, state.nowMs))}</span></span>`;
-  } else {
-    delete foot.dataset.item;
-    foot.textContent = 'CCF DDL  v' + state.currentVersion;
+  const {art, scene} = document.documentElement.dataset;
+  const key = JSON.stringify([next?.id, next?.deadline_ts, next && displayName(next), art, scene]);
+  if (foot.dataset.key !== key) {
+    foot.dataset.key = key;
+    const artLayer = landscapeMarkup(next?.conference || 'ICML');
+    foot.innerHTML = next ? `${artLayer}下一项截止<strong title="${esc(displayName(next))}">${esc(displayName(next))}</strong>
+      <span>${esc(itemTypeLabel(next, state.deadlineTypeLabels))} · <span data-ts></span></span>`
+      : artLayer + 'CCF DDL　v' + esc(state.currentVersion);
   }
+  if (next) foot.querySelector('[data-ts]').textContent = formatRemaining(next.deadline_ts, state.nowMs);
+  const count = state.preferences.followed_journals?.length || 0;
+  byId('navJournalBadge').hidden = !count;
+  byId('navJournalBadge').textContent = count;
+  byId('newJournal').hidden = activePane !== 'journals';
   const wlCount = (state.preferences.included_conferences || []).length;
   const badge = byId('navCatalogBadge');
   badge.style.display = wlCount > 0 ? 'inline-block' : 'none';
@@ -54,11 +62,16 @@ function renderSidebar() {
 
   document.querySelectorAll('#sidebarNav .nav-item').forEach((el) => {
     el.classList.toggle('active', el.dataset.pane === activePane);
+    if (el.dataset.pane === activePane) el.setAttribute('aria-current', 'page');
+    else el.removeAttribute('aria-current');
   });
   const [title, sub] = PANE_META[activePane] || PANE_META.catalog;
   byId('pageTitle').textContent = title;
   byId('pageSub').textContent = activePane === 'catalog'
-    ? `共 ${state.catalog.length} 个会议　·　已关注 ${wlCount} 个　·　${state.filtered.length} 项待截止` : sub;
+    ? `共 ${state.catalog.length} 个会议　·　已关注 ${wlCount} 个　·　${state.filtered.length} 项待截止`
+    : activePane === 'journals'
+      ? `共 ${state.journals.length} 条记录　·　已关注 ${count} 条　·　跨学科期刊按领域分别收录`
+      : sub;
 }
 
 function render() {
@@ -67,6 +80,8 @@ function render() {
   const body = byId('pageBody');
   body.scrollTop = 0;
   if (activePane === 'catalog') renderCatalog(body);
+  else if (activePane === 'journals') renderJournals(body);
+  else if (activePane === 'appearance') renderAppearance(body);
   else if (activePane === 'deadlines') renderDeadlines(body);
   else if (activePane === 'transfer') renderTransfer(body);
   else if (activePane === 'filters') renderFilters(body);
@@ -96,8 +111,8 @@ function renderCatalog(body) {
       </div>
       <div id="selection"></div>
       <div class="form-row">
-        <input id="catSearchInput" class="form-input" style="flex:1;min-width:100px;" type="search"
-          value="${esc(catSearch)}" placeholder="简称、别名、全称或领域" aria-label="搜索会议" />
+        <label class="search-field">${searchIcon}<input id="catSearchInput" class="form-input" type="search"
+          value="${esc(catSearch)}" placeholder="简称、别名、全称或领域" aria-label="搜索会议" /></label>
         <label class="check-row"><input id="chkOnlySel" type="checkbox" ${catOnlySelected ? 'checked' : ''}/> 仅已选</label>
         <label class="check-row"><input id="chkOnlyUp" type="checkbox" ${catOnlyUpcoming ? 'checked' : ''}/> 有倒计时</label>
         <select id="catSort" aria-label="会议排序">
@@ -242,7 +257,7 @@ function updateCatalogList(keepScroll = false) {
         return `
           <div class="cat-row ${rowCls}" role="checkbox" aria-checked="${sel}" tabindex="0" data-toggle-conf="${esc(e.name)}">
             <div class="cat-check" style="color:${sel ? (catExcludeMode ? 'var(--red)' : 'var(--accent)') : 'var(--text-tertiary)'};">
-              ${sel ? (catExcludeMode ? '⊖' : '✓') : '○'}
+              ${sel ? (catExcludeMode ? '⊖' : '✓') : '<span></span>'}
             </div>
             <div class="cat-info">
               <div class="cat-top">
@@ -251,7 +266,7 @@ function updateCatalogList(keepScroll = false) {
                 ${e.ccf && e.ccf.core ? `<span class="badge badge-core">CORE ${esc(e.ccf.core)}</span>` : ''}
                 ${e.category && e.category.abbr ? `<span class="badge badge-domain">${esc(e.category.abbr)}</span>` : ''}
               </div>
-              ${e.full_name ? `<div class="cat-full">${esc(e.full_name)}</div>` : ''}
+              ${e.full_name ? `<div class="cat-full" title="${esc(e.full_name)}">${esc(e.full_name)}</div>` : ''}
             </div>
             <div class="cat-right">
               ${next ? `
@@ -422,7 +437,7 @@ function renderReminders(body) {
 
   body.innerHTML = `
     <div class="card">
-      <div class="card-title">外观</div>
+      <div class="form-row"><div class="card-title">外观</div><button class="btn" id="openAppearance">山景与预览 →</button></div>
       <div class="form-row">
         <label for="selTheme">主题</label>
         <select id="selTheme" class="form-input">
@@ -503,8 +518,10 @@ function renderReminders(body) {
     </div>
   `;
 
+  byId('openAppearance').onclick = () => switchPane('appearance');
   byId('selTheme').value = p.theme || 'system';
-  byId('selListStyle').value = p.list_style || 'scenery';
+  byId('selListStyle').disabled = p.art_mode === 'minimal';
+  byId('selListStyle').value = p.art_mode === 'minimal' ? 'plain' : (p.list_style || 'scenery');
   byId('selTheme').onchange = e => window.ccfApi.savePreferences({theme:e.target.value});
   byId('selListStyle').onchange = e => window.ccfApi.savePreferences({list_style:e.target.value});
   byId('chkStarNotify').onchange = e => window.ccfApi.savePreferences({notify_starred:e.target.checked});
@@ -573,11 +590,13 @@ function renderAbout(body) {
   body.innerHTML = `
     <div class="card">
       <div class="card-title">CCF 会议截止提醒 (Windows)</div>
-      <p class="hint">版本 v${esc(state.currentVersion)} · 会议库、个人截止与分级提醒。数据来源为 ccfddl.com，请以会议官网公布的日期为准。</p>
+      <p class="hint">版本 v${esc(state.currentVersion)} · 支持会议与期刊检索、个人截止及分级提醒。会议日期来自 ccfddl.com，期刊目录来自中国计算机学会。请以主办方或期刊发布的征稿通知为准。</p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
         <button class="btn" data-url="https://github.com/lw1912190101/CCFDDLReminder">GitHub 仓库</button>
         <button class="btn" data-url="https://github.com/lw1912190101/CCFDDLReminder/issues">反馈问题</button>
-        <button class="btn" data-url="https://ccfddl.com">数据来源：ccfddl.com</button>
+        <button class="btn" data-url="https://ccfddl.com">会议数据 ↗</button>
+        ${state.journalCatalog?.source ? `<button class="btn" data-url="${esc(state.journalCatalog.source)}">CCF 国际期刊 ↗</button>` : ''}
+        ${state.domesticCatalog?.source ? `<button class="btn" data-url="${esc(state.domesticCatalog.source)}">国内科技期刊 ↗</button>` : ''}
       </div>
     </div>
   `;
@@ -600,14 +619,26 @@ function renderDeadlines(body) {
   const override = p.deadline_overrides[editingId];
   const isOverride = editingId && !custom && (item || override);
   const value = custom || override;
-  const title = item ? displayName(item) + ' · ' + (state.deadlineTypeLabels[item.type] || item.type) : editingId;
+  const title = item ? displayName(item) + ' · ' + itemTypeLabel(item, state.deadlineTypeLabels) : editingId;
+  const journal = specialJournal || (custom?.journal_id && state.journals.find(j => j.id === custom.journal_id));
+  const prefix = journal ? (journal.abbr || journal.title) + ' · ' : '';
+  // Preserve the full original title from other platforms or journals renamed since creation.
+  const splitTitle = journal && (!custom || custom.title.startsWith(prefix));
+  const titleField = splitTitle ? custom?.title.slice(prefix.length) : custom?.title;
+  const journalID = custom?.journal_id || journal?.id;
+  const returnPane = specialJournal ? 'journals' : 'deadlines';
+  const heading = (custom ? '编辑' : '添加') + (journalID ? '特刊截止' : '个人截止');
   body.innerHTML = `
     <form id="deadlineForm" class="card">
-      <div class="card-title">${isOverride ? '调整会议截止 · ' + esc(title) : (custom ? '编辑个人截止' : '添加个人截止')}</div>
+      <div class="card-title">${isOverride ? '调整会议截止 · ' + esc(title) : heading}</div>
+      ${journal ? `<div class="special-context">${journal.abbr ? `<strong>${esc(journal.abbr)}</strong>` : ''}
+        <span>${esc(journal.title)}</span></div>` : ''}
       <div class="edit-fields">
         ${isOverride ? `<span class="hint">${item?.raw_deadline ?
           '原定时间 ' + esc(item.raw_timezone) + ' ' + esc(item.raw_deadline) + '。' : ''}日期留空时沿用数据源时间。</span>` :
-          `<label>事项名称<input class="form-input" id="localTitle" maxlength="160" required value="${esc(custom?.title)}" placeholder="例如，毕业论文盲审" /></label>`}
+          `<label>${splitTitle ? '特刊名称' : '事项名称'}<input class="form-input" id="localTitle"
+            maxlength="${splitTitle ? Math.max(1,400 - prefix.length) : journalID ? 400 : 160}" required
+            value="${esc(titleField)}" placeholder="${splitTitle ? '填写征稿通知中的特刊名称' : '例如，毕业论文盲审'}" /></label>`}
         <label>${isOverride ? '调整后的截止时间' : '截止时间'}（本地）
           <input class="form-input" id="localDate" type="datetime-local" step="1"
             min="1970-01-01T00:00" max="9999-12-31T23:59:59" ${isOverride ? '' : 'required'} value="${localInput(value?.deadline_ts)}" />
@@ -616,12 +647,13 @@ function renderDeadlines(body) {
       </div>
       <div class="button-group">
         <button class="btn btn-primary" id="saveDeadline" type="submit">${editingId ? '保存修改' : '添加截止'}</button>
-        ${editingId ? '<button id="cancelDeadline" type="button" class="btn">取消</button>' : ''}
+        ${editingId || specialJournal ? '<button id="cancelDeadline" type="button" class="btn">取消</button>' : ''}
         <span id="deadlineStatus" class="notice" role="status"></span>
       </div>
     </form>
     <div class="card"><div class="card-title">已保存的个人截止与会议调整</div><div id="savedDeadlines"></div></div>`;
-  if (editingId) byId('cancelDeadline').onclick = () => switchPane('deadlines');
+  if (specialJournal) byId('localTitle').focus();
+  if (editingId || specialJournal) byId('cancelDeadline').onclick = () => switchPane(returnPane);
   byId('deadlineForm').onsubmit = async event => {
     event.preventDefault();
     const note = byId('localNote').value.trim();
@@ -642,10 +674,12 @@ function renderDeadlines(body) {
       else delete entries[editingId];
       changes = {deadline_overrides: entries};
     } else {
-      const title = byId('localTitle').value.trim();
-      if (!title) { status.textContent = '请填写事项名称。'; return; }
+      const input = byId('localTitle').value.trim();
+      if (!input) { status.textContent = splitTitle ? '请填写特刊名称。' : '请填写事项名称。'; return; }
+      const title = splitTitle ? prefix + input : input;
       if (!ts || ts <= Date.now() / 1000) { status.textContent = '请选择将来的截止时间。'; return; }
       const entry = {id: custom?.id || 'custom:' + crypto.randomUUID(), title, deadline_ts:ts, note};
+      if (journalID) entry.journal_id = journalID;
       changes = {custom_deadlines: [...preferences.custom_deadlines.filter(x => x.id !== entry.id), entry]};
     }
     const submit = byId('saveDeadline');
@@ -654,8 +688,9 @@ function renderDeadlines(body) {
       const saved = await window.ccfApi.savePreferences(changes);
       if (!status.isConnected) return;
       if (saved?.preferences) state = saved;
-      switchPane('deadlines');
-      byId('deadlineStatus').textContent = '✓ 已保存';
+      switchPane(returnPane);
+      if (returnPane === 'journals') byId('journalHint').textContent = '✓ 已保存特刊截止，可在个人截止中查看和修改。';
+      else byId('deadlineStatus').textContent = '✓ 已保存';
     } catch {
       submit.disabled = false;
       status.textContent = '保存失败，请检查输入和本地文件权限。';
@@ -678,7 +713,7 @@ function updateSavedDeadlines() {
   list.innerHTML = all.map(entry => `
     <div class="local-entry">
       <div class="local-details">
-        <strong>${esc(entry.title)}</strong>
+        ${entry.journal_id ? '<span class="badge badge-b">期刊特刊</span> ' : ''}<strong>${esc(entry.title)}</strong>
         <div class="hint">${entry.deadline_ts ? fmtLocal(entry.deadline_ts) : '沿用会议截止'}${entry.note ? ' · ' + esc(entry.note) : ''}</div>
       </div>
       <button class="btn" data-edit="${esc(entry.id)}">编辑</button>
@@ -710,7 +745,7 @@ function renderTransfer(body) {
   body.innerHTML = `
     <section class="card">
       <div class="card-title">跨设备偏好设置</div>
-      <p class="hint">使用 preferences.json 在 macOS 和 Windows 间转移筛选、关注、收藏、个人截止和备注。请妥善保管该文件。</p>
+      <p class="hint">使用 preferences.json 在 macOS 和 Windows 间转移外观、筛选、关注、个人期刊、收藏、截止和备注。请妥善保管该文件。</p>
       <div class="button-group">
         <button class="btn btn-primary" id="exportPreferences">导出配置</button>
         <button class="btn" id="importPreferences">导入配置…</button>
@@ -755,6 +790,8 @@ function switchPane(request) {
   const pane = typeof request === 'string' ? request : request?.pane;
   if (!Object.hasOwn(PANE_META, pane)) return;
   editingId = pane === 'deadlines' && typeof request.id === 'string' ? request.id : null;
+  specialJournal = pane === 'deadlines' && request?.journalId
+    ? state?.journals?.find(j => j.id === request.journalId) : null;
   activePane = pane;
   render();
 }
@@ -779,6 +816,10 @@ function applyState(next) {
     for (const span of body.querySelectorAll('[data-ts]')) {
       span.textContent = formatRemaining(Number(span.dataset.ts), state.nowMs);
     }
+  } else if (activePane === 'journals') {
+    if (keysChanged(['followed_journals','custom_journals','custom_deadlines'])) updateJournalList(true);
+  } else if (activePane === 'appearance') {
+    updateAppearance();
   } else if (activePane === 'filters') {
     const stats = [state.catalog, state.filtered, state.upcoming, state.starred];
     body.querySelectorAll('.stat-val').forEach((el, i) => { el.textContent = stats[i].length; });
@@ -792,6 +833,15 @@ function applyState(next) {
   else if (activePane === 'updates' && changed(prev.softwareUpdate, state.softwareUpdate)) renderUpdates(body);
 }
 
+document.addEventListener('keydown', event => {
+  if (!event.ctrlKey || event.key.toLowerCase() !== 'f' || event.isComposing || document.querySelector('dialog[open]')) return;
+  const input = byId('catSearchInput') || byId('journalSearch');
+  if (input) {
+    event.preventDefault();
+    input.focus();
+    input.select();
+  }
+});
 window.ccfApi.onSwitchPane(switchPane);
 window.ccfApi.onStateUpdated(applyState);
 window.ccfApi.getState().then(s => { if (!state) applyState(s); });

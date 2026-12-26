@@ -4,8 +4,7 @@ import ImageIO
 
 /// Keep the scene order and UTF-8 arithmetic in sync with windows/src/renderer/scenery.js.
 struct ConferenceScenery: Hashable {
-    static let scenes = ["glacier", "karst", "alpine", "canyon", "sakura", "falls",
-                         "volcano", "autumn", "coast", "dunes", "winter", "cloudsea"]
+    static let scenes = Preferences.artScenes
     private static let originals = [
         "NEURIPS": "glacier", "ICML": "karst", "CVPR": "alpine", "SIGKDD": "canyon",
         "ACL": "sakura", "ICLR": "falls", "AAAI": "volcano", "EMNLP": "autumn",
@@ -38,15 +37,102 @@ struct ConferenceScenery: Hashable {
     }
 }
 
+/// Only store the appearance fields needed to render a timeline entry.
+struct LandscapeStyle: Equatable {
+    enum Phase: String, CaseIterable {
+        case dawn = "晨曦", day = "日光", dusk = "暮色", night = "夜幕"
+
+        init(hour: Int) {
+            switch hour {
+            case 5..<9: self = .dawn
+            case 9..<17: self = .day
+            case 17..<20: self = .dusk
+            default: self = .night
+            }
+        }
+
+        var hours: String {
+            switch self {
+            case .dawn: return "05:00–09:00"
+            case .day: return "09:00–17:00"
+            case .dusk: return "17:00–20:00"
+            case .night: return "20:00–05:00"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .dawn: return "sunrise"
+            case .day: return "sun.max"
+            case .dusk: return "sunset"
+            case .night: return "moon.stars"
+            }
+        }
+
+        var gradient: LinearGradient {
+            let sky: Color, ground: Color
+            switch self {
+            case .dawn:
+                sky = Color(red: 1, green: 0.65, blue: 0.46).opacity(0.36)
+                ground = Color(red: 0.35, green: 0.32, blue: 0.61).opacity(0.28)
+            case .day:
+                sky = Color(red: 0.49, green: 0.80, blue: 1).opacity(0.12)
+                ground = Color(red: 0.23, green: 0.61, blue: 0.53).opacity(0.1)
+            case .dusk:
+                sky = Color(red: 0.91, green: 0.40, blue: 0.21).opacity(0.38)
+                ground = Color(red: 0.32, green: 0.14, blue: 0.41).opacity(0.40)
+            case .night:
+                sky = Color(red: 0.05, green: 0.12, blue: 0.36).opacity(0.58)
+                ground = Color(red: 0.02, green: 0.15, blue: 0.20).opacity(0.40)
+            }
+            return LinearGradient(colors: [sky, ground], startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    var mode: String
+    var scene: String
+    var phase: Phase
+
+    init(mode: String = "scenery", scene: String = "auto", phase: Phase = .day) {
+        self.mode = mode
+        self.scene = ConferenceScenery.scenes.contains(scene) ? scene : "auto"
+        self.phase = phase
+    }
+
+    init(_ preferences: Preferences, at date: Date) {
+        self.init(mode: preferences.art_mode, scene: preferences.art_scene,
+                  phase: Phase(hour: Calendar.current.component(.hour, from: date)))
+    }
+
+    var minimal: Bool { mode == "minimal" }
+    static let sceneNames = [
+        "glacier": "冰川", "karst": "喀斯特", "alpine": "高山", "canyon": "峡谷",
+        "sakura": "樱花", "falls": "瀑布", "volcano": "火山", "autumn": "秋林",
+        "coast": "海岸", "dunes": "沙丘", "winter": "冬雪", "cloudsea": "云海"
+    ]
+}
+
+private enum LandscapeKey: EnvironmentKey {
+    static let defaultValue = LandscapeStyle()
+}
+
+extension EnvironmentValues {
+    var landscapeStyle: LandscapeStyle {
+        get { self[LandscapeKey.self] }
+        set { self[LandscapeKey.self] = newValue }
+    }
+}
+
 struct ConferenceLandscape: View {
+    @Environment(\.landscapeStyle) private var style
     let conference: String
     var thumbnail = false
 
     /// The dot uses the same scene as the cover without loading a bitmap for every selected conference.
-    static func swatch(_ conference: String) -> some View {
+    static func swatch(_ conference: String, style: LandscapeStyle) -> some View {
         let art = ConferenceScenery(conference)
         let color: Color
-        switch art.scene {
+        switch style.scene == "auto" ? art.scene : style.scene {
         case "glacier": color = Color(red: 0.25, green: 0.60, blue: 0.74)
         case "karst": color = Color(red: 0.15, green: 0.57, blue: 0.52)
         case "alpine": color = Color(red: 0.29, green: 0.47, blue: 0.72)
@@ -61,7 +147,7 @@ struct ConferenceLandscape: View {
         default: color = Color(red: 0.55, green: 0.45, blue: 0.68)
         }
         return Circle().fill(color.gradient).frame(width: 9, height: 9)
-            .hueRotation(.degrees(Double(art.hue)))
+            .hueRotation(.degrees(style.scene == "auto" ? Double(art.hue) : 0))
             .accessibilityHidden(true)
     }
 
@@ -88,15 +174,17 @@ struct ConferenceLandscape: View {
 
     var body: some View {
         let art = ConferenceScenery(conference)
+        let automatic = style.scene == "auto"
         GeometryReader { geo in
             ZStack {
                 Color(red: 0.02, green: 0.12, blue: 0.15)
-                if let image = image(for: art.scene) {
+                if !style.minimal, let image = image(for: automatic ? art.scene : style.scene) {
                     Image(nsImage: image).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height,
                                alignment: thumbnail || geo.size.width < geo.size.height * 1.5 ? .trailing : .center)
-                        .scaleEffect(art.zoom, anchor: UnitPoint(x: art.anchor, y: 0.5))
-                        .hueRotation(.degrees(Double(art.hue)))
+                        .scaleEffect(automatic ? art.zoom : 1, anchor: UnitPoint(x: art.anchor, y: 0.5))
+                        .hueRotation(.degrees(automatic ? Double(art.hue) : 0))
+                    if style.mode == "daylight" { style.phase.gradient }
                 }
                 LinearGradient(stops: [.init(color: .black.opacity(0.34), location: 0),
                                        .init(color: .black.opacity(0.24), location: 0.46),

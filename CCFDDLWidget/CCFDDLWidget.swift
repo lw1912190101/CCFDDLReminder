@@ -10,7 +10,9 @@ struct Provider: TimelineProvider {
 
     func getSnapshot(in context: Context, completion: @escaping (CCFEntry) -> Void) {
         let items = context.isPreview ? Self.sampleItems : SharedDataStore.shared.widgetItems()
-        completion(CCFEntry(date: Date(), items: items))
+        let now = Date()
+        let style = context.isPreview ? LandscapeStyle() : LandscapeStyle(SharedDataStore.shared.loadPreferences(), at: now)
+        completion(CCFEntry(date: now, items: items, style: style))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CCFEntry>) -> Void) {
@@ -31,12 +33,20 @@ struct Provider: TimelineProvider {
                 entryDates.append(dl.addingTimeInterval(2))
             }
         }
-        entryDates = Array(Set(entryDates)).sorted()
 
-        let entries = entryDates.map { date in
+        let prefs = SharedDataStore.shared.loadPreferences()
+        if prefs.art_mode == "daylight" {
+            let calendar = Calendar.current
+            for hour in [5, 9, 17, 20] {
+                if let date = calendar.nextDate(after: now, matching: DateComponents(hour: hour), matchingPolicy: .nextTime),
+                   date < horizon { entryDates.append(date) }
+            }
+        }
+        let entries = Array(Set(entryDates)).sorted().map { date in
             CCFEntry(
                 date: date,
-                items: items.filter { ($0.deadline_ts ?? 0) > date.timeIntervalSince1970 }
+                items: items.filter { ($0.deadline_ts ?? 0) > date.timeIntervalSince1970 },
+                style: LandscapeStyle(prefs, at: date)
             )
         }
 
@@ -85,6 +95,7 @@ struct Provider: TimelineProvider {
 struct CCFEntry: TimelineEntry {
     let date: Date
     let items: [ConferenceItem]
+    var style = LandscapeStyle()
 }
 
 // MARK: - Appearance-Aware Layout
@@ -98,11 +109,17 @@ struct CCFWidgetEntryView: View {
     private var fullColor: Bool { renderingMode == .fullColor }
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
-    private var illustrated: Bool { fullColor && showsBackground && !entry.items.isEmpty }
+    private var illustrated: Bool { fullColor && showsBackground && !entry.style.minimal && !entry.items.isEmpty }
     private var detailColor: Color { illustrated ? .white.opacity(0.91) : .primary }
 
     private func urgencyColor(for item: ConferenceItem) -> Color {
-        guard illustrated else { return .primary }
+        guard illustrated else {
+            guard fullColor && entry.style.minimal && showsBackground else { return .primary }
+            if item.urgency(now: entry.date) <= .soon {
+                return colorScheme == .dark ? Color(red: 1, green: 0.67, blue: 0.55) : Color(red: 0.72, green: 0.22, blue: 0.13)
+            }
+            return colorScheme == .dark ? Color(red: 0.52, green: 0.83, blue: 0.75) : Color(red: 0.03, green: 0.36, blue: 0.33)
+        }
         switch item.urgency(now: entry.date) {
         case .critical, .expired: return Color(red: 1, green: 0.60, blue: 0.51)
         case .soon: return Color(red: 1, green: 0.76, blue: 0.52)
@@ -146,8 +163,9 @@ struct CCFWidgetEntryView: View {
         .padding(16)
         .environment(\.colorScheme, illustrated ? .dark : colorScheme)
         .containerBackground(for: .widget) {
-            if fullColor, let first = entry.items.first {
+            if illustrated, let first = entry.items.first {
                 ConferenceLandscape(conference: first.conference)
+                    .environment(\.landscapeStyle, entry.style)
             } else {
                 Color(nsColor: .windowBackgroundColor)
             }
@@ -181,7 +199,7 @@ struct CCFWidgetEntryView: View {
     }
 
     private func badge(_ item: ConferenceItem) -> some View {
-        Text(item.isCustom ? "自定义" : item.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
+        Text(item.journal_id != nil ? "特刊" : item.isCustom ? "自定义" : item.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
             .font(.system(size: 10, weight: .semibold, design: .monospaced))
             .foregroundStyle(ccfBadgeColor).fixedSize()
             .padding(.horizontal, 3)

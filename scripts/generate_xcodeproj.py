@@ -25,6 +25,7 @@ APP_SOURCES = [
     "CCFDDLReminder/Models.swift",
     "CCFDDLReminder/MenuBarPopoverView.swift",
     "CCFDDLReminder/ConferenceCatalogView.swift",
+    "CCFDDLReminder/JournalCatalogView.swift",
     "CCFDDLReminder/SettingsView.swift",
 ]
 # 共享源文件（主 App 和 Widget 都编译）
@@ -271,10 +272,14 @@ landscapes = add(uid("landscapes"), isa="PBXFileReference", lastKnownFileType="f
 objects[main_group]["children"].append(landscapes)
 baseline = add(uid("baseline"), isa="PBXFileReference", lastKnownFileType="text.json",
                name="baseline.json", path="windows/assets/baseline.json", sourceTree="SOURCE_ROOT")
+journals = add(uid("journals"), isa="PBXFileReference", lastKnownFileType="text.json",
+               name="journals.json", path="windows/assets/journals.json", sourceTree="SOURCE_ROOT")
+domestic = add(uid("domestic-journals"), isa="PBXFileReference", lastKnownFileType="text.json",
+               name="domestic-journals.json", path="windows/assets/domestic-journals.json", sourceTree="SOURCE_ROOT")
 icon = add(uid("app-icon"), isa="PBXFileReference", lastKnownFileType="image.icns",
            name="AppIcon.icns", path="assets/AppIcon.icns", sourceTree="SOURCE_ROOT")
-objects[main_group]["children"].extend([baseline, icon])
-app_resources_phase = resources_phase("app", [summit, landscapes, baseline, icon])
+objects[main_group]["children"].extend([baseline, journals, domestic, icon])
+app_resources_phase = resources_phase("app", [summit, landscapes, baseline, journals, domestic, icon])
 widget_resources_phase = resources_phase("widget", [landscapes])
 app_frameworks_phase = frameworks_phase("app")
 widget_frameworks_phase = frameworks_phase("widget")

@@ -50,7 +50,12 @@ function appVersion() {
 function stateFor(win, snap) {
   if (win === taskbarBarWin || win === widgetWin) {
     const { primary, nowMs, isUpdating, preferences, deadlineTypeLabels, widgetItems } = snap;
-    return { primary, nowMs, isUpdating, preferences, deadlineTypeLabels, widgetItems: win === widgetWin ? widgetItems : [] };
+    const { art_mode, art_scene, desktop_widget_size, menubar_display_mode, theme } = preferences;
+    return {
+      primary, nowMs, isUpdating, deadlineTypeLabels,
+      preferences: { art_mode, art_scene, desktop_widget_size, menubar_display_mode, theme },
+      widgetItems: win === widgetWin ? widgetItems : [],
+    };
   }
   return snap;
 }
@@ -79,7 +84,7 @@ async function updateTrayPresentation(snap) {
   if (topList.length) {
     const lines = topList.map((it) => {
       const tag = it.ccf && it.ccf.ccf ? `[${it.ccf.ccf}] ` : '';
-      const tLabel = parser.DEADLINE_TYPE_LABELS[it.type] || it.type;
+      const tLabel = parser.deadlineTypeLabel(it);
       return `${tag}${displayName(it)} (${tLabel}) · ${parser.formatRemaining(it.deadline_ts, snap.nowMs)}`;
     });
     tray.setToolTip(`CCF 会议截止提醒\n${lines.join('\n')}`);
@@ -364,7 +369,7 @@ function openSettingsWindow(initialPane = 'catalog') {
     height: 720,
     minWidth: 820,
     minHeight: 640,
-    title: 'CCF 会议截止提醒 · 会议库与偏好设置',
+    title: 'CCF 截止提醒 · 会议与期刊',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true,
     webPreferences: {
@@ -439,6 +444,7 @@ function buildQuickContextMenu() {
   return Menu.buildFromTemplate([
     { label: '打开会议面板', click: () => togglePopover(tray ? tray.getBounds() : null) },
     { label: '浏览 CCF 会议库…', click: () => openSettingsWindow('catalog') },
+    { label: '浏览期刊库…', click: () => openSettingsWindow('journals') },
     { type: 'separator' },
     {
       label: store.preferences.taskbar_bar_enabled ? '隐藏任务栏倒计时条' : '显示任务栏倒计时条',
@@ -509,7 +515,7 @@ function sendDeadlineNotification(title, body, clickUrl) {
 
 function checkStarredNotifications() {
   store.notifyStarred((item, hours) => {
-    const label = parser.DEADLINE_TYPE_LABELS[item.type] || item.type;
+    const label = parser.deadlineTypeLabel(item);
     return sendDeadlineNotification(
       '收藏提醒 · ' + displayName(item) + ' 将在 ' + hours + ' 小时内截止',
       label + ' · 剩余 ' + parser.formatRemaining(item.deadline_ts),
@@ -539,13 +545,13 @@ function checkDailyNotificationTick() {
   const first = upcoming[0];
   const lines = upcoming.slice(0, 4).map((it) => {
     const tag = it.ccf && it.ccf.ccf ? `[CCF-${it.ccf.ccf}] ` : '';
-    const tLabel = parser.DEADLINE_TYPE_LABELS[it.type] || it.type;
+    const tLabel = parser.deadlineTypeLabel(it);
     return `${tag}${displayName(it)} · ${tLabel} · ${parser.formatRemaining(it.deadline_ts, now.getTime())}`;
   });
   if (upcoming.length > 4) lines.push(`以及其余 ${upcoming.length - 4} 项临近截止`);
 
   sendDeadlineNotification(
-    `CCF 会议截止提醒（${upcoming.length} 项临近）`,
+    `CCF 截止提醒（${upcoming.length} 项临近）`,
     lines.join('\n'),
     first.website || first.link
   );
@@ -580,7 +586,7 @@ async function importPreferences() {
     const prefs = parser.portablePreferences(JSON.parse(raw.replace(/^\uFEFF/, '')));
     const confirmation = await dialog.showMessageBox(settingsWin, {
       type: 'question', message: '导入偏好设置？',
-      detail: '文件中的同名设置将替换现有值，包括收藏、个人截止和备注。开机启动和窗口位置会保留。',
+      detail: '文件中的同名设置将替换现有值，包括外观、关注名单、收藏、个人期刊、个人截止和备注。开机启动和窗口位置会保留。',
       buttons: ['取消', '导入'], defaultId: 0, cancelId: 0,
     });
     if (confirmation.response !== 1) return { ok: false, canceled: true };
@@ -713,7 +719,7 @@ function setupIPC() {
 
   ipcMain.handle('ccf:copySummary', (_, item) => {
     const tag = item.ccf && item.ccf.ccf ? `[CCF-${item.ccf.ccf}] ` : '';
-    const tLabel = parser.DEADLINE_TYPE_LABELS[item.type] || item.type;
+    const tLabel = parser.deadlineTypeLabel(item);
     const parts = [`${tag}${displayName(item)} · ${tLabel}`];
     if (item.note) parts.push(`备注：${item.note}`);
     if (item.deadline_ts) {
@@ -762,15 +768,15 @@ function setupIPC() {
     const next = store.getPrimaryStatusItem();
     if (next) {
       const tag = next.ccf && next.ccf.ccf ? `[CCF-${next.ccf.ccf}] ` : '';
-      const tLabel = parser.DEADLINE_TYPE_LABELS[next.type] || next.type;
+      const tLabel = parser.deadlineTypeLabel(next);
       sendDeadlineNotification(
-        'CCF 会议截止提醒 · 测试通知',
-        `${tag}${next.conference} · ${tLabel} · 剩余 ${parser.formatRemaining(next.deadline_ts)}（点击直达官网）`,
+        'CCF 截止提醒 · 测试通知',
+        `${tag}${next.conference} · ${tLabel} · 剩余 ${parser.formatRemaining(next.deadline_ts)}`,
         next.website || next.link
       );
     } else {
       sendDeadlineNotification(
-        'CCF 会议截止提醒 · 测试通知',
+        'CCF 截止提醒 · 测试通知',
         '通知工作正常！后续将在每天设定时间推送临近截稿提醒。',
         null
       );

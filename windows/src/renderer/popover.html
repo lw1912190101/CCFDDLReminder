@@ -157,7 +157,7 @@
     .calendar-day.plain { background:var(--accent-soft); color:var(--accent); text-shadow:none; padding-left:0; text-align:center; }
     .calendar-day strong { display:block; font: bold 19px var(--serif); font-variant-numeric:lining-nums tabular-nums; }
     .empty-art {
-      background:#042429 url("../../assets/Summit.png") center / cover; width:min(300px,100%); height:144px;
+      background:#042429; width:min(300px,100%); height:144px;
       padding:15px; border-radius:14px; text-align:left; display:flex; flex-direction:column;
       justify-content:flex-end; font-size:12px; margin-bottom:8px;
     }
@@ -263,6 +263,41 @@
       cursor: pointer;
     }
     .footer-link:hover { color: var(--text); }
+    .header-actions .icon-btn { display:grid; place-items:center; width:26px; height:28px; }
+    .header-actions .icon-btn svg { flex-shrink:0; }
+    #btnRefresh[aria-busy=true] svg { animation:spin .95s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    #footerStatus { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .footer-links { flex:none; gap:10px; }
+    .footer-link { font-size:11px; }
+    .footer-link:hover { color:var(--accent); text-decoration:underline; }
+    .hero-title.custom-title {
+      max-width:100%; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+      white-space:normal; overflow-wrap:anywhere; font-size:21px; line-height:1.3;
+    }
+    .hero-top .icon-btn, .hero-actions button { outline-color:currentColor; }
+    .hero-note { max-width:94%; }
+    .hero-meta, .hero-note, .hero-count-row { text-shadow:0 1px 4px #000b; }
+    .hero .landscape::after { background:linear-gradient(to right,#07151d91,transparent 90%),linear-gradient(transparent 38%,#041621a8 96%); }
+    [data-art="minimal"] .hero, [data-art="minimal"] .empty-art {
+      background:var(--bg); color:var(--text); border:1px solid var(--border);
+      box-shadow:none; --progress:var(--accent);
+    }
+    [data-art="minimal"] .hero *, [data-art="minimal"] .empty-art { text-shadow:none; }
+    [data-art="minimal"] .hero .hero-title { max-width:100%; }
+    [data-art="minimal"] .hero .hero-count-row { color:var(--accent); }
+    [data-art="minimal"] .hero.critical .hero-count-row { color:var(--red); }
+    [data-art="minimal"] .hero.soon .hero-count-row { color:var(--orange); }
+    [data-art="minimal"] .hero-meta b { background:var(--accent-soft); color:var(--accent); }
+    [data-art="minimal"] .hero-actions button { color:var(--text-secondary); }
+    [data-art="minimal"] .hero-actions button:hover { color:var(--accent); }
+    [data-art="minimal"] .hero-top .icon-btn { background:var(--input-bg); color:var(--text-secondary); }
+    [data-art="minimal"] .hero-top .icon-btn.starred { color:var(--orange); }
+    [data-art="minimal"] .hero .progress-track { background:var(--border); }
+    [data-art="minimal"] .hero .progress-fill { box-shadow:none; }
+    [data-art="minimal"] .hero .progress-fill.started::after { background:var(--progress); }
+    [data-art="minimal"] .empty-art { height:auto; }
+    [data-art="minimal"] .empty-art:empty { display:none; }
   </style>
 </head>
 <body>
@@ -283,8 +318,8 @@
       <div class="header-actions">
         <button id="btnSearch" class="icon-btn" title="搜索 (Ctrl+F)" aria-controls="searchBox" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg></button>
         <button id="btnCatalog" class="btn btn-primary" title="选择关注或排除的会议">＋ 选会议</button>
-        <button id="btnRefresh" class="btn btn-ghost" title="立即更新数据">↻</button>
-        <button id="btnSettings" class="btn btn-ghost" title="偏好设置">⚙</button>
+        <button id="btnRefresh" class="icon-btn" title="立即更新数据"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16-5l-2 3m0-6v6h6M3 13a9 9 0 0 0 16 5l2-3m0 6v-6h-6"/></svg></button>
+        <button id="btnSettings" class="icon-btn" title="偏好设置"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg></button>
       </div>
     </div>
 
@@ -293,7 +328,7 @@
     <div class="controls">
       <div class="search-box" id="searchBox" hidden>
         <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
-        <input id="searchInput" type="text" placeholder="搜索简称、别名、领域或备注…" aria-label="搜索会议" />
+        <input id="searchInput" type="text" placeholder="搜索简称、别名、领域或备注…" aria-label="搜索截止" />
         <button id="btnClearSearch" class="icon-btn" style="display:none;">✕</button>
       </div>
 
@@ -310,7 +345,7 @@
       </div>
 
       <div id="globalSearchHint" style="display:none; font-size:10.5px; color:var(--text-secondary); background:var(--accent-soft); padding:4px 8px; border-radius:6px; justify-content:space-between; align-items:center;">
-        <span>正在全部缓存会议中搜索（忽略个人筛选）</span>
+        <span>正在全部截止中搜索（忽略个人筛选）</span>
         <button id="btnRestoreFilter" class="btn-ghost" style="font-size:10.5px; color:var(--accent); font-weight:600; border:none; cursor:pointer;">恢复筛选</button>
       </div>
     </div>
@@ -323,6 +358,7 @@
       <span id="statusDot" class="status-dot" style="background:var(--green);"></span>
       <span id="footerStatus">就绪</span>
       <div class="footer-links">
+        <button id="btnJournals" class="footer-link">期刊库</button>
         <button id="addDeadline" class="footer-link">＋ 个人截止</button>
         <button id="footQuit" class="footer-link">退出</button>
       </div>

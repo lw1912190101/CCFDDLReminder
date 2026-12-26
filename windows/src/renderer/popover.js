@@ -28,8 +28,8 @@ function ccfBadge(ccf) {
   return `<span class="badge ${cls}">CCF ${esc(ccf)}</span>`;
 }
 
-function typeLabel(type) {
-  return (state && state.deadlineTypeLabels && state.deadlineTypeLabels[type]) || type;
+function typeLabel(item) {
+  return itemTypeLabel(item, state.deadlineTypeLabels);
 }
 
 function matchesSearch(item, q) {
@@ -38,7 +38,7 @@ function matchesSearch(item, q) {
     displayName(item), searchAliases(item.conference), item.full_name,
     item.category && item.category.abbr,
     item.category && item.category.name,
-    typeLabel(item.type), item.type, item.note, item.location,
+    typeLabel(item), item.type, item.note, item.location,
   ].filter(Boolean).join(' ').toLowerCase();
   return hay.includes(q);
 }
@@ -48,12 +48,14 @@ function selectedArtwork(prefs) {
   const single = name && prefs.included_conferences.length === 1 && selectedTab !== 'starred';
   return single
     ? `<div class="empty-art">${landscapeMarkup(name)}<span>✓ 已关注</span><strong>${esc(name)}</strong></div>`
-    : '<div class="empty-art"></div>';
+    : `<div class="empty-art">${landscapeMarkup('ICML')}</div>`;
 }
 
 function render() {
   if (!state) return;
+  applyScenery(state);
   const prefs = state.preferences;
+  const plainDates = prefs.list_style === 'plain' || prefs.art_mode === 'minimal';
   const nowMs = state.nowMs || Date.now();
   const q = searchText.trim().toLowerCase();
 
@@ -61,11 +63,11 @@ function render() {
   const wlHint = prefs.included_conferences.length ? ` · 已关注 ${prefs.included_conferences.length} 场` : '';
   element('headerSub').textContent = state.isUpdating
     ? '正在同步 ccfddl.com 最新数据…'
-    : (state.items.length ? `${state.upcoming.length} 项临近 · ${state.filtered.length} 项待投${wlHint}` : '尚未获取会议数据');
+    : (state.items.length ? `${state.upcoming.length} 项临近 · ${state.filtered.length} 项待截止${wlHint}` : '尚未获取会议数据');
 
   const btnRefresh = element('btnRefresh');
   btnRefresh.disabled = state.isUpdating;
-  btnRefresh.textContent = state.isUpdating ? '…' : '↻';
+  btnRefresh.setAttribute('aria-busy', String(state.isUpdating));
 
   const banner = element('updateBanner');
   if (state.softwareUpdate && state.softwareUpdate.hasUpdate) {
@@ -146,7 +148,7 @@ function render() {
         listWrap.innerHTML = `<div class="empty">
           <div class="empty-icon">🔍</div>
           <div class="empty-title">当前筛选下无“${esc(searchText)}”</div>
-          <div class="empty-desc">在全部缓存会议中找到 ${globalHits} 条匹配结果</div>
+          <div class="empty-desc">在已保存的截止中找到 ${globalHits} 条匹配结果</div>
           <div class="empty-btns">
             <button class="btn btn-primary" id="btnGlobalSearch">在全库中查看 (${globalHits})</button>
             <button class="btn" id="btnGoCat">去会议库勾选</button>
@@ -160,7 +162,7 @@ function render() {
     if (!isFiltering && selectedTab !== 'starred' && state.selectionHint) {
       const { other, hasDates } = state.selectionHint;
       const detail = other
-        ? displayName(other) + ' · ' + typeLabel(other.type) + ' 还剩 ' + formatRemaining(other.deadline_ts, nowMs) + '。可在筛选规则中开启此类型。'
+        ? displayName(other) + ' · ' + typeLabel(other) + ' 还剩 ' + formatRemaining(other.deadline_ts, nowMs) + '。可在筛选规则中开启此类型。'
         : (hasDates ? '相关日期已隐藏，可在筛选规则中恢复。' : '数据源暂未提供所选会议的下一次截止日期。已保留关注，同步到新日期后会自动显示。');
       listWrap.innerHTML = '<div class="empty">' + selectedArtwork(prefs) + '<div class="empty-title">暂无可显示的截止日期</div>'
         + '<div class="empty-desc">' + esc(detail) + '</div><div class="empty-btns">'
@@ -174,9 +176,9 @@ function render() {
       listWrap.innerHTML = `<div class="empty">
         ${selectedArtwork(prefs)}
         <div class="empty-title">未来 ${prefs.remind_days_ahead} 天内暂无截稿</div>
-        <div class="empty-desc">你的筛选条件下共有 ${state.filtered.length} 条更远期的会议截止日期</div>
+        <div class="empty-desc">你的筛选条件下共有 ${state.filtered.length} 条更远期的截止日期</div>
         <div class="empty-btns">
-          <button class="btn btn-primary" id="btnShowAll">查看全部 ${state.filtered.length} 条会议</button>
+          <button class="btn btn-primary" id="btnShowAll">查看全部 ${state.filtered.length} 条截止</button>
           <button class="btn" id="btnGoCat2">去会议库选更多</button>
         </div>
       </div>`;
@@ -186,9 +188,9 @@ function render() {
     }
     listWrap.innerHTML = `<div class="empty">
       <div class="empty-icon">${selectedTab === 'starred' ? '⭐' : '📋'}</div>
-      <div class="empty-title">${selectedTab === 'starred' ? '还没有收藏的会议' : '暂无符合条件的会议'}</div>
-      <div class="empty-desc">${selectedTab === 'starred' ? '点击任意会议上的星标即可收藏' : '打开会议库，按领域和级别可视化勾选'}</div>
-      <div class="empty-btns"><button class="btn btn-primary" id="btnEmptyAction">${selectedTab === 'starred' ? '浏览全部会议' : '浏览会议库'}</button></div>
+      <div class="empty-title">${selectedTab === 'starred' ? '还没有收藏的截止' : '暂无符合条件的截止'}</div>
+      <div class="empty-desc">${selectedTab === 'starred' ? '点击截止旁的星标即可收藏' : '打开会议库，按领域和级别可视化勾选'}</div>
+      <div class="empty-btns"><button class="btn btn-primary" id="btnEmptyAction">${selectedTab === 'starred' ? '浏览全部截止' : '浏览会议库'}</button></div>
     </div>`;
     element('btnEmptyAction').onclick = () => {
       if (selectedTab === 'starred') { selectedTab = 'all'; render(); }
@@ -208,7 +210,7 @@ function render() {
     const windowSec = 30 * 86400;
     const remSec = Math.max(0, (hero.deadline_ts || 0) - nowMs / 1000);
     const ratio = Math.min(100, Math.max(0, Math.round((1 - remSec / windowSec) * 100)));
-    const meta = [hero.category && hero.category.abbr, typeLabel(hero.type)].filter(Boolean);
+    const meta = [hero.category && hero.category.abbr, typeLabel(hero)].filter(Boolean);
     const isFav = starredSet.has(hero.id);
 
     htmlParts.push(`
@@ -219,16 +221,16 @@ function render() {
           <div class="spacer"></div>
           <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(hero.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
         </div>
-        <div class="hero-title" title="${esc(hero.full_name || hero.conference)}">${esc(displayName(hero))}</div>
+        <div class="hero-title ${hero.type === 'Custom' ? 'custom-title' : ''}" title="${esc(hero.full_name || hero.conference)}">${esc(displayName(hero))}</div>
         ${hero.note ? `<div class="hero-note" title="${esc(hero.note)}">${esc(hero.note)}</div>` : ''}
         <div class="hero-count-row">
           <span class="hero-big mono">${esc(parts.num)}</span> <span class="hero-unit">${esc(parts.tail)}</span>
           ${parts.unit ? `<span class="hero-big mono">${parts.next}</span> <span class="hero-unit">${parts.unit}</span>` : ''}
         </div>
         <div class="hero-date mono">${esc(deadlineLabel(hero, true))}</div>
-        <div class="progress-track" title="最后 30 天的倒计时进度"><div class="progress-fill ${ratio ? 'started' : ''}" style="width:${ratio}%;background:#ffe1ab"></div></div>
+        <div class="progress-track" title="最后 30 天的倒计时进度"><div class="progress-fill ${ratio ? 'started' : ''}" style="width:${ratio}%;background:var(--progress,#ffe1ab)"></div></div>
         <div class="hero-actions">
-          ${(hero.website || hero.link) ? `<button data-action="open" data-id="${esc(hero.id)}">会议官网 ↗</button>` : ''}
+          ${(hero.website || hero.link) ? `<button data-action="open" data-id="${esc(hero.id)}">${hero.journal_id ? '期刊链接' : '会议官网'} ↗</button>` : ''}
           <button data-action="ics" data-id="${esc(hero.id)}">加入日历</button>
           <div class="spacer"></div>
           ${hero.dblp ? `<button data-action="dblp" data-id="${esc(hero.id)}">DBLP</button>` : ''}
@@ -271,7 +273,7 @@ function render() {
 
     htmlParts.push(`
       <div class="row-card ${isExp ? 'expanded' : ''}" data-open-id="${esc(it.id)}">
-        <div class="calendar-day ${urg} ${prefs.list_style === 'plain' ? 'plain' : ''}">${prefs.list_style === 'plain' ? '' : landscapeMarkup(it.conference, index >= 6)}${new Date(it.deadline_ts * 1000).getMonth() + 1}月<strong>${fmtLocal(it.deadline_ts).slice(8, 10)}</strong></div>
+        <div class="calendar-day ${urg} ${plainDates ? 'plain' : ''}">${plainDates ? '' : landscapeMarkup(it.conference, index >= 6)}${new Date(it.deadline_ts * 1000).getMonth() + 1}月<strong>${fmtLocal(it.deadline_ts).slice(8, 10)}</strong></div>
         <div class="row-body">
           <div class="row-line1">
             <span class="row-name" title="${esc(displayName(it))}">${esc(displayName(it))}</span>
@@ -281,7 +283,7 @@ function render() {
           </div>
           <div class="row-line3">
             <span class="mono">${esc(fmtLocal(it.deadline_ts).slice(11))}</span>
-            <span class="row-line2" title="${esc(it.location || it.full_name)}">${esc(typeLabel(it.type))}${it.note || it.location ? ' · ' + esc(it.note || it.location) : ''}</span>
+            <span class="row-line2" title="${esc(it.location || it.full_name)}">${esc(typeLabel(it))}${it.note || it.location ? ' · ' + esc(it.note || it.location) : ''}</span>
             <div class="row-tools">
               <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(it.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
               <button class="icon-btn" data-action="ics" data-id="${esc(it.id)}" title="导出日历 (.ics)"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="1.5" y="3" width="13" height="11" rx="2"/><path d="M5 1v4m6-4v4M2 6h12M6 10h4M8 8v4"/></svg></button>
@@ -344,13 +346,13 @@ function detailMarkup(item) {
           ${events.map(event => `
             <li class="${event.id === item.id ? 'current' : ''}" title="${esc(deadlineLabel(event))}">
               <span class="mono">${fmtLocal(event.deadline_ts)}</span>
-              <span>${esc(typeLabel(event.type))}${state.preferences.deadline_overrides[event.id]?.deadline_ts ? '（已调整）' : ''}</span>
+              <span>${esc(typeLabel(event))}${state.preferences.deadline_overrides[event.id]?.deadline_ts ? '（已调整）' : ''}</span>
               <span class="event-note" title="${esc(event.note)}">${esc(event.note)}</span>
             </li>`).join('')}
           ${item.date ? `<li>会议日期 · ${esc(item.date)}</li>` : ''}
         </ol>`}
       <div class="row-expand-actions">
-        ${item.website || item.link ? action('open', '官网 ↗', 'btn-primary') : ''}
+        ${item.website || item.link ? action('open', item.journal_id ? '期刊链接 ↗' : '官网 ↗', 'btn-primary') : ''}
         ${item.dblp ? action('dblp', 'DBLP') : ''}
         ${action('copy', '复制')}
         ${action('edit', personal ? '编辑' : '延期与备注')}
@@ -456,6 +458,7 @@ document.querySelectorAll('[data-tab]').forEach(el => {
 });
 element('level').onchange = e => { quickLevel = e.target.value; element('listWrap').scrollTop = 0; render(); };
 element('btnCatalog').onclick = () => window.ccfApi.openSettings('catalog');
+element('btnJournals').onclick = () => window.ccfApi.openSettings('journals');
 element('btnSettings').onclick = () => window.ccfApi.openSettings('filters');
 element('addDeadline').onclick = () => window.ccfApi.openSettings('deadlines');
 element('btnRefresh').onclick = () => window.ccfApi.refreshData();

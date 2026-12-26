@@ -13,6 +13,12 @@ final class DataStore: ObservableObject {
     static let shared = DataStore()
 
     @Published var preferences: Preferences
+    let journalCatalog = JournalCatalog.bundled()
+    let domesticCatalog = JournalCatalog.bundled("domestic-journals")
+    var journals: [Journal] {
+        (journalCatalog?.journals ?? []) + (domesticCatalog?.journals ?? []) + preferences.custom_journals
+    }
+
     @Published var widgetSyncMessage = ""
     private var remote: DataRoot?
     @Published var items: [ConferenceItem] = []
@@ -108,6 +114,7 @@ final class DataStore: ObservableObject {
             preferences.excluded_conferences != lastSavedPreferences?.excluded_conferences {
             preferences.expandAmbiguousNames(in: catalog)
         }
+        let previous = lastSavedPreferences
         // 偏好文件很小，按主线程的修改顺序原子写入，避免快速勾选或退出时旧值覆盖新值。
         do {
             let encoder = JSONEncoder()
@@ -118,7 +125,7 @@ final class DataStore: ObservableObject {
                 items = preferences.applyingLocalChanges(to: remote?.items ?? [])
             }
             lastSavedPreferences = preferences
-            syncWidgetSnapshotAsync()
+            if previous?.widgetPreferences != preferences.widgetPreferences { syncWidgetSnapshotAsync() }
         } catch {
             if let previous = lastSavedPreferences { preferences = previous }
             NSLog("偏好保存失败：\(error)")
@@ -126,13 +133,13 @@ final class DataStore: ObservableObject {
         }
         tickNow()
         NotificationCenter.default.post(name: .ccfPreferencesChanged, object: nil)
-        scheduleDailyNotifications()
+        if preferences.affectsReminders(comparedTo: previous) { scheduleDailyNotifications() }
     }
 
     /// 同步缓存与偏好到 Widget 沙盒目录（仅内容变化时才触发 WidgetKit 重载）
     private func syncWidgetSnapshotAsync() {
         let feed = remote
-        let prefs = preferences
+        let prefs = preferences.widgetPreferences
         let widgetDir = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Containers/com.ccfddl.reminder.widget/Data/Library/Application Support/CCFDDLReminder")
 
@@ -272,12 +279,42 @@ final class DataStore: ObservableObject {
         SharedDataStore.timeline(for: item, in: items)
     }
 
-    func saveCustomDeadline(id: String?, title: String, date: Date, note: String) {
+    func toggleJournal(_ journal: Journal) {
+        if preferences.followed_journals.contains(journal.id) {
+            preferences.followed_journals.removeAll { $0 == journal.id }
+        } else {
+            preferences.followed_journals.append(journal.id)
+        }
+        savePreferences()
+    }
+
+    func saveJournal(_ journal: Journal) {
+        guard journal.validPersonalEntry else { return }
+        if let index = preferences.custom_journals.firstIndex(where: { $0.id == journal.id }) {
+            preferences.custom_journals[index] = journal
+        } else {
+            preferences.custom_journals.append(journal)
+        }
+        savePreferences()
+    }
+
+    // 移除个人期刊只影响目录与关注，已创建的特刊有独立标题、备注和时间。
+    func deleteJournal(id: String) {
+        guard preferences.custom_journals.contains(where: { $0.id == id }) else { return }
+        preferences.custom_journals.removeAll { $0.id == id }
+        preferences.followed_journals.removeAll { $0 == id }
+        savePreferences()
+    }
+
+    func saveCustomDeadline(id: String?, title: String, date: Date, note: String, journalID: String? = nil) {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, Preferences.validTime(floor(date.timeIntervalSince1970)) else { return }
+        let existing = preferences.custom_deadlines.first { $0.id == id }
+        let journal = journalID ?? existing?.journal_id
+        guard journal.map(Journal.validID) ?? true else { return }
         let entry = CustomDeadline(id: id ?? "custom:" + UUID().uuidString, title: title,
                                    deadline_ts: floor(date.timeIntervalSince1970),
-                                   note: note.trimmingCharacters(in: .whitespacesAndNewlines))
+                                   note: note.trimmingCharacters(in: .whitespacesAndNewlines), journal_id: journal)
         if let index = preferences.custom_deadlines.firstIndex(where: { $0.id == entry.id }) {
             preferences.custom_deadlines[index] = entry
         } else {
@@ -347,7 +384,7 @@ final class DataStore: ObservableObject {
             candidate.expandAmbiguousNames(in: catalog)
             let warning = NSAlert()
             warning.messageText = "用文件中的偏好替换当前设置？"
-            warning.informativeText = "导入后将使用文件中的关注名单、收藏、提醒、自定义截止（\(candidate.custom_deadlines.count) 项）及延期备注（\(candidate.deadline_overrides.count) 项）。"
+            warning.informativeText = "文件中的外观、关注名单、收藏和提醒将替换现有设置。包含 \(candidate.custom_journals.count) 本个人期刊、\(candidate.custom_deadlines.count) 项个人截止和 \(candidate.deadline_overrides.count) 项改期或备注。"
             warning.addButton(withTitle: "导入")
             warning.addButton(withTitle: "取消")
             guard warning.runModal() == .alertFirstButtonReturn else { return }
@@ -553,7 +590,7 @@ final class DataStore: ObservableObject {
                 guard !dueItems.isEmpty else { continue }
 
                 let content = UNMutableNotificationContent()
-                content.title = "CCF 会议截止提醒（\(dueItems.count) 项临近）"
+                content.title = "CCF 截止提醒（\(dueItems.count) 项临近）"
                 content.sound = .default
 
                 let first = dueItems[0]
@@ -576,7 +613,7 @@ final class DataStore: ObservableObject {
                     }
                     var lines = previewLines
                     if dueItems.count > 4 {
-                        lines.append("以及其余 \(dueItems.count - 4) 项即将截止的会议")
+                        lines.append("以及其余 \(dueItems.count - 4) 项即将截止")
                     }
                     content.body = lines.joined(separator: "\n")
                 }
@@ -609,12 +646,13 @@ final class DataStore: ObservableObject {
             self.refreshNotificationStatus()
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = "CCF 会议截止提醒 · 测试通知"
+            content.title = "CCF 截止提醒 · 测试通知"
             if let next = self.primaryStatusItem() {
                 let level = next.ccf.ccf.map { "[CCF-\($0)] " } ?? ""
                 content.subtitle = "\(level)\(next.displayConference) · \(next.displayType)"
-                content.body = "剩余 \(next.remaining(now: self.now))，点击通知可直接打开会议官网。"
+                content.body = "剩余 \(next.remaining(now: self.now))。"
                 if let url = next.preferredURL {
+                    content.body += "点击通知打开官网。"
                     content.userInfo = ["url": url.absoluteString]
                 }
             } else {
@@ -724,5 +762,6 @@ extension Notification.Name {
     static let ccfOpenSettings = Notification.Name("CCFOpenSettings")
     static let ccfShowFilters = Notification.Name("CCFShowFilters")
     static let ccfOpenCatalog = Notification.Name("CCFOpenCatalog")
+    static let ccfOpenJournals = Notification.Name("CCFOpenJournals")
     static let ccfClosePopover = Notification.Name("CCFClosePopover")
 }

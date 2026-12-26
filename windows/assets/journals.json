@@ -1,0 +1,2957 @@
+{
+  "edition": "第七版",
+  "source": "https://www.ccf.org.cn/Academic_Evaluation/By_category/2026-03-31/870181.shtml",
+  "fetched_at": "2026-12-26",
+  "journals": [
+    {
+      "id": "DS-tocs",
+      "abbr": "TOCS",
+      "title": "ACM Transactions on Computer Systems",
+      "category": "DS",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tocs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=2"
+    },
+    {
+      "id": "DS-tos",
+      "abbr": "TOS",
+      "title": "ACM Transactions on Storage",
+      "category": "DS",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tos/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=2"
+    },
+    {
+      "id": "DS-tcad",
+      "abbr": "TCAD",
+      "title": "IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems",
+      "category": "DS",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tcad/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=2"
+    },
+    {
+      "id": "DS-tc",
+      "abbr": "TC",
+      "title": "IEEE Transactions on Computers",
+      "category": "DS",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=2"
+    },
+    {
+      "id": "DS-tpds",
+      "abbr": "TPDS",
+      "title": "IEEE Transactions on Parallel and Distributed Systems",
+      "category": "DS",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tpds/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=2"
+    },
+    {
+      "id": "DS-taco",
+      "abbr": "TACO",
+      "title": "ACM Transactions on Architecture and Code Optimization",
+      "category": "DS",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/taco/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=2"
+    },
+    {
+      "id": "DS-taas",
+      "abbr": "TAAS",
+      "title": "ACM Transactions on Autonomous and Adaptive Systems",
+      "category": "DS",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/taas/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-todaes",
+      "abbr": "TODAES",
+      "title": "ACM Transactions on Design Automation of Electronic Systems",
+      "category": "DS",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/todaes/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-tecs",
+      "abbr": "TECS",
+      "title": "ACM Transactions on Embedded Computing Systems",
+      "category": "DS",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tecs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-trets",
+      "abbr": "TRETS",
+      "title": "ACM Transactions on Reconfigurable Technology and Systems",
+      "category": "DS",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/trets/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-tvlsi",
+      "abbr": "TVLSI",
+      "title": "IEEE Transactions on Very Large Scale Integration (VLSI) Systems",
+      "category": "DS",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tvlsi/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-jpdc",
+      "abbr": "JPDC",
+      "title": "Journal of Parallel and Distributed Computing",
+      "category": "DS",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jpdc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-jsa",
+      "abbr": "JSA",
+      "title": "Journal of Systems Architecture: Embedded Software Design",
+      "category": "DS",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jsa/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-pc",
+      "abbr": "",
+      "title": "Parallel Computing",
+      "category": "DS",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/pc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-pe",
+      "abbr": "",
+      "title": "Performance Evaluation: An International Journal",
+      "category": "DS",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/pe/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-tcc",
+      "abbr": "TCC",
+      "title": "IEEE Transactions on Cloud Computing",
+      "category": "DS",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tcc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=3"
+    },
+    {
+      "id": "DS-jetc",
+      "abbr": "JETC",
+      "title": "ACM Journal on Emerging Technologies in Computing Systems",
+      "category": "DS",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/jetc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-concurrency",
+      "abbr": "",
+      "title": "Concurrency and Computation: Practice and Experience",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/concurrency/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-dc",
+      "abbr": "DC",
+      "title": "Distributed Computing",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/dc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-fgcs",
+      "abbr": "FGCS",
+      "title": "Future Generation Computer Systems",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/fgcs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-integration",
+      "abbr": "Integration",
+      "title": "Integration, the VLSI Journal",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/integration/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-et",
+      "abbr": "JETTA",
+      "title": "Journal of Electronic Testing-Theory and Applications",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/et/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-grid",
+      "abbr": "JGC",
+      "title": "Journal of Grid computing",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/grid/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-rts",
+      "abbr": "RTS",
+      "title": "Real-Time Systems",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/rts/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-tjs",
+      "abbr": "TJSC",
+      "title": "The Journal of Supercomputing",
+      "category": "DS",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/tjs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-tcasi",
+      "abbr": "TCASI",
+      "title": "IEEE Transactions on Circuits and Systems I: Regular Papers",
+      "category": "DS",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tcasI/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-ccfthpc",
+      "abbr": "CCF-THPC",
+      "title": "CCF Transactions on High Performance Computing",
+      "category": "DS",
+      "level": "C",
+      "publisher": "CCF",
+      "url": "https://dblp.org/db/journals/ccfthpc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "DS-tsusc",
+      "abbr": "TSUSC",
+      "title": "IEEE Transactions on Sustainable Computing",
+      "category": "DS",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tsusc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=4"
+    },
+    {
+      "id": "NW-jsac",
+      "abbr": "JSAC",
+      "title": "IEEE Journal on Selected Areas in Communications",
+      "category": "NW",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/jsac/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=10"
+    },
+    {
+      "id": "NW-tmc",
+      "abbr": "TMC",
+      "title": "IEEE Transactions on Mobile Computing",
+      "category": "NW",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tmc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=10"
+    },
+    {
+      "id": "NW-ton",
+      "abbr": "TON",
+      "title": "IEEE Transactions on Networking",
+      "category": "NW",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/ton/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=10"
+    },
+    {
+      "id": "NW-toit",
+      "abbr": "TOIT",
+      "title": "ACM Transactions on Internet Technology",
+      "category": "NW",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/toit/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=11"
+    },
+    {
+      "id": "NW-tomccap",
+      "abbr": "TOMM",
+      "title": "ACM Transactions on Multimedia Computing, Communications and Applications",
+      "category": "NW",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tomccap/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=11"
+    },
+    {
+      "id": "NW-tosn",
+      "abbr": "TOSN",
+      "title": "ACM Transactions on Sensor Networks",
+      "category": "NW",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tosn/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=11"
+    },
+    {
+      "id": "NW-cn",
+      "abbr": "CN",
+      "title": "Computer Networks",
+      "category": "NW",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/cn/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=11"
+    },
+    {
+      "id": "NW-tcom",
+      "abbr": "TCOM",
+      "title": "IEEE Transactions on Communications",
+      "category": "NW",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tcom/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=11"
+    },
+    {
+      "id": "NW-twc",
+      "abbr": "TWC",
+      "title": "IEEE Transactions on Wireless Communications",
+      "category": "NW",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/twc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=11"
+    },
+    {
+      "id": "NW-adhoc",
+      "abbr": "",
+      "title": "Ad Hoc Networks",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/adhoc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-comcom",
+      "abbr": "CC",
+      "title": "Computer Communications",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/comcom/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-tnsm",
+      "abbr": "TNSM",
+      "title": "IEEE Transactions on Network and Service Management",
+      "category": "NW",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tnsm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-iet-com",
+      "abbr": "",
+      "title": "IET Communications",
+      "category": "NW",
+      "level": "C",
+      "publisher": "IET",
+      "url": "https://dblp.org/db/journals/iet-com/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-jnca",
+      "abbr": "JNCA",
+      "title": "Journal of Network and Computer Applications",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jnca/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-monet",
+      "abbr": "MONET",
+      "title": "Mobile Networks and Applications",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/monet/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-networks",
+      "abbr": "",
+      "title": "Networks",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/networks/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-ppna",
+      "abbr": "PPNA",
+      "title": "Peer-to-Peer Networking and Applications",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ppna/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-wicomm",
+      "abbr": "WCMC",
+      "title": "Wireless Communications and Mobile Computing",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/wicomm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-winet",
+      "abbr": "",
+      "title": "Wireless Networks",
+      "category": "NW",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/winet/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-iotj",
+      "abbr": "IOT",
+      "title": "IEEE Internet of Things Journal",
+      "category": "NW",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/iotj/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "NW-tiot",
+      "abbr": "TIOT",
+      "title": "ACM Transactions on Internet of Things",
+      "category": "NW",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tiot/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=12"
+    },
+    {
+      "id": "SC-tdsc",
+      "abbr": "TDSC",
+      "title": "IEEE Transactions on Dependable and Secure Computing",
+      "category": "SC",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tdsc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=17"
+    },
+    {
+      "id": "SC-tifs",
+      "abbr": "TIFS",
+      "title": "IEEE Transactions on Information Forensics and Security",
+      "category": "SC",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tifs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=17"
+    },
+    {
+      "id": "SC-joc",
+      "abbr": "",
+      "title": "Journal of Cryptology",
+      "category": "SC",
+      "level": "A",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/joc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=17"
+    },
+    {
+      "id": "SC-tissec",
+      "abbr": "TOPS",
+      "title": "ACM Transactions on Privacy and Security",
+      "category": "SC",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tissec/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=18"
+    },
+    {
+      "id": "SC-compsec",
+      "abbr": "",
+      "title": "Computers & Security",
+      "category": "SC",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/compsec/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=18"
+    },
+    {
+      "id": "SC-dcc",
+      "abbr": "",
+      "title": "Designs, Codes and Cryptography",
+      "category": "SC",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/dcc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=18"
+    },
+    {
+      "id": "SC-jcs",
+      "abbr": "JCS",
+      "title": "Journal of Computer Security",
+      "category": "SC",
+      "level": "B",
+      "publisher": "IOS Press",
+      "url": "https://dblp.org/db/journals/jcs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=18"
+    },
+    {
+      "id": "SC-cybersec",
+      "abbr": "Cybersecurity",
+      "title": "Cybersecurity",
+      "category": "SC",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/cybersec/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=18"
+    },
+    {
+      "id": "SC-clsr",
+      "abbr": "CLSR",
+      "title": "Computer Law & Security Review",
+      "category": "SC",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/clsr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-ejisec",
+      "abbr": "",
+      "title": "EURASIP Journal on Information Security",
+      "category": "SC",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ejisec/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-iet-ifs",
+      "abbr": "",
+      "title": "IET Information Security",
+      "category": "SC",
+      "level": "C",
+      "publisher": "IET",
+      "url": "https://dblp.org/db/journals/iet-ifs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-imcs",
+      "abbr": "IMCS",
+      "title": "Information and Computer Security",
+      "category": "SC",
+      "level": "C",
+      "publisher": "Emerald",
+      "url": "https://dblp.org/db/journals/imcs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-ijics",
+      "abbr": "IJICS",
+      "title": "International Journal of Information and Computer Security",
+      "category": "SC",
+      "level": "C",
+      "publisher": "Inderscience",
+      "url": "https://dblp.org/db/journals/ijics/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-ijisp",
+      "abbr": "IJISP",
+      "title": "International Journal of Information Security and Privacy",
+      "category": "SC",
+      "level": "C",
+      "publisher": "IGI Global",
+      "url": "https://dblp.org/db/journals/ijisp/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-istr",
+      "abbr": "JISA",
+      "title": "Journal of Information Security and Applications",
+      "category": "SC",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/istr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-scn",
+      "abbr": "SCN",
+      "title": "Security and Communication Networks",
+      "category": "SC",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/scn/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SC-hcc",
+      "abbr": "HCC",
+      "title": "High-Confidence Computing",
+      "category": "SC",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/hcc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=19"
+    },
+    {
+      "id": "SE-toplas",
+      "abbr": "TOPLAS",
+      "title": "ACM Transactions on Programming Languages and Systems",
+      "category": "SE",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/toplas/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=24"
+    },
+    {
+      "id": "SE-tosem",
+      "abbr": "TOSEM",
+      "title": "ACM Transactions on Software Engineering and Methodology",
+      "category": "SE",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tosem/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=24"
+    },
+    {
+      "id": "SE-tse",
+      "abbr": "TSE",
+      "title": "IEEE Transactions on Software Engineering",
+      "category": "SE",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tse/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=24"
+    },
+    {
+      "id": "SE-tsc",
+      "abbr": "TSC",
+      "title": "IEEE Transactions on Services Computing",
+      "category": "SE",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tsc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=24"
+    },
+    {
+      "id": "SE-ase",
+      "abbr": "ASE",
+      "title": "Automated Software Engineering",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ase/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-ese",
+      "abbr": "ESE",
+      "title": "Empirical Software Engineering",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ese/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-iet-sen",
+      "abbr": "IETS",
+      "title": "IET Software",
+      "category": "SE",
+      "level": "B",
+      "publisher": "IET",
+      "url": "https://dblp.org/db/journals/iet-sen/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-infsof",
+      "abbr": "IST",
+      "title": "Information and Software Technology",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/infsof/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-jfp",
+      "abbr": "JFP",
+      "title": "Journal of Functional Programming",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Cambridge University Press",
+      "url": "https://dblp.org/db/journals/jfp/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-smr",
+      "abbr": "",
+      "title": "Journal of Software: Evolution and Process",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/smr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-jss",
+      "abbr": "JSS",
+      "title": "Journal of Systems and Software",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jss/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-re",
+      "abbr": "RE",
+      "title": "Requirements Engineering",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/re/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-scp",
+      "abbr": "SCP",
+      "title": "Science of Computer Programming",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/scp/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-sosym",
+      "abbr": "SoSyM",
+      "title": "Software and Systems Modeling",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/sosym/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-stvr",
+      "abbr": "STVR",
+      "title": "Software Testing, Verification and Reliability",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/stvr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-spe",
+      "abbr": "SPE",
+      "title": "Software: Practice and Experience",
+      "category": "SE",
+      "level": "B",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/spe/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=25"
+    },
+    {
+      "id": "SE-cl",
+      "abbr": "CL",
+      "title": "Computer Languages, Systems and Structures",
+      "category": "SE",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/cl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-ijseke",
+      "abbr": "IJSEKE",
+      "title": "International Journal of Software Engineering and Knowledge Engineering",
+      "category": "SE",
+      "level": "C",
+      "publisher": "World Scientific",
+      "url": "https://dblp.org/db/journals/ijseke/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-sttt",
+      "abbr": "STTT",
+      "title": "International Journal of Software Tools for Technology Transfer",
+      "category": "SE",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/sttt/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-jlap",
+      "abbr": "JLAMP",
+      "title": "Journal of Logical and Algebraic Methods in Programming",
+      "category": "SE",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jlap/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-jwe",
+      "abbr": "JWE",
+      "title": "Journal of Web Engineering",
+      "category": "SE",
+      "level": "C",
+      "publisher": "Rinton Press",
+      "url": "https://dblp.org/db/journals/jwe/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-soca",
+      "abbr": "SOCA",
+      "title": "Service Oriented Computing and Applications",
+      "category": "SE",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/soca/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-sqj",
+      "abbr": "SQJ",
+      "title": "Software Quality Journal",
+      "category": "SE",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/sqj/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-tplp",
+      "abbr": "TPLP",
+      "title": "Theory and Practice of Logic Programming",
+      "category": "SE",
+      "level": "C",
+      "publisher": "Cambridge University Press",
+      "url": "https://dblp.org/db/journals/tplp/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "SE-pacmpl",
+      "abbr": "PACM PL",
+      "title": "Proceedings of the ACM on Programming Languages",
+      "category": "SE",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/pacmpl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=26"
+    },
+    {
+      "id": "DB-tods",
+      "abbr": "TODS",
+      "title": "ACM Transactions on Database Systems",
+      "category": "DB",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tods/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=32"
+    },
+    {
+      "id": "DB-tois",
+      "abbr": "TOIS",
+      "title": "ACM Transactions on Information Systems",
+      "category": "DB",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tois/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=32"
+    },
+    {
+      "id": "DB-tkde",
+      "abbr": "TKDE",
+      "title": "IEEE Transactions on Knowledge and Data Engineering",
+      "category": "DB",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tkde/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=32"
+    },
+    {
+      "id": "DB-vldb",
+      "abbr": "VLDBJ",
+      "title": "The VLDB Journal",
+      "category": "DB",
+      "level": "A",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/vldb/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=32"
+    },
+    {
+      "id": "DB-tkdd",
+      "abbr": "TKDD",
+      "title": "ACM Transactions on Knowledge Discovery from Data",
+      "category": "DB",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tkdd/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-tweb",
+      "abbr": "TWEB",
+      "title": "ACM Transactions on the Web",
+      "category": "DB",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tweb/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-aei",
+      "abbr": "AEI",
+      "title": "Advanced Engineering Informatics",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/aei/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-dke",
+      "abbr": "DKE",
+      "title": "Data & Knowledge Engineering",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/dke/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-datamine",
+      "abbr": "DMKD",
+      "title": "Data Mining and Knowledge Discovery",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/datamine/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-ejis",
+      "abbr": "EJIS",
+      "title": "European Journal of Information Systems",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ejis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-geoinformatica",
+      "abbr": "",
+      "title": "GeoInformatica",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/geoinformatica/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-ipm",
+      "abbr": "IPM",
+      "title": "Information Processing and Management",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ipm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-isci",
+      "abbr": "",
+      "title": "Information Sciences",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/isci/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-is",
+      "abbr": "IS",
+      "title": "Information Systems",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/is/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-jasis",
+      "abbr": "JASIST",
+      "title": "Journal of the Association for Information Science and Technology",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/jasis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-ws",
+      "abbr": "JWS",
+      "title": "Journal of Web Semantics",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ws/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-kais",
+      "abbr": "KAIS",
+      "title": "Knowledge and Information Systems",
+      "category": "DB",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/kais/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-dase",
+      "abbr": "DSE",
+      "title": "Data Science and Engineering",
+      "category": "DB",
+      "level": "B",
+      "publisher": "CCF/Springer Nature",
+      "url": "https://dblp.org/db/journals/dase/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=33"
+    },
+    {
+      "id": "DB-dpd",
+      "abbr": "DPD",
+      "title": "Distributed and Parallel Databases",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/dpd/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-iam",
+      "abbr": "I&M",
+      "title": "Information & Management",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/iam/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-ipl",
+      "abbr": "IPL",
+      "title": "Information Processing Letters",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ipl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-ir",
+      "abbr": "",
+      "title": "Discover Computing",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ir/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-ijcis",
+      "abbr": "IJCIS",
+      "title": "International Journal of Cooperative Information Systems",
+      "category": "DB",
+      "level": "C",
+      "publisher": "World Scientific",
+      "url": "https://dblp.org/db/journals/ijcis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-gis",
+      "abbr": "IJGIS",
+      "title": "International Journal of Geographical Information Science",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Taylor & Francis",
+      "url": "https://dblp.org/db/journals/gis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-ijis",
+      "abbr": "IJIS",
+      "title": "International Journal of Intelligent Systems",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/ijis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-ijkm",
+      "abbr": "IJKM",
+      "title": "International Journal of Knowledge Management",
+      "category": "DB",
+      "level": "C",
+      "publisher": "IGI",
+      "url": "https://dblp.org/db/journals/ijkm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-ijswis",
+      "abbr": "IJSWIS",
+      "title": "International Journal on Semantic Web and Information Systems",
+      "category": "DB",
+      "level": "C",
+      "publisher": "IGI",
+      "url": "https://dblp.org/db/journals/ijswis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-jcis",
+      "abbr": "JCIS",
+      "title": "Journal of Computer Information Systems",
+      "category": "DB",
+      "level": "C",
+      "publisher": "IACIS",
+      "url": "https://dblp.org/db/journals/jcis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-jdm",
+      "abbr": "JDM",
+      "title": "Journal of Database Management",
+      "category": "DB",
+      "level": "C",
+      "publisher": "IGI-Global",
+      "url": "https://dblp.org/db/journals/jdm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-jgim",
+      "abbr": "JGITM",
+      "title": "Journal of Global Information Technology Management",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Ivy League Publishing",
+      "url": "https://dblp.org/db/journals/jgim/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-jiis",
+      "abbr": "JIIS",
+      "title": "Journal of Intelligent Information Systems",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/jiis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-jsis",
+      "abbr": "JSIS",
+      "title": "The Journal of Strategic Information Systems",
+      "category": "DB",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jsis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-tist",
+      "abbr": "TIST",
+      "title": "ACM Transactions on Intelligent Systems and Technology",
+      "category": "DB",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tist/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "DB-tors",
+      "abbr": "TORS",
+      "title": "ACM Transactions on Recommender Systems",
+      "category": "DB",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tors/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=34"
+    },
+    {
+      "id": "CT-tit",
+      "abbr": "TIT",
+      "title": "IEEE Transactions on Information Theory",
+      "category": "CT",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tit/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=38"
+    },
+    {
+      "id": "CT-iandc",
+      "abbr": "IANDC",
+      "title": "Information and Computation",
+      "category": "CT",
+      "level": "A",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/iandc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=38"
+    },
+    {
+      "id": "CT-siamcomp",
+      "abbr": "SICOMP",
+      "title": "SIAM Journal on Computing",
+      "category": "CT",
+      "level": "A",
+      "publisher": "SIAM",
+      "url": "https://dblp.org/db/journals/siamcomp/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=38"
+    },
+    {
+      "id": "CT-talg",
+      "abbr": "TALG",
+      "title": "ACM Transactions on Algorithms",
+      "category": "CT",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/talg/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-tocl",
+      "abbr": "TOCL",
+      "title": "ACM Transactions on Computational Logic",
+      "category": "CT",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tocl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-toms",
+      "abbr": "TOMS",
+      "title": "ACM Transactions on Mathematical Software",
+      "category": "CT",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/toms/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-algorithmica",
+      "abbr": "Algorithmica",
+      "title": "Algorithmica",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/algorithmica/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-cc",
+      "abbr": "CC",
+      "title": "Computational Complexity",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/cc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-fac",
+      "abbr": "FAC",
+      "title": "Formal Aspects of Computing",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/fac/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-fmsd",
+      "abbr": "FMSD",
+      "title": "Formal Methods in System Design",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/fmsd/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-informs",
+      "abbr": "INFORMS",
+      "title": "INFORMS Journal on Computing",
+      "category": "CT",
+      "level": "B",
+      "publisher": "INFORMS",
+      "url": "https://dblp.org/db/journals/informs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-jcss",
+      "abbr": "JCSS",
+      "title": "Journal of Computer and System Sciences",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jcss/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-jgo",
+      "abbr": "JGO",
+      "title": "Journal of Global Optimization",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/jgo/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-jsc",
+      "abbr": "JSC",
+      "title": "Journal of Symbolic Computation",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jsc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-mscs",
+      "abbr": "MSCS",
+      "title": "Mathematical Structures in Computer Science",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Cambridge University Press",
+      "url": "https://dblp.org/db/journals/mscs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-tcs",
+      "abbr": "TCS",
+      "title": "Theoretical Computer Science",
+      "category": "CT",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/tcs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=39"
+    },
+    {
+      "id": "CT-acta",
+      "abbr": "ACTA",
+      "title": "Acta Informatica",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/acta/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-apal",
+      "abbr": "APAL",
+      "title": "Annals of Pure and Applied Logic",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/apal/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-dam",
+      "abbr": "DAM",
+      "title": "Discrete Applied Mathematics",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/dam/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-fuin",
+      "abbr": "FUIN",
+      "title": "Fundamenta Informaticae",
+      "category": "CT",
+      "level": "C",
+      "publisher": "IOS Press",
+      "url": "https://dblp.org/db/journals/fuin/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-ipl",
+      "abbr": "IPL",
+      "title": "Information Processing Letters",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ipl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-jc",
+      "abbr": "JCOMPLEXITY",
+      "title": "Journal of Complexity",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-logcom",
+      "abbr": "LOGCOM",
+      "title": "Journal of Logic and Computation",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Oxford University Press",
+      "url": "https://dblp.org/db/journals/logcom/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-jsyml",
+      "abbr": "JSL",
+      "title": "The Journal of Symbolic Logic",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Association for Symbolic Logic",
+      "url": "https://dblp.org/db/journals/jsyml/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-lmcs",
+      "abbr": "LMCS",
+      "title": "Logical Methods in Computer Science",
+      "category": "CT",
+      "level": "C",
+      "publisher": "LMCS",
+      "url": "https://dblp.org/db/journals/lmcs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-siamdm",
+      "abbr": "SIDMA",
+      "title": "SIAM Journal on Discrete Mathematics",
+      "category": "CT",
+      "level": "C",
+      "publisher": "SIAM",
+      "url": "https://dblp.org/db/journals/siamdm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-mst",
+      "abbr": "",
+      "title": "Theory of Computing Systems",
+      "category": "CT",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/mst/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CT-tqc",
+      "abbr": "TQC",
+      "title": "ACM Transactions in Quantum Computing",
+      "category": "CT",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tqc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=40"
+    },
+    {
+      "id": "CG-tog",
+      "abbr": "TOG",
+      "title": "ACM Transactions on Graphics",
+      "category": "CG",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tog/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=44"
+    },
+    {
+      "id": "CG-tip",
+      "abbr": "TIP",
+      "title": "IEEE Transactions on Image Processing",
+      "category": "CG",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tip/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=44"
+    },
+    {
+      "id": "CG-tvcg",
+      "abbr": "TVCG",
+      "title": "IEEE Transactions on Visualization and Computer Graphics",
+      "category": "CG",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tvcg/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=44"
+    },
+    {
+      "id": "CG-tmm",
+      "abbr": "TMM",
+      "title": "IEEE Transactions on Multimedia",
+      "category": "CG",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tmm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=44"
+    },
+    {
+      "id": "CG-tomccap",
+      "abbr": "TOMM",
+      "title": "ACM Transactions on Multimedia Computing, Communications and Applications",
+      "category": "CG",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tomccap/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-cagd",
+      "abbr": "CAGD",
+      "title": "Computer Aided Geometric Design",
+      "category": "CG",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/cagd/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-cgf",
+      "abbr": "CGF",
+      "title": "Computer Graphics Forum",
+      "category": "CG",
+      "level": "B",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/cgf/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-cad",
+      "abbr": "CAD",
+      "title": "Computer-Aided Design",
+      "category": "CG",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/cad/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-tcsv",
+      "abbr": "TCSVT",
+      "title": "IEEE Transactions on Circuits and Systems for Video Technology",
+      "category": "CG",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tcsv/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-jasa",
+      "abbr": "JASA",
+      "title": "The Journal of the Acoustical Society of America",
+      "category": "CG",
+      "level": "B",
+      "publisher": "AIP",
+      "url": "https://pubs.aip.org/asa/jasa",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-siamis",
+      "abbr": "SIIMS",
+      "title": "SIAM Journal on Imaging Sciences",
+      "category": "CG",
+      "level": "B",
+      "publisher": "SIAM",
+      "url": "https://dblp.org/db/journals/siamis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-speech",
+      "abbr": "SPECOM",
+      "title": "Speech Communication",
+      "category": "CG",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/speech/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-cvm",
+      "abbr": "CVMJ",
+      "title": "Computational Visual Media",
+      "category": "CG",
+      "level": "B",
+      "publisher": "清华大学出版社/IEEE",
+      "url": "https://dblp.org/db/journals/cvm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=45"
+    },
+    {
+      "id": "CG-comgeo",
+      "abbr": "CGTA",
+      "title": "Computational Geometry: Theory and Applications",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/comgeo/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-jvca",
+      "abbr": "CAVW",
+      "title": "Computer animation & virtual worlds",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/jvca/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-cg",
+      "abbr": "C&G",
+      "title": "Computers & Graphics",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/cg/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-dcg",
+      "abbr": "DCG",
+      "title": "Discrete & Computational Geometry",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/dcg/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-spl",
+      "abbr": "SPL",
+      "title": "IEEE Signal Processing Letters",
+      "category": "CG",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/spl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-iet-ipr",
+      "abbr": "IET-IPR",
+      "title": "IET Image Processing",
+      "category": "CG",
+      "level": "C",
+      "publisher": "IET",
+      "url": "https://dblp.org/db/journals/iet-ipr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-jvcir",
+      "abbr": "JVCIR",
+      "title": "Journal of Visual Communication and Image Representation",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jvcir/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-mms",
+      "abbr": "MS",
+      "title": "Multimedia Systems",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/mms/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-mta",
+      "abbr": "MTA",
+      "title": "Multimedia Tools and Applications",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/mta/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-sigpro",
+      "abbr": "SIGPRO",
+      "title": "Signal Processing",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/sigpro/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-spic",
+      "abbr": "IMAGE",
+      "title": "Signal Processing: Image Communication",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/spic/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-vc",
+      "abbr": "TVC",
+      "title": "The Visual Computer",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/vc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-vi",
+      "abbr": "VI",
+      "title": "Visual Informatics",
+      "category": "CG",
+      "level": "C",
+      "publisher": "浙江大学出版社",
+      "url": "https://dblp.org/db/journals/vi/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-vrih",
+      "abbr": "VRIH",
+      "title": "Virtual Reality & Intelligent Hardware",
+      "category": "CG",
+      "level": "C",
+      "publisher": "中国科技出版社/北京航空航天大学",
+      "url": "https://dblp.org/db/journals/vrih/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "CG-cvgip",
+      "abbr": "GMOD",
+      "title": "Graphical Models",
+      "category": "CG",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/cvgip/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=46"
+    },
+    {
+      "id": "AI-ai",
+      "abbr": "AI",
+      "title": "Artificial Intelligence",
+      "category": "AI",
+      "level": "A",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ai/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=51"
+    },
+    {
+      "id": "AI-pami",
+      "abbr": "TPAMI",
+      "title": "IEEE Transactions on Pattern Analysis and Machine Intelligence",
+      "category": "AI",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/pami/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=51"
+    },
+    {
+      "id": "AI-ijcv",
+      "abbr": "IJCV",
+      "title": "International Journal of Computer Vision",
+      "category": "AI",
+      "level": "A",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ijcv/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=51"
+    },
+    {
+      "id": "AI-jmlr",
+      "abbr": "JMLR",
+      "title": "Journal of Machine Learning Research",
+      "category": "AI",
+      "level": "A",
+      "publisher": "MIT Press",
+      "url": "https://dblp.org/db/journals/jmlr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=51"
+    },
+    {
+      "id": "AI-tap",
+      "abbr": "TAP",
+      "title": "ACM Transactions on Applied Perception",
+      "category": "AI",
+      "level": "B",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tap/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-aamas",
+      "abbr": "AAMAS",
+      "title": "Autonomous Agents and Multi-Agent Systems",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/aamas/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-coling",
+      "abbr": "",
+      "title": "Computational Linguistics",
+      "category": "AI",
+      "level": "B",
+      "publisher": "MIT Press",
+      "url": "https://dblp.org/db/journals/coling/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-cviu",
+      "abbr": "CVIU",
+      "title": "Computer Vision and Image Understanding",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/cviu/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-dke",
+      "abbr": "DKE",
+      "title": "Data & Knowledge Engineering",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/dke/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-ec",
+      "abbr": "",
+      "title": "Evolutionary Computation",
+      "category": "AI",
+      "level": "B",
+      "publisher": "MIT Press",
+      "url": "https://dblp.org/db/journals/ec/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-taffco",
+      "abbr": "TAC",
+      "title": "IEEE Transactions on Affective Computing",
+      "category": "AI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/taffco/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-taslp",
+      "abbr": "TASLP",
+      "title": "IEEE Transactions on Audio, Speech and Language Processing",
+      "category": "AI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/taslp/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-tcyb",
+      "abbr": "",
+      "title": "IEEE Transactions on Cybernetics",
+      "category": "AI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tcyb/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-tec",
+      "abbr": "TEC",
+      "title": "IEEE Transactions on Evolutionary Computation",
+      "category": "AI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tec/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-tfs",
+      "abbr": "TFS",
+      "title": "IEEE Transactions on Fuzzy Systems",
+      "category": "AI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tfs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-tnn",
+      "abbr": "TNNLS",
+      "title": "IEEE Transactions on Neural Networks and learning systems",
+      "category": "AI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tnn/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-ijar",
+      "abbr": "IJAR",
+      "title": "International Journal of Approximate Reasoning",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ijar/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=52"
+    },
+    {
+      "id": "AI-jair",
+      "abbr": "JAIR",
+      "title": "Journal of Artificial Intelligence Research",
+      "category": "AI",
+      "level": "B",
+      "publisher": "AAAI",
+      "url": "https://dblp.org/db/journals/jair/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-jar",
+      "abbr": "",
+      "title": "Journal of Automated Reasoning",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/jar/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-jslhr",
+      "abbr": "JSLHR",
+      "title": "Journal of Speech, Language, and Hearing Research",
+      "category": "AI",
+      "level": "B",
+      "publisher": "American Speech-Language Hearing Association",
+      "url": "https://pubs.asha.org/jslhr/aboutjslhr",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-ml",
+      "abbr": "",
+      "title": "Machine Learning",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ml/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-neco",
+      "abbr": "",
+      "title": "Neural Computation",
+      "category": "AI",
+      "level": "B",
+      "publisher": "MIT Press",
+      "url": "https://dblp.org/db/journals/neco/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-nn",
+      "abbr": "",
+      "title": "Neural Networks",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/nn/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-pr",
+      "abbr": "PR",
+      "title": "Pattern Recognition",
+      "category": "AI",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/pr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-tacl",
+      "abbr": "TACL",
+      "title": "Transactions of the Association for Computational Linguistics",
+      "category": "AI",
+      "level": "B",
+      "publisher": "The Association for Computational Linguistics",
+      "url": "https://dblp.org/db/journals/tacl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=53"
+    },
+    {
+      "id": "AI-talip",
+      "abbr": "TALLIP",
+      "title": "ACM Transactions on Asian and Low-Resource Language Information Processing",
+      "category": "AI",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/talip/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-apin",
+      "abbr": "",
+      "title": "Applied Intelligence",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/apin/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-artmed",
+      "abbr": "AIM",
+      "title": "Artificial Intelligence in Medicine",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/artmed/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-alife",
+      "abbr": "",
+      "title": "Artificial Life",
+      "category": "AI",
+      "level": "C",
+      "publisher": "MIT Press",
+      "url": "https://dblp.org/db/journals/alife/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-ci",
+      "abbr": "",
+      "title": "Computational Intelligence",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/ci/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-csl",
+      "abbr": "",
+      "title": "Computer Speech & Language",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/csl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-connection",
+      "abbr": "",
+      "title": "Connection Science",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Taylor & Francis",
+      "url": "https://dblp.org/db/journals/connection/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-dss",
+      "abbr": "DSS",
+      "title": "Decision Support Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/dss/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-eaai",
+      "abbr": "EAAI",
+      "title": "Engineering Applications of Artificial Intelligence",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/eaai/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-es",
+      "abbr": "",
+      "title": "Expert Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Blackwell/Wiley",
+      "url": "https://dblp.org/db/journals/es/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-eswa",
+      "abbr": "ESWA",
+      "title": "Expert Systems with Applications",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/eswa/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-fss",
+      "abbr": "",
+      "title": "Fuzzy Sets and Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/fss/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-tciaig",
+      "abbr": "TG",
+      "title": "IEEE Transactions on Games",
+      "category": "AI",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tciaig/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-iet-cvi",
+      "abbr": "IET-CVI",
+      "title": "IET Computer Vision",
+      "category": "AI",
+      "level": "C",
+      "publisher": "IET",
+      "url": "https://dblp.org/db/journals/iet-cvi/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-iet-spr",
+      "abbr": "",
+      "title": "IET Signal Processing",
+      "category": "AI",
+      "level": "C",
+      "publisher": "IET",
+      "url": "https://dblp.org/db/journals/iet-spr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=54"
+    },
+    {
+      "id": "AI-ivc",
+      "abbr": "IVC",
+      "title": "Image and Vision Computing",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ivc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-ida",
+      "abbr": "IDA",
+      "title": "Intelligent Data Analysis",
+      "category": "AI",
+      "level": "C",
+      "publisher": "IOS Press",
+      "url": "https://dblp.org/db/journals/ida/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-ijcia",
+      "abbr": "IJCIA",
+      "title": "International Journal of Computational Intelligence and Applications",
+      "category": "AI",
+      "level": "C",
+      "publisher": "World Scientific",
+      "url": "https://dblp.org/db/journals/ijcia/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-ijis",
+      "abbr": "IJIS",
+      "title": "International Journal of Intelligent Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Wiley",
+      "url": "https://dblp.org/db/journals/ijis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-ijns",
+      "abbr": "IJNS",
+      "title": "International Journal of Neural Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "World Scientific",
+      "url": "https://dblp.org/db/journals/ijns/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-ijprai",
+      "abbr": "IJPRAI",
+      "title": "International Journal of Pattern Recognition and Artificial Intelligence",
+      "category": "AI",
+      "level": "C",
+      "publisher": "World Scientific",
+      "url": "https://dblp.org/db/journals/ijprai/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-ijufks",
+      "abbr": "IJUFKS",
+      "title": "International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "World Scientific",
+      "url": "https://dblp.org/db/journals/ijufks/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-ijdar",
+      "abbr": "IJDAR",
+      "title": "International Journal on Document Analysis and Recognition",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/ijdar/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-jetai",
+      "abbr": "JETAI",
+      "title": "Journal of Experimental and Theoretical Artificial Intelligence",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Taylor & Francis",
+      "url": "https://dblp.org/db/journals/jetai/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-kbs",
+      "abbr": "KBS",
+      "title": "Knowledge-Based Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/kbs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-mt",
+      "abbr": "",
+      "title": "Machine Translation",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/mt/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-mva",
+      "abbr": "",
+      "title": "Machine Vision and Applications",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/mva/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-nc",
+      "abbr": "",
+      "title": "Natural Computing",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/nc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-nle",
+      "abbr": "NLE",
+      "title": "Natural Language Engineering",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Cambridge University Press",
+      "url": "https://dblp.org/db/journals/nle/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-nca",
+      "abbr": "NCA",
+      "title": "Neural Computing and Applications",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/nca/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=55"
+    },
+    {
+      "id": "AI-npl",
+      "abbr": "NPL",
+      "title": "Neural Processing Letters",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/npl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-ijon",
+      "abbr": "",
+      "title": "Neurocomputing",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ijon/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-paa",
+      "abbr": "PAA",
+      "title": "Pattern Analysis and Applications",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/paa/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-prl",
+      "abbr": "PRL",
+      "title": "Pattern Recognition Letters",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/prl/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-soco",
+      "abbr": "",
+      "title": "Soft Computing",
+      "category": "AI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/soco/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-wias",
+      "abbr": "WI",
+      "title": "Web Intelligence",
+      "category": "AI",
+      "level": "C",
+      "publisher": "IOS Press",
+      "url": "https://dblp.org/db/journals/wias/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-tiis",
+      "abbr": "TIIS",
+      "title": "ACM Transactions on Interactive Intelligent Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tiis/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-telo",
+      "abbr": "TELO",
+      "title": "ACM Transactions on Evolutionary Learning and Optimization",
+      "category": "AI",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/telo/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "AI-jats",
+      "abbr": "JATS",
+      "title": "ACM Journal on Autonomous Transportation Systems",
+      "category": "AI",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dl.acm.org/journal/jats",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=56"
+    },
+    {
+      "id": "HI-tochi",
+      "abbr": "TOCHI",
+      "title": "ACM Transactions on Computer-Human Interaction",
+      "category": "HI",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tochi/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=61"
+    },
+    {
+      "id": "HI-ijmms",
+      "abbr": "IJHCS",
+      "title": "International Journal of Human-Computer Studies",
+      "category": "HI",
+      "level": "A",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/ijmms/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=61"
+    },
+    {
+      "id": "HI-cscw",
+      "abbr": "CSCW",
+      "title": "Computer Supported Cooperative Work",
+      "category": "HI",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/cscw/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-hhci",
+      "abbr": "HCI",
+      "title": "Human-Computer Interaction",
+      "category": "HI",
+      "level": "B",
+      "publisher": "Taylor & Francis",
+      "url": "https://dblp.org/db/journals/hhci/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-thms",
+      "abbr": "",
+      "title": "IEEE Transactions on Human-Machine Systems",
+      "category": "HI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/thms/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-iwc",
+      "abbr": "IWC",
+      "title": "Interacting with Computers",
+      "category": "HI",
+      "level": "B",
+      "publisher": "Oxford University Press",
+      "url": "https://dblp.org/db/journals/iwc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-ijhci",
+      "abbr": "IJHCI",
+      "title": "International Journal of Human-Computer Interaction",
+      "category": "HI",
+      "level": "B",
+      "publisher": "Taylor & Francis",
+      "url": "https://dblp.org/db/journals/ijhci/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-umuai",
+      "abbr": "UMUAI",
+      "title": "User Modeling and User-Adapted Interaction",
+      "category": "HI",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/umuai/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-tsmc",
+      "abbr": "TSMC",
+      "title": "IEEE Transactions on Systems, Man, and Cybernetics: Systems",
+      "category": "HI",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tsmc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-ccftpci",
+      "abbr": "CCF TPCI",
+      "title": "CCF Transactions on Pervasive Computing and Interaction",
+      "category": "HI",
+      "level": "B",
+      "publisher": "CCF/Springer",
+      "url": "https://dblp.org/db/journals/ccftpci/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=62"
+    },
+    {
+      "id": "HI-behaviourit",
+      "abbr": "BIT",
+      "title": "Behaviour & Information Technology",
+      "category": "HI",
+      "level": "C",
+      "publisher": "Taylor & Francis",
+      "url": "https://dblp.org/db/journals/behaviourIT/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=63"
+    },
+    {
+      "id": "HI-puc",
+      "abbr": "PUC",
+      "title": "Personal and Ubiquitous Computing",
+      "category": "HI",
+      "level": "C",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/puc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=63"
+    },
+    {
+      "id": "HI-percom",
+      "abbr": "PMC",
+      "title": "Pervasive and Mobile Computing",
+      "category": "HI",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/percom/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=63"
+    },
+    {
+      "id": "HI-pacmhci",
+      "abbr": "PACMHCI",
+      "title": "Proceedings of the ACM on Human-Computer Interaction",
+      "category": "HI",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/pacmhci/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=63"
+    },
+    {
+      "id": "HI-thri",
+      "abbr": "THRI",
+      "title": "ACM Transactions on Human-Robot Interaction",
+      "category": "HI",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/thri/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=63"
+    },
+    {
+      "id": "MX-jacm",
+      "abbr": "JACM",
+      "title": "Journal of the ACM",
+      "category": "MX",
+      "level": "A",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/jacm/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=67"
+    },
+    {
+      "id": "MX-pieee",
+      "abbr": "Proc. IEEE",
+      "title": "Proceedings of the IEEE",
+      "category": "MX",
+      "level": "A",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/pieee/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=67"
+    },
+    {
+      "id": "MX-chinaf",
+      "abbr": "SCIS",
+      "title": "Science China Information Sciences",
+      "category": "MX",
+      "level": "A",
+      "publisher": "Science in China Press/Springer",
+      "url": "https://dblp.org/db/journals/chinaf/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=67"
+    },
+    {
+      "id": "MX-bioinformatics",
+      "abbr": "Bioinformatics",
+      "title": "Bioinformatics",
+      "category": "MX",
+      "level": "A",
+      "publisher": "Oxford University Press",
+      "url": "https://dblp.org/db/journals/bioinformatics/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=67"
+    },
+    {
+      "id": "MX-bib",
+      "abbr": "",
+      "title": "Briefings in Bioinformatics",
+      "category": "MX",
+      "level": "B",
+      "publisher": "Oxford University Press",
+      "url": "https://dblp.org/db/journals/bib/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-cognition",
+      "abbr": "Cognition",
+      "title": "Cognition",
+      "category": "MX",
+      "level": "B",
+      "publisher": "Elsevier",
+      "url": "https://www.sciencedirect.com/journal/cognition",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-tase",
+      "abbr": "TASAE",
+      "title": "IEEE Transactions on Automation Science and Engineering",
+      "category": "MX",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tase/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-tgrs",
+      "abbr": "TGARS",
+      "title": "IEEE Transactions on Geoscience and Remote Sensing",
+      "category": "MX",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tgrs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-tits",
+      "abbr": "TITS",
+      "title": "IEEE Transactions on Intelligent Transportation Systems",
+      "category": "MX",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tits/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-tmi",
+      "abbr": "TMI",
+      "title": "IEEE Transactions on Medical Imaging",
+      "category": "MX",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tmi/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-trob",
+      "abbr": "TR",
+      "title": "IEEE Transactions on Robotics",
+      "category": "MX",
+      "level": "B",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/trob/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-tcbb",
+      "abbr": "TCBB",
+      "title": "IEEE/ACM Transactions on Computational Biology and Bioinformatics",
+      "category": "MX",
+      "level": "B",
+      "publisher": "IEEE/ACM",
+      "url": "https://dblp.org/db/journals/tcbb/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-jcst",
+      "abbr": "JCST",
+      "title": "Journal of Computer Science and Technology",
+      "category": "MX",
+      "level": "B",
+      "publisher": "SCIENCE PRESS/Springer",
+      "url": "https://dblp.org/db/journals/jcst/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-jamia",
+      "abbr": "JAMIA",
+      "title": "Journal of the American Medical Informatics Association",
+      "category": "MX",
+      "level": "B",
+      "publisher": "BMJ Journals",
+      "url": "https://dblp.org/db/journals/jamia/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-ploscb",
+      "abbr": "",
+      "title": "PLOS Computational Biology",
+      "category": "MX",
+      "level": "B",
+      "publisher": "Public Library of Science",
+      "url": "https://dblp.org/db/journals/ploscb/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-cj",
+      "abbr": "",
+      "title": "The Computer Journal",
+      "category": "MX",
+      "level": "B",
+      "publisher": "Oxford University Press",
+      "url": "https://dblp.org/db/journals/cj/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-www",
+      "abbr": "WWW",
+      "title": "World Wide Web",
+      "category": "MX",
+      "level": "B",
+      "publisher": "Springer",
+      "url": "https://dblp.org/db/journals/www/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-fcsc",
+      "abbr": "FCS",
+      "title": "Frontiers of Computer Science",
+      "category": "MX",
+      "level": "B",
+      "publisher": "Higher Education Press",
+      "url": "https://dblp.org/db/journals/fcsc/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-bcra",
+      "abbr": "BCRA",
+      "title": "Blockchain: Research and Applications",
+      "category": "MX",
+      "level": "B",
+      "publisher": "浙江大学出版社/Elsevier",
+      "url": "https://dblp.org/db/journals/bcra/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=68"
+    },
+    {
+      "id": "MX-bmcbi",
+      "abbr": "",
+      "title": "BMC Bioinformatics",
+      "category": "MX",
+      "level": "C",
+      "publisher": "BioMed Central",
+      "url": "https://dblp.org/db/journals/bmcbi/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-cas",
+      "abbr": "",
+      "title": "Cybernetics and Systems",
+      "category": "MX",
+      "level": "C",
+      "publisher": "Taylor & Francis",
+      "url": "https://dblp.org/db/journals/cas/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-lgrs",
+      "abbr": "",
+      "title": "IEEE Geoscience and Remote Sensing Letters",
+      "category": "MX",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/lgrs/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-titb",
+      "abbr": "JBHI",
+      "title": "IEEE Journal of Biomedical and Health Informatics",
+      "category": "MX",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/titb/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-tbd",
+      "abbr": "TBD",
+      "title": "IEEE Transactions on Big Data",
+      "category": "MX",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tbd/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-iet-its",
+      "abbr": "",
+      "title": "IET Intelligent Transport Systems",
+      "category": "MX",
+      "level": "C",
+      "publisher": "IET",
+      "url": "https://ietresearch.onlinelibrary.wiley.com/journal/17519578",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-jbi",
+      "abbr": "JBI",
+      "title": "Journal of Biomedical Informatics",
+      "category": "MX",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/jbi/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-mia",
+      "abbr": "",
+      "title": "Medical Image Analysis",
+      "category": "MX",
+      "level": "C",
+      "publisher": "Elsevier",
+      "url": "https://dblp.org/db/journals/mia/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-tii",
+      "abbr": "TII",
+      "title": "IEEE Transactions on Industrial Informatics",
+      "category": "MX",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tii/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-tcps",
+      "abbr": "TCPS",
+      "title": "ACM Transactions on Cyber-Physical Systems",
+      "category": "MX",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/tcps/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-jeric",
+      "abbr": "TOCE",
+      "title": "ACM Transactions on Computing Education",
+      "category": "MX",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/jeric/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-eitee",
+      "abbr": "EITEE",
+      "title": "ENGINEERING Information Technology & Electronic Engineering",
+      "category": "MX",
+      "level": "C",
+      "publisher": "浙江大学出版社",
+      "url": "https://www.academax.com/EITEE/home",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-tcss",
+      "abbr": "TCSS",
+      "title": "IEEE Transactions on Computational Social Systems",
+      "category": "MX",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tcss/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-tr",
+      "abbr": "",
+      "title": "IEEE Transactions on Reliability",
+      "category": "MX",
+      "level": "C",
+      "publisher": "IEEE",
+      "url": "https://dblp.org/db/journals/tr/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-health",
+      "abbr": "HEALTH",
+      "title": "ACM Transactions on Computing for Healthcare",
+      "category": "MX",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/health/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    },
+    {
+      "id": "MX-distribledger",
+      "abbr": "ACM DLT",
+      "title": "ACM Distributed Ledger Technologies: Research and Practice",
+      "category": "MX",
+      "level": "C",
+      "publisher": "ACM",
+      "url": "https://dblp.org/db/journals/distribledger/index.html",
+      "source": "https://www.ccf.org.cn/ccf/contentcore/resource/download?ID=112CF3BF7E1140ACEB271ADAED12A67ADFABB8FF099E40C2759502A85C8A281F#page=69"
+    }
+  ]
+}
