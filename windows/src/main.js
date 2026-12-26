@@ -148,45 +148,25 @@ async function updateTrayPresentation(snap) {
   }
 }
 
-// MARK: - Windows 任务栏嵌入式倒计时胶囊条（紧贴托盘区常驻显示「会议简称 + 倒计时」）
+// MARK: - Windows 倒计时胶囊。屏幕与窗口都用 DIP，不能再次乘缩放比例。
 
-function computeDefaultTaskbarBarBounds(width = 168, height = 32) {
-  const display = screen.getPrimaryDisplay();
-  const { bounds, workArea } = display;
-
-  // 判断任务栏位置（默认位于底部）
-  const bottomBarH = (bounds.y + bounds.height) - (workArea.y + workArea.height);
-  const topBarH = workArea.y - bounds.y;
-
-  if (bottomBarH >= 28) {
-    // 贴合底部任务栏右侧（避开系统时钟与托盘图标约 245px）
-    const y = workArea.y + workArea.height + Math.max(2, Math.floor((bottomBarH - height) / 2));
-    const x = Math.max(bounds.x + 12, bounds.x + bounds.width - width - 250);
-    return { x, y, width, height };
-  }
-  if (topBarH >= 28) {
-    const y = bounds.y + Math.max(2, Math.floor((topBarH - height) / 2));
-    const x = Math.max(bounds.x + 12, bounds.x + bounds.width - width - 250);
-    return { x, y, width, height };
-  }
-  // 自动隐藏任务栏或侧边任务栏时，贴靠工作区右下角
-  return {
-    x: workArea.x + workArea.width - width - 16,
-    y: workArea.y + workArea.height - height - 10,
-    width,
-    height,
-  };
+function barWorkArea({ bounds, workArea }) {
+  // 任务栏自动隐藏时，工作区通常只缩小 0–2 DIP。为底边临时弹出的任务栏留出空间。
+  const autoHide = bounds.width === workArea.width && bounds.height - workArea.height <= 2;
+  return autoHide ? { ...workArea, height: Math.max(32, workArea.height - 48) } : workArea;
 }
 
-function fitToDisplay(rect, fallback, area) {
-  const displays = screen.getAllDisplays();
+function fitToDisplay(rect, fallback, isBar = false) {
   const { x, y, width, height } = rect;
   if (!Number.isFinite(x) || !Number.isFinite(y)) return fallback;
-  const display = displays.find(({ bounds }) =>
-    x + width / 2 >= bounds.x && x + width / 2 < bounds.x + bounds.width &&
-    y + height / 2 >= bounds.y && y + height / 2 < bounds.y + bounds.height);
+  const displays = screen.getAllDisplays();
+  const at = (px, py) => displays.find(({ bounds }) =>
+    px >= bounds.x && px < bounds.x + bounds.width &&
+    py >= bounds.y && py < bounds.y + bounds.height);
+  // 用保存的左上角判定屏幕，防止标题变长后中心点越过两个屏幕的分界。
+  const display = (isBar && at(x, y)) || at(x + width / 2, y + height / 2);
   if (!display) return fallback;
-  const region = display[area];
+  const region = isBar ? barWorkArea(display) : display.workArea;
   return {
     x: Math.round(Math.max(region.x, Math.min(x, region.x + region.width - width))),
     y: Math.round(Math.max(region.y, Math.min(y, region.y + region.height - height))),
@@ -194,17 +174,24 @@ function fitToDisplay(rect, fallback, area) {
   };
 }
 
-function barBounds(width) {
-  const initial = computeDefaultTaskbarBarBounds(width);
+function barBounds(width = 168, position) {
+  // Win11 的系统任务栏会盖住 floating 窗口。默认、旧坐标和拖动结束都必须在工作区内。
+  const area = barWorkArea(screen.getPrimaryDisplay());
+  const height = 32;
+  const initial = {
+    width, height,
+    x: area.x + Math.max(0, area.width - width - 16),
+    y: area.y + Math.max(0, area.height - height - 8),
+  };
   const { taskbar_bar_x: x, taskbar_bar_y: y } = store.preferences;
-  return fitToDisplay({ ...initial, x, y }, initial, 'bounds');
+  return fitToDisplay({ width, height, ...(position || { x, y }) }, initial, true);
 }
 
 function widgetBounds(dim) {
   const wa = screen.getPrimaryDisplay().workArea;
   const initial = { ...dim, x: wa.x + wa.width - dim.width - 24, y: wa.y + 24 };
   const { desktop_widget_x: x, desktop_widget_y: y } = store.preferences;
-  return fitToDisplay({ ...dim, x, y }, initial, 'workArea');
+  return fitToDisplay({ ...dim, x, y }, initial);
 }
 
 // 仅记录手动拖动，程序设置宽度和屏幕变化不能将默认位置变成自定义坐标。
@@ -214,7 +201,13 @@ function rememberMovedPosition(win, key) {
   win.on('moved', () => {
     if (!dragging || win.isDestroyed()) return;
     dragging = false;
-    const [x, y] = win.getPosition();
+    let [x, y] = win.getPosition();
+    if (key === 'taskbar_bar') {
+      if (taskbarBarWin !== win) return;
+      const safe = barBounds(win.getSize()[0], { x, y });
+      if (safe.x !== x || safe.y !== y) win.setBounds(safe);
+      ({ x, y } = safe);
+    }
     try {
       store.savePreferences({ [key + '_x']: x, [key + '_y']: y });
     } catch (error) {
@@ -224,35 +217,42 @@ function rememberMovedPosition(win, key) {
 }
 
 function repositionWindows() {
-  if (taskbarBarWin && !taskbarBarWin.isDestroyed()) {
-    taskbarBarWin.setBounds(barBounds(taskbarBarWin.getSize()[0]));
-  }
+  ensureTaskbarBarWindow();
   if (widgetWin && !widgetWin.isDestroyed()) {
     widgetWin.setBounds(widgetBounds(WIDGET_SIZES[store.preferences.desktop_widget_size]));
   }
 }
 
-function ensureTaskbarBarWindow() {
-  const enabled = Boolean(store.preferences.taskbar_bar_enabled);
-  if (!enabled) {
-    if (taskbarBarWin && !taskbarBarWin.isDestroyed()) {
-      taskbarBarWin.close();
-      taskbarBarWin = null;
-    }
+function showTaskbarBar(win) {
+  if (win !== taskbarBarWin || isQuitting || win.isDestroyed() || !store.preferences.taskbar_bar_enabled) return;
+  win.setBounds(barBounds(win.getSize()[0]));
+  win.setAlwaysOnTop(true, 'floating');
+  win.showInactive();
+}
+
+function ensureTaskbarBarWindow(retry = true) {
+  if (isQuitting) return;
+  if (!store.preferences.taskbar_bar_enabled) {
+    const old = taskbarBarWin;
+    taskbarBarWin = null;
+    if (old && !old.isDestroyed()) old.close();
     return;
   }
-
   if (taskbarBarWin && !taskbarBarWin.isDestroyed()) {
-    taskbarBarWin.showInactive();
+    if (!taskbarBarWin.webContents.isLoadingMainFrame()) showTaskbarBar(taskbarBarWin);
     return;
   }
 
-  taskbarBarWin = new BrowserWindow({
+  const win = new BrowserWindow({
     ...barBounds(),
+    show: false,
     frame: false,
+    thickFrame: false,
     transparent: true,
     resizable: false,
     movable: true,
+    minimizable: false,
+    maximizable: false,
     skipTaskbar: true,
     focusable: false,
     hasShadow: false,
@@ -264,25 +264,32 @@ function ensureTaskbarBarWindow() {
     },
   });
 
-  // 普通浮窗层级，避免强行覆盖全屏演示或视频。
-  taskbarBarWin.setAlwaysOnTop(true, 'floating');
-  taskbarBarWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
-  taskbarBarWin.loadFile(path.join(__dirname, 'renderer', 'taskbar.html'));
-
-  rememberMovedPosition(taskbarBarWin, 'taskbar_bar');
-
-  taskbarBarWin.webContents.on('did-finish-load', () => {
+  taskbarBarWin = win;
+  rememberMovedPosition(win, 'taskbar_bar');
+  win.on('closed', () => {
+    if (taskbarBarWin === win) taskbarBarWin = null;
+  });
+  win.webContents.on('did-finish-load', () => {
+    if (taskbarBarWin !== win || win.isDestroyed()) return;
+    showTaskbarBar(win);
     broadcastState();
   });
-
-  taskbarBarWin.on('closed', () => {
+  // 透明窗口的渲染进程退出时会留下一个不可见的空壳。只重建一次，以免连续崩溃。
+  function failed(reason) {
+    if (taskbarBarWin !== win || isQuitting) return;
+    console.warn('倒计时条加载失败', reason);
     taskbarBarWin = null;
-  });
+    if (!win.isDestroyed()) win.destroy();
+    if (retry && store.preferences.taskbar_bar_enabled) ensureTaskbarBarWindow(false);
+  }
+  win.webContents.on('render-process-gone', (_, details) => failed(details.reason));
+  win.loadFile(path.join(__dirname, 'renderer', 'taskbar.html')).catch(error => failed(error.message));
 }
 
 function resetTaskbarBarPosition() {
-  store.savePreferences({ taskbar_bar_x: null, taskbar_bar_y: null });
-  repositionWindows();
+  store.savePreferences({ taskbar_bar_enabled: true, taskbar_bar_x: null, taskbar_bar_y: null });
+  ensureTaskbarBarWindow();
+  broadcastState();
 }
 
 // MARK: - 托盘弹出面板（与 macOS MenuBarPopoverView 对齐）
@@ -459,8 +466,8 @@ function buildQuickContextMenu() {
       },
     },
     {
-      label: '重置任务栏倒计时条位置',
-      enabled: Boolean(store.preferences.taskbar_bar_enabled),
+      id: 'recover-taskbar-bar',
+      label: '找回倒计时条（主屏右下角）',
       click: () => resetTaskbarBarPosition(),
     },
     {
@@ -874,7 +881,11 @@ app.whenReady().then(() => {
 
   tick();
   setInterval(tick, 60 * 1000);
-  powerMonitor.on('resume', () => tick(true));
+  powerMonitor.on('resume', () => {
+    repositionWindows();
+    tick(true);
+  });
+  powerMonitor.on('unlock-screen', repositionWindows);
   ipcMain.on('ccf:online', () => refreshIfNeeded(true));
 
   // 启动 10 秒后检查一次软件更新
@@ -898,6 +909,8 @@ app.whenReady().then(() => {
     broadcastState();
   });
 });
+
+app.on('before-quit', () => { isQuitting = true; });
 
 app.on('second-instance', () => {
   togglePopover(tray ? tray.getBounds() : null);

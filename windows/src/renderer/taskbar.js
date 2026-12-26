@@ -1,24 +1,45 @@
 'use strict';
 
-function render(state) {
-  const confEl = document.getElementById('conf');
-  const remainEl = document.getElementById('remain');
-  const dotEl = document.getElementById('dot');
-  const item = state && state.primary;
-  const mode = (state && state.preferences && state.preferences.menubar_display_mode) || 'nameAndCountdown';
+const bar = document.getElementById('bar');
+const confEl = document.getElementById('conf');
+const remainEl = document.getElementById('remain');
+const dotEl = document.getElementById('dot');
+const instructions = bar.title;
+let requestedWidth = 0;
 
-  document.getElementById('bar').title = [
-    item && displayName(item), item && eventRemaining(item,state.nowMs),
-    '左键打开截止倒计时面板 · 拖动左侧手柄调整位置 · 右键菜单',
-  ].filter(Boolean).join(' · ');
+// Request the natural width independently of the current viewport. A
+// ResizeObserver on the visible bar alone cannot detect a longer title when
+// the bar is already at the viewport limit. Electron expects DIP, not pixels
+// multiplied by devicePixelRatio.
+async function fitBar() {
+  bar.classList.add('measuring');
+  const width = Math.ceil(bar.getBoundingClientRect().width);
+  bar.classList.remove('measuring');
+  // A fractional monitor scale can round the native width down by one DIP.
+  bar.classList.toggle('tight', width > document.documentElement.clientWidth + 1);
+  if (!width || requestedWidth === width) return;
+  requestedWidth = width;
+  try {
+    await window.ccfApi.resizeTaskbar(width);
+  } catch (error) {
+    if (requestedWidth === width) requestedWidth = 0; // Retry on the next state update.
+    console.warn('无法调整倒计时条宽度', error);
+  }
+}
+
+function render(state) {
+  const item = state?.primary;
+  const mode = state?.preferences?.menubar_display_mode || 'nameAndCountdown';
+  const nowMs = state?.nowMs ?? Date.now();
+  bar.title = [item && displayName(item), item && eventRemaining(item,nowMs), instructions].filter(Boolean).join(' · ');
   if (!item) {
-    confEl.textContent = state && state.isUpdating ? '同步中…' : 'CCF DDL';
+    confEl.textContent = state?.isUpdating ? '同步中…' : 'CCF DDL';
     remainEl.textContent = '';
     dotEl.className = 'dot later';
-    return;
+    return fitBar();
   }
 
-  const urg = eventUrgency(item,state.nowMs);
+  const urg = eventUrgency(item,nowMs);
   dotEl.className = 'dot ' + urg;
   remainEl.className = 'remain mono urgency-' + urg;
 
@@ -27,26 +48,43 @@ function render(state) {
     remainEl.textContent = '';
   } else if (mode === 'countdownOnly') {
     confEl.textContent = '';
-    remainEl.textContent = eventRemaining(item,state.nowMs,true);
+    remainEl.textContent = eventRemaining(item,nowMs,true);
   } else {
     confEl.textContent = item.type === 'Custom' || item.day ? item.conference : shortConferenceName(item.catalog_name || item.conference);
-    remainEl.textContent = eventRemaining(item,state.nowMs,true);
+    remainEl.textContent = eventRemaining(item,nowMs,true);
   }
+  fitBar();
 }
 
-const bar = document.getElementById('bar');
-// Measure intrinsic content, independent of the current native window width.
-new ResizeObserver(() => {
-  window.ccfApi.resizeTaskbar(Math.ceil(bar.getBoundingClientRect().width));
-}).observe(bar);
-bar.addEventListener('click', (e) => {
-  if (e.target.classList.contains('drag-grip')) return;
-  window.ccfApi.togglePopoverFromBar();
-});
-bar.addEventListener('contextmenu', (e) => {
-  e.preventDefault();
-  window.ccfApi.showBarContextMenu();
-});
+function connect(api) {
+  if (!api) {
+    // Keep the label visible if Electron could not load its preload script.
+    dotEl.className = 'dot critical';
+    bar.title = '无法连接提醒程序，请重新启动应用。';
+    return;
+  }
+  bar.addEventListener('click', e => {
+    if (!e.target.closest('.drag-grip')) api.togglePopoverFromBar();
+  });
+  bar.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    api.showBarContextMenu();
+  });
+  window.addEventListener('resize', fitBar);
+  document.fonts.ready.then(fitBar);
 
-window.ccfApi.onStateUpdated(render);
-window.ccfApi.getState().then(render);
+  // A did-finish-load broadcast may arrive while the initial IPC snapshot is in flight.
+  let receivedUpdate = false;
+  api.onStateUpdated(state => {
+    receivedUpdate = true;
+    render(state);
+  });
+  api.getState().then(initial => {
+    if (!receivedUpdate) render(initial);
+  }, error => {
+    console.warn('无法获取初始倒计时，等待下一次更新', error);
+    if (!receivedUpdate) render(null);
+  });
+}
+
+connect(window.ccfApi);

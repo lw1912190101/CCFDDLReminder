@@ -643,6 +643,114 @@ async function testWidgetAndBar(browser, store) {
   await page.close();
 }
 
+// Exercise the actual file:// taskbar page using the small snapshot passed by
+// stateFor(). Simulate the delay before Windows applies setBounds(), so the
+// text must fit the old width while the requested width follows new content.
+async function testTaskbarViewport(browser) {
+  const url = pathToFileURL(path.join(__dirname, '..', 'src', 'renderer', 'taskbar.html')).href;
+  const conference = {nowMs:now,preferences:{menubar_display_mode:'nameAndCountdown'},
+    primary:fixture('taskbar','ACL',3)};
+  const issue = {...conference,primary:{
+    type:'Issue',day:'2030-01-01',conference:'IEEE IoT-J · Machine Learning for the Internet of Things and Digital Twins',
+  }};
+  for (const scale of [1,1.25,1.5,2]) {
+    const page = await browser.newPage({viewport:{width:168,height:32},deviceScaleFactor:scale,
+      timezoneId:'Asia/Shanghai',colorScheme:scale > 1.25 ? 'dark' : 'light'});
+    page.on('pageerror', error => issues.push(error.message));
+    page.on('console', msg => { if (msg.type() === 'error') issues.push(msg.text()); });
+    await page.addInitScript(() => {
+      window.widths = [];
+      window.actions = [];
+      window.ccfApi = {
+        onStateUpdated(cb) { window.pushState = cb; },
+        getState() { return new Promise(resolve => { window.finishInitial = resolve; }); },
+        async resizeTaskbar(width) { window.widths.push(width); },
+        async togglePopoverFromBar() { window.actions.push('toggle'); },
+        async showBarContextMenu() { window.actions.push('menu'); },
+      };
+    });
+    try {
+      await page.goto(url);
+      const push = data => page.evaluate(data => window.pushState(data),data);
+      const visibleTime = async text => {
+        const box = await page.locator('#remain').boundingBox();
+        assert.equal(await page.textContent('#remain'),text);
+        const {width,height} = page.viewportSize();
+        assert(box && box.x >= 0 && box.width > 0 && box.x+box.width <= width && box.y >= 0 && box.y+box.height <= height,
+          `countdown outside ${width}x${height} at ${scale}x: ${JSON.stringify(box)}`);
+        assert(await page.locator('#remain').evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return document.elementFromPoint(rect.left + rect.width/2,rect.top + rect.height/2) === el;
+        }), 'countdown covered or clipped');
+      };
+      await push(conference);
+      await visibleTime('3天');
+      assert.equal(await page.textContent('#conf'),'ACL');
+      await push(issue);
+      await visibleTime('今日截稿');
+      assert.equal(await page.evaluate(() => window.widths.at(-1)),340);
+      await page.evaluate(value => window.finishInitial(value),conference);
+      await visibleTime('今日截稿');
+      assert((await page.getAttribute('#bar','title')).includes(issue.primary.conference));
+
+      await push({...conference,preferences:{menubar_display_mode:'iconOnly'}});
+      assert.equal(await page.textContent('#conf'),'▲');
+      assert(await page.isHidden('#remain'));
+      assert.equal(await page.evaluate(() => window.widths.at(-1)),58);
+      await page.setViewportSize({width:58,height:32});
+      await push(issue);
+      await visibleTime('今日截稿');
+      assert.equal(await page.evaluate(() => window.widths.at(-1)),340,'same visible width must still request expansion');
+      const priorRequests = await page.evaluate(() => window.widths.length);
+      await page.setViewportSize({width:340,height:32});
+      await page.waitForFunction(() => document.getElementById('conf').offsetWidth > 0);
+      await push(issue);
+      await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+      assert.equal(await page.evaluate(() => window.widths.length),priorRequests,'a native resize must not trigger a feedback loop');
+      await visibleTime('今日截稿');
+      await page.click('#remain');
+      await page.click('#bar',{button:'right'});
+      await page.locator('.drag-grip').dispatchEvent('click');
+      assert.deepEqual(await page.evaluate(() => window.actions),['toggle','menu']);
+
+      await push({...conference,preferences:{menubar_display_mode:'countdownOnly'},
+        primary:{...conference.primary,deadline_ts:now/1000+30}});
+      await visibleTime('<1分');
+      assert(await page.isHidden('#conf'));
+      await push({...conference,primary:null,isUpdating:true});
+      assert.equal(await page.textContent('#conf'),'同步中…');
+      await push({...conference,primary:null});
+      assert.equal(await page.textContent('#conf'),'CCF DDL');
+      assert(await page.isHidden('#remain'));
+      assert(await page.evaluate(() => window.widths.every(n => Number.isInteger(n) && n >= 58 && n <= 340)));
+    } finally {
+      await page.close();
+    }
+  }
+
+  // A missing bridge or a temporary IPC failure must leave a readable fallback.
+  const fallback = await browser.newPage({viewport:{width:168,height:32}});
+  fallback.on('pageerror',error => issues.push(error.message));
+  try {
+    await fallback.goto(url);
+    assert(await fallback.isVisible('#conf'));
+    assert.match(await fallback.getAttribute('#bar','title'),/无法连接/);
+    await fallback.addInitScript(() => {
+      window.ccfApi = {
+        onStateUpdated(cb) { window.pushState = cb; },
+        async getState() { throw new Error('initial IPC unavailable'); },
+        async resizeTaskbar() { throw new Error('native sizing unavailable'); },
+      };
+    });
+    await fallback.reload();
+    assert.equal(await fallback.textContent('#conf'),'CCF DDL');
+    await fallback.evaluate(value => window.pushState(value),conference);
+    assert.equal(await fallback.textContent('#remain'),'3天');
+  } finally {
+    await fallback.close();
+  }
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccfddl-ui-'));
   let browser;
@@ -656,6 +764,7 @@ async function testWidgetAndBar(browser, store) {
     await testAppearance(browser, store);
     await testDiscoveryCalendar(browser,store);
     await testWidgetAndBar(browser, store);
+    await testTaskbarViewport(browser);
     await testExternalUpdates(browser, store);
     await testRapidChanges(browser,store);
     assert.deepEqual(issues, []);

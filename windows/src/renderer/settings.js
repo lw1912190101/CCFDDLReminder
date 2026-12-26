@@ -491,7 +491,7 @@ function renderReminders(body) {
     </div>
     <div class="card">
       <div class="card-title">Windows 任务栏倒计时</div>
-      <label class="check-row"><input type="checkbox" id="chkTaskbarBar" ${p.taskbar_bar_enabled ? 'checked' : ''}/> 在 Windows 任务栏常驻显示倒计时胶囊条（推荐）</label>
+      <label class="check-row"><input type="checkbox" id="chkTaskbarBar" ${p.taskbar_bar_enabled ? 'checked' : ''}/> 显示倒计时胶囊条（默认在任务栏上方）</label>
       <div class="form-row">
         <span>倒计时展示样式</span>
         <select id="selBarMode" class="form-input">
@@ -501,8 +501,8 @@ function renderReminders(body) {
         </select>
       </div>
       <div class="form-row">
-        <span class="hint">可拖动胶囊条左侧 ⋮ 调整任务栏上的水平位置，左键直接弹出面板。</span>
-        <button id="btnResetBar" class="btn">重置到默认位置</button>
+        <span class="hint">拖动左侧 ⋮ 调整位置，点击胶囊打开面板。找回后会在主屏右下角显示。</span>
+        <button id="btnResetBar" class="btn">找回倒计时条</button>
       </div>
     </div>
 

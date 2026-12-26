@@ -28,6 +28,11 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --only-shell chromium
           npm run test:ui
+      - name: Check the native Windows countdown window
+        working-directory: windows
+        run: |
+          node node_modules/electron/install.js
+          npm run test:native
       - name: Check main process and renderer scripts
         shell: pwsh
         run: |

@@ -4,11 +4,13 @@
 
 # CCFDDLReminder
 
-在 **macOS 菜单栏和 Windows 任务栏**查看会议和期刊特刊倒计时。内置离线会议库、期刊库和桌面小组件。
+在 **macOS 菜单栏和 Windows 任务栏上方**查看会议和期刊特刊倒计时。内置离线会议库、期刊库和桌面小组件。
 
 [下载安装](https://github.com/lw1912190101/CCFDDLReminder/releases/latest) · [Windows 版说明](windows/README.md) · [版本记录](CHANGELOG.md)
 
-## 3.0.2 使用指南
+## 3.0.3 使用指南
+
+Windows 倒计时胶囊默认显示在主屏右下角，位于任务栏上方。升级时请先从托盘退出旧版。若看不到胶囊，右键托盘图标，选择「找回倒计时条（主屏右下角）」。详见 [Windows 版说明](windows/README.md)。
 
 ### 让特刊自动加入日程
 

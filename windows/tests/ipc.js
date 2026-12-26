@@ -31,7 +31,7 @@ Deadline (UTC): ${date(hours)}</description>
     + entry('paper', 'Deadline', 90) + entry('notice', 'Notification', 240) + '</channel></rss>';
 }
 
-function startApp(dir) {
+function startApp(dir, displays) {
   const state = {
     windows: {}, online: false, secondary: true, requests: [], notifications: [],
     badgeDraws: 0, openError: '', confirm: false, timers: new Map(), warnings: [],
@@ -62,8 +62,10 @@ function startApp(dir) {
       super();
       this.rect = options;
       this.visible = options.show !== false;
+      this.inactiveShows = 0;
       this.webContents = new EventEmitter();
       this.webContents.owner = this;
+      this.webContents.isLoadingMainFrame = () => false;
       this.webContents.executeJavaScript = async () => {
         state.badgeDraws++;
         return 'mock-image';
@@ -71,19 +73,21 @@ function startApp(dir) {
     }
     static fromWebContents(sender) { return sender.owner; }
     getBounds() { return this.rect; }
+    getPosition() { return [this.rect.x, this.rect.y]; }
     setBounds(rect) { Object.assign(this.rect, rect); }
     getSize() { return [this.rect.width, this.rect.height]; }
     setPosition(x, y) { this.setBounds({ x, y }); }
-    isDestroyed() { return false; }
+    isDestroyed() { return !!this.destroyed; }
     isVisible() { return this.visible; }
     hide() { this.visible = false; }
     show() { this.visible = true; }
-    showInactive() { this.visible = true; }
-    close() { this.emit('closed'); }
+    showInactive() { this.visible = true; this.inactiveShows++; }
+    close() { this.visible = false; this.destroyed = true; this.emit('closed'); }
+    destroy() { this.close(); }
     focus() {}
-    setAlwaysOnTop() {}
+    setAlwaysOnTop(flag, level) { this.top = flag && level; }
     setVisibleOnAllWorkspaces() {}
-    loadFile(file) {
+    async loadFile(file) {
       state.windows[path.basename(file, '.html')] = this;
       const ipcRenderer = new EventEmitter();
       const event = { sender: this.webContents };
@@ -100,6 +104,8 @@ function startApp(dir) {
   }
 
   class Tray extends EventEmitter {
+    constructor() { super(); state.tray = this; }
+    popUpContextMenu(menu) { state.menu = menu; }
     isDestroyed() { return false; }
     setImage() {}
     setToolTip() {}
@@ -117,8 +123,8 @@ function startApp(dir) {
     bounds: { x, y: 0, width: 1920, height: 1080 },
     workArea: { x, y: 0, width: 1920, height: 1040 },
   });
-  screen.getPrimaryDisplay = screen.getDisplayNearestPoint = () => display(0);
-  screen.getAllDisplays = () => state.secondary ? [display(0), display(-1920)] : [display(0)];
+  screen.getPrimaryDisplay = screen.getDisplayNearestPoint = () => displays?.[0] || display(0);
+  screen.getAllDisplays = () => displays || (state.secondary ? [display(0), display(-1920)] : [display(0)]);
   const app = Object.assign(new EventEmitter(), {
     whenReady: () => Promise.resolve(), requestSingleInstanceLock: () => true,
     getPath: () => dir, getVersion: () => version, setAppUserModelId() {},
@@ -129,6 +135,7 @@ function startApp(dir) {
   };
   const electron = {
     app, screen, BrowserWindow, Tray, Notification, ipcMain,
+    Menu: { buildFromTemplate: entries => entries },
     nativeImage: { createFromDataURL: () => icon, createFromPath: () => icon, createEmpty: () => icon },
     nativeTheme: new EventEmitter(), powerMonitor: new EventEmitter(),
     net: { isOnline: () => state.online },
@@ -162,6 +169,152 @@ function startApp(dir) {
   execute('main.js', electron);
   return { state, electron };
 }
+
+function assertInside(bar, workArea) {
+  const { x, y, width, height } = bar.getBounds();
+  const message = JSON.stringify({ x, y, width, height, workArea });
+  assert(x >= workArea.x && x + width <= workArea.x + workArea.width, message);
+  assert(y >= workArea.y && y + height <= workArea.y + workArea.height, message);
+}
+
+function bottomDisplay(scaleFactor = 1, inset = 48) {
+  const bounds = { x: 0, y: 0, width: Math.round(1920 / scaleFactor), height: Math.round(1080 / scaleFactor) };
+  return { bounds, workArea: { ...bounds, height: bounds.height - inset }, scaleFactor };
+}
+
+async function startBarTest(t, displays, preferences = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccfddl-bar-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  new DataStore(dir).savePreferences({ notify_daily: false, ...preferences });
+  const { state, electron } = startApp(dir, displays);
+  await idle();
+  return { state, electron, api: state.windows.popover.ccfApi };
+}
+
+test('Win11 胶囊首次出现及变宽后均在任务栏上方，兼容缩放、自动隐藏与侧边任务栏', async t => {
+  const displays = [bottomDisplay()];
+  const { state, electron, api } = await startBarTest(t, displays);
+  const bar = state.windows.taskbar;
+  assertInside(bar, displays[0].workArea);
+  assert(bar.isVisible() && bar.inactiveShows > 0);
+  assert.equal(bar.rect.focusable, false);
+  assert.equal(bar.top, 'floating');
+  const side = bottomDisplay(1, 0);
+  side.workArea.x += 64;
+  side.workArea.width -= 64;
+  const top = bottomDisplay(1, 48);
+  top.workArea.y += 48;
+  for (const display of [bottomDisplay(1.25), bottomDisplay(1.5), bottomDisplay(2),
+    bottomDisplay(1, 40), bottomDisplay(1, 0), side, top]) {
+    displays[0] = display;
+    electron.screen.emit('display-metrics-changed');
+    const right = bar.rect.x + bar.rect.width;
+    for (const width of [58, 340, 123]) {
+      await bar.ccfApi.resizeTaskbar(width);
+      assertInside(bar, display.workArea);
+      assert.equal(bar.rect.x + width, right);
+    }
+  }
+  assert.equal((await api.getState()).preferences.taskbar_bar_x, null);
+});
+
+test('Win11 旧坐标、手动拖入任务栏、外屏拔插及唤醒后能找回胶囊', async t => {
+  const primary = bottomDisplay();
+  const external = bottomDisplay(1.5);
+  for (const area of [external.bounds, external.workArea]) Object.assign(area, { x: -1280, y: -100 });
+  const displays = [primary, external];
+  const { state, electron, api } = await startBarTest(t, displays, {
+    taskbar_bar_x: 1450, taskbar_bar_y: 1040, // 3.0.2 位于任务栏内
+  });
+  const bar = state.windows.taskbar;
+  assertInside(bar, primary.workArea);
+  bar.emit('will-move');
+  bar.setPosition(-215, 580);
+  bar.emit('moved');
+  assertInside(bar, external.workArea);
+  const saved = (await api.getState()).preferences;
+  assert.equal(saved.taskbar_bar_y, bar.rect.y);
+  assert.equal(saved.taskbar_bar_x, bar.rect.x);
+  await bar.ccfApi.resizeTaskbar(340);
+  assertInside(bar, external.workArea);
+  displays.pop();
+  electron.screen.emit('display-removed');
+  assertInside(bar, primary.workArea);
+  displays.push(external);
+  electron.screen.emit('display-added');
+  assertInside(bar, external.workArea);
+  for (const event of ['resume', 'unlock-screen']) {
+    bar.hide();
+    bar.setPosition(50000, -100);
+    electron.powerMonitor.emit(event);
+    assert(bar.isVisible());
+    assertInside(bar, external.workArea);
+  }
+  bar.hide();
+  await api.resetTaskbarBarPosition();
+  assert(bar.isVisible());
+  assertInside(bar, primary.workArea);
+});
+
+test('Win11 自动隐藏任务栏弹出时，主屏旧位置和副屏拖动均保留底部空间', async t => {
+  const primary = bottomDisplay(1, 2);
+  const external = bottomDisplay(1.25, 0);
+  external.bounds.x = external.workArea.x = 1920;
+  const { state } = await startBarTest(t, [primary, external], { taskbar_bar_x: 1350, taskbar_bar_y: 1040 });
+  const bar = state.windows.taskbar;
+  assertInside(bar, { ...primary.workArea, height: primary.bounds.height - 48 });
+  bar.emit('will-move');
+  bar.setPosition(2000, external.bounds.height - 33);
+  bar.emit('moved');
+  assertInside(bar, { ...external.workArea, height: external.bounds.height - 48 });
+});
+
+test('Win11 显式关闭后不自动复活，托盘找回可重新开启，旧窗口事件不影响新窗口', async t => {
+  const displays = [bottomDisplay()];
+  const { state, electron, api } = await startBarTest(t, displays);
+  const old = state.windows.taskbar;
+  await api.savePreferences({ taskbar_bar_enabled: false });
+  electron.screen.emit('display-metrics-changed');
+  electron.powerMonitor.emit('resume');
+  electron.powerMonitor.emit('unlock-screen');
+  assert.equal(state.windows.taskbar, old);
+  assert(!old.isVisible());
+  state.tray.emit('right-click');
+  const recover = state.menu.find(item => item.id === 'recover-taskbar-bar');
+  assert(recover && recover.enabled !== false);
+  recover.click();
+  await idle();
+  const current = state.windows.taskbar;
+  assert.notEqual(current, old);
+  assert(current.isVisible());
+  assertInside(current, displays[0].workArea);
+  assert.equal((await api.getState()).preferences.taskbar_bar_enabled, true);
+  old.emit('closed');
+  old.webContents.emit('did-finish-load');
+  await current.ccfApi.resizeTaskbar(201);
+  assert.equal(current.rect.width, 201);
+  assert(!old.isVisible());
+  const shown = current.inactiveShows;
+  state.timers.get(60000)();
+  assert.equal(current.inactiveShows, shown, '每分钟刷新不能重复弹出窗口');
+});
+
+test('胶囊渲染进程退出可自动重建一次，连续异常时允许手动找回', async t => {
+  const { state, api } = await startBarTest(t, [bottomDisplay()]);
+  const crash = win => win.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+  const first = state.windows.taskbar;
+  crash(first);
+  await idle();
+  const second = state.windows.taskbar;
+  assert(first.isDestroyed() && second.isVisible());
+  crash(second);
+  await idle();
+  assert.equal(state.windows.taskbar, second);
+  assert(second.isDestroyed());
+  await api.resetTaskbarBarPosition();
+  await idle();
+  assert(state.windows.taskbar.isVisible());
+});
 
 test('Windows 主进程与预加载桥的离线启动、恢复、提醒和导出', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccfddl-ipc-'));
