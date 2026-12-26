@@ -291,7 +291,7 @@ Deadline (AoE): ${date} 23:59:59</description></item>`).join('') + '</channel></
     let attempts = 0;
     try {
       fs.renameSync = (...args) => {
-        if (++attempts <= 2) throw Object.assign(new Error('temporary lock'), { code: attempts === 1 ? 'EBUSY' : 'EPERM' });
+        if (args[1] === restored.prefFile && ++attempts <= 2) throw Object.assign(new Error('temporary lock'), { code: attempts === 1 ? 'EBUSY' : 'EPERM' });
         return rename(...args);
       };
       restored.savePreferences({ theme: 'light' });

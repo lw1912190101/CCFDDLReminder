@@ -46,7 +46,7 @@ else
     mkdir -p "$WIDGET/Contents/Resources"
     cp -R windows/assets/Landscapes "$BUNDLE/Contents/Resources/"
     cp -R windows/assets/Landscapes "$WIDGET/Contents/Resources/"
-    cp windows/assets/baseline.json windows/assets/journals.json windows/assets/domestic-journals.json windows/assets/Summit.png "$BUNDLE/Contents/Resources/"
+    cp windows/assets/{baseline,journals,domestic-journals,issues,journal-links}.json windows/assets/Summit.png "$BUNDLE/Contents/Resources/"
     PLIST="$WIDGET/Contents/Info.plist"
     cp CCFDDLWidget/Info.plist "$PLIST"
     plutil -replace CFBundleExecutable -string CCFDDLWidget "$PLIST"
@@ -62,9 +62,9 @@ else
     swiftc "${FLAGS[@]}" Shared/*.swift CCFDDLReminder/*.swift -o "$BUNDLE/Contents/MacOS/CCFDDLReminder"
 fi
 
-cmp windows/assets/domestic-journals.json "$BUNDLE/Contents/Resources/domestic-journals.json"
-cmp windows/assets/journals.json "$BUNDLE/Contents/Resources/journals.json"
-cmp windows/assets/baseline.json "$BUNDLE/Contents/Resources/baseline.json"
+for data in baseline journals domestic-journals issues journal-links; do
+    cmp "windows/assets/$data.json" "$BUNDLE/Contents/Resources/$data.json"
+done
 for asset in windows/assets/Landscapes/*.jpg; do
     for target in "$BUNDLE" "$WIDGET"; do
         cmp "$asset" "$target/Contents/Resources/Landscapes/${asset##*/}"

@@ -379,7 +379,7 @@ do {
     }
     let phases: [LandscapeStyle.Phase] = [.night, .dawn, .dawn, .day, .day, .dusk, .dusk, .night]
     expect([4, 5, 8, 9, 16, 17, 19, 20].map { LandscapeStyle.Phase(hour: $0) } == phases, "本地时段边界")
-    expect(Set(Preferences.artScenes) == Set(LandscapeStyle.sceneNames.keys), "全部场景均有名称")
+    expect(Set(Preferences.artScenes + Preferences.extraScenes) == Set(LandscapeStyle.sceneNames.keys), "全部场景均有名称")
     print("✅ 期刊目录、特刊提醒和本地时段边界")
 }
 

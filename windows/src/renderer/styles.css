@@ -270,3 +270,16 @@ select option { color: var(--text); background: var(--surface); }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
   outline:2px solid var(--accent); outline-offset:2px;
 }
+
+[data-art="ink"] .landscape img { filter:grayscale(1) sepia(.22) contrast(1.12) saturate(.72) !important; }
+[data-art="solid"] .landscape.flat { background:#15534f; }
+[data-art="solid"] .landscape.flat::after { background:none; }
+[data-art="glass"] .landscape img { filter:saturate(1.2) blur(9px) !important; scale:1.12; }
+[data-art="glass"] .landscape { background:#315e65; }
+[data-art="glass"] :is(.appearance-preview,.hero,.widget) {
+  border:1px solid #ffffff65; box-shadow:inset 0 1px 1px #ffffff4d,0 5px 15px #062f3720;
+}
+[data-art="photo"] .landscape.flat { background:#16463e var(--photo,none) center / cover; }
+[data-art="photo"] .landscape.flat::after {
+  background:linear-gradient(100deg,#00181fb0,#081b242e 82%),linear-gradient(transparent 25%,#00151bba);
+}

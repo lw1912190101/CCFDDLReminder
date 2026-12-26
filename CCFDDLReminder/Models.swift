@@ -19,6 +19,26 @@ final class DataStore: ObservableObject {
         (journalCatalog?.journals ?? []) + (domesticCatalog?.journals ?? []) + preferences.custom_journals
     }
 
+    let journalLinks = JournalLink.bundled()
+    @Published var issueFeed = IssueFeed(issues: [], sources: [])
+    @Published var isRefreshingIssues = false
+    @Published var hasBackground = false
+    @Published var backups: [BackupRecord] = []
+    @Published var backupStatus = ""
+    @Published var syncFolder = ""
+    @Published var syncStatus = ""
+    @Published var syncConflict = false
+    @Published var calendarURL = ""
+    @Published var calendarStatus = ""
+    let calendarServer = LocalCalendarServer()
+    var syncState = FolderState()
+    var syncBusy = false
+    var recoveringPreferences = false
+    var pendingConflict: FolderSync.Result?
+    var pendingSync: Task<Void, Never>?
+    var issueRefreshTask: Task<Void, Never>?
+    var lastIssueCheck: Date?
+    var localZone = TimeZone.current.identifier
     @Published var widgetSyncMessage = ""
     private var remote: DataRoot?
     @Published var items: [ConferenceItem] = []
@@ -54,20 +74,39 @@ final class DataStore: ObservableObject {
     private var pathMonitor: NWPathMonitor?
     private var wasNetworkUnavailable = false
     private let snapshotQueue = DispatchQueue(label: "com.ccfddl.reminder.snapshots", qos: .utility)
-    private var lastSavedPreferences: Preferences?
+    var lastSavedPreferences: Preferences?
     private var notificationTask: Task<Void, Never>?
 
-    private init() {
+    let previewOnly: Bool
+    init(previewDirectory: URL? = nil) {
+        previewOnly = previewDirectory != nil
         let home = FileManager.default.homeDirectoryForCurrentUser
-        appSupportDir = home.appendingPathComponent("Library/Application Support/CCFDDLReminder")
+        appSupportDir = previewDirectory ?? home.appendingPathComponent("Library/Application Support/CCFDDLReminder")
         dataFile = appSupportDir.appendingPathComponent("conferences.json")
         preferencesFile = appSupportDir.appendingPathComponent("preferences.json")
 
         try? FileManager.default.createDirectory(at: appSupportDir, withIntermediateDirectories: true)
-        preferences = Self.loadPreferences(from: preferencesFile)
+        if FileManager.default.fileExists(atPath: preferencesFile.path) {
+            if let bytes = try? Data(contentsOf: preferencesFile), let saved = try? Preferences.imported(from: bytes) {
+                preferences = saved
+            } else {
+                preferences = Preferences()
+                recoveringPreferences = true
+            }
+        } else {
+            preferences = Preferences()
+        }
 
+        hasBackground = !previewOnly && FileManager.default.fileExists(atPath: SharedDataStore.shared.backgroundFile.path)
+        issueFeed = IssueSchedule.load(cache: appSupportDir.appendingPathComponent("issues.json"))
+        if previewOnly {
+            lastSavedPreferences = preferences
+            rebuildItems()
+            return
+        }
         loadCachedDataFromDisk()
         lastSavedPreferences = preferences
+        startLocalServices()
         refreshLaunchAtLoginStatus()
         refreshNotificationStatus()
         cleanupLegacyLaunchAgentIfNeeded()
@@ -88,24 +127,22 @@ final class DataStore: ObservableObject {
             preferences.expandAmbiguousNames(in: catalog)
             updateMessage = "正在使用内置会议目录，联网后将获取截止时间。"
         }
-        items = preferences.applyingLocalChanges(to: [])
+        rebuildItems()
+        syncWidgetSnapshotAsync()
     }
 
     private func applyFeed(_ root: DataRoot) {
         remote = root
         catalog = root.catalog.flatMap { $0.isEmpty ? nil : $0 } ?? CCFDDLParser.buildCatalog(from: root.items)
         preferences.expandAmbiguousNames(in: catalog)
-        items = preferences.applyingLocalChanges(to: root.items)
+        rebuildItems()
         lastFetchedAt = root.fetched_at
         lastFetchedDate = Self.parseISO8601(root.fetched_at)
     }
 
-    private static func loadPreferences(from url: URL) -> Preferences {
-        if let data = try? Data(contentsOf: url),
-           let prefs = SharedDataStore.decodePreferences(data) {
-            return prefs
-        }
-        return Preferences()
+    func rebuildItems() {
+        let subscribed = IssueSchedule.selected(issueFeed, journals: journals, preferences: preferences)
+        items = preferences.applyingLocalChanges(to: remote?.items ?? []) + subscribed
     }
 
     func savePreferences() {
@@ -115,17 +152,43 @@ final class DataStore: ObservableObject {
             preferences.expandAmbiguousNames(in: catalog)
         }
         let previous = lastSavedPreferences
+        let subscriptionsChanged = previous?.followed_journals != preferences.followed_journals ||
+            previous?.ignored_issues != preferences.ignored_issues || previous?.starred_ids != preferences.starred_ids
+        if !previewOnly { backupIfNeeded() }
         // 偏好文件很小，按主线程的修改顺序原子写入，避免快速勾选或退出时旧值覆盖新值。
         do {
+            if recoveringPreferences {
+                // Keep the original bytes and require a fresh sync comparison after recovery.
+                let copy = storage.directory.appendingPathComponent("Unreadable-" + UUID().uuidString + ".json")
+                _ = try storage.list()
+                try FileManager.default.copyItem(at: preferencesFile, to: copy)
+                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: copy.path)
+                if !syncFolder.isEmpty {
+                    syncState = FolderState(path: syncFolder)
+                    try JSONEncoder().encode(syncState).write(to: syncSettings, options: .atomic)
+                }
+            }
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             try encoder.encode(preferences).write(to: preferencesFile, options: .atomic)
-            if preferences.custom_deadlines != lastSavedPreferences?.custom_deadlines ||
+            recoveringPreferences = false
+            if subscriptionsChanged || preferences.custom_deadlines != lastSavedPreferences?.custom_deadlines ||
                 preferences.deadline_overrides != lastSavedPreferences?.deadline_overrides {
-                items = preferences.applyingLocalChanges(to: remote?.items ?? [])
+                rebuildItems()
             }
             lastSavedPreferences = preferences
-            if previous?.widgetPreferences != preferences.widgetPreferences { syncWidgetSnapshotAsync() }
+            if !syncFolder.isEmpty && !syncBusy && !syncConflict {
+                pendingSync?.cancel()
+                pendingSync = Task {
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    if !Task.isCancelled && !syncConflict { syncNow() }
+                }
+            }
+            if subscriptionsChanged || previous?.widgetPreferences != preferences.widgetPreferences { syncWidgetSnapshotAsync() }
+            if !previewOnly && preferences.issue_sync != previous?.issue_sync {
+                if preferences.issue_sync { refreshIssues() }
+                else { issueRefreshTask?.cancel(); isRefreshingIssues = false }
+            }
         } catch {
             if let previous = lastSavedPreferences { preferences = previous }
             NSLog("偏好保存失败：\(error)")
@@ -133,12 +196,14 @@ final class DataStore: ObservableObject {
         }
         tickNow()
         NotificationCenter.default.post(name: .ccfPreferencesChanged, object: nil)
-        if preferences.affectsReminders(comparedTo: previous) { scheduleDailyNotifications() }
+        if subscriptionsChanged || preferences.affectsReminders(comparedTo: previous) { scheduleDailyNotifications() }
     }
 
     /// 同步缓存与偏好到 Widget 沙盒目录（仅内容变化时才触发 WidgetKit 重载）
-    private func syncWidgetSnapshotAsync() {
+    func syncWidgetSnapshotAsync() {
+        guard !previewOnly else { return }
         let feed = remote
+        let subscribed = items.filter { $0.isIssue }
         let prefs = preferences.widgetPreferences
         let widgetDir = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Containers/com.ccfddl.reminder.widget/Data/Library/Application Support/CCFDDLReminder")
@@ -149,7 +214,7 @@ final class DataStore: ObservableObject {
                 try FileManager.default.createDirectory(at: widgetDir, withIntermediateDirectories: true)
                 // Widget 只需要未来节点。保留被本地改期的旧节点，以便在沙盒中应用延期。
                 let now = Date().timeIntervalSince1970
-                let upcoming = (feed?.items ?? []).filter {
+                let upcoming = ((feed?.items ?? []) + subscribed).filter {
                     ($0.deadline_ts ?? 0) > now || prefs.deadline_overrides[$0.id] != nil
                 }
                 let snapshot = DataRoot(fetched_at: nil, source: feed?.source, count: upcoming.count, items: upcoming)
@@ -163,9 +228,18 @@ final class DataStore: ObservableObject {
                         changed = true
                     }
                 }
-                if changed {
-                    WidgetCenter.shared.reloadTimelines(ofKind: "CCFDDLWidget")
+                let photo = SharedDataStore.shared.backgroundFile
+                let destination = widgetDir.appendingPathComponent(photo.lastPathComponent)
+                if prefs.art_mode == "photo", let image = try? Data(contentsOf: photo) {
+                    if (try? Data(contentsOf: destination)) != image {
+                        try image.write(to: destination, options: .atomic)
+                        changed = true
+                    }
+                } else if FileManager.default.fileExists(atPath: destination.path) {
+                    try FileManager.default.removeItem(at: destination)
+                    changed = true
                 }
+                if changed { WidgetCenter.shared.reloadAllTimelines() }
                 Task { @MainActor in self.widgetSyncMessage = "" }
             } catch {
                 let reason = error.localizedDescription
@@ -210,6 +284,13 @@ final class DataStore: ObservableObject {
     }
 
     func hideItem(_ item: ConferenceItem) {
+        if item.isIssue {
+            if !preferences.ignored_issues.contains(item.id) {
+                preferences.ignored_issues.append(item.id)
+                savePreferences()
+            }
+            return
+        }
         if !preferences.hidden_ids.contains(item.id) {
             preferences.hidden_ids.append(item.id)
             savePreferences()
@@ -302,6 +383,7 @@ final class DataStore: ObservableObject {
     func deleteJournal(id: String) {
         guard preferences.custom_journals.contains(where: { $0.id == id }) else { return }
         preferences.custom_journals.removeAll { $0.id == id }
+        preferences.journal_profiles.removeValue(forKey: id)
         preferences.followed_journals.removeAll { $0 == id }
         savePreferences()
     }
@@ -332,7 +414,7 @@ final class DataStore: ObservableObject {
     }
 
     func setOverride(for item: ConferenceItem, date: Date?, note: String) {
-        guard !item.isCustom, date.map({ Preferences.validTime(floor($0.timeIntervalSince1970)) }) ?? true else { return }
+        guard !item.isCustom, !item.isIssue, date.map({ Preferences.validTime(floor($0.timeIntervalSince1970)) }) ?? true else { return }
         let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
         if date == nil && text.isEmpty {
             preferences.deadline_overrides.removeValue(forKey: item.id)
@@ -352,6 +434,11 @@ final class DataStore: ObservableObject {
             try data.write(to: url, options: .atomic)
             updateMessage = "已导出 \(url.lastPathComponent)"
         } catch { NSAlert(error: error).runModal() }
+    }
+
+    func exportCalendar(_ events: [ConferenceItem]) {
+        guard let calendar = ConferenceItem.calendarICS(for: events) else { return }
+        saveFile(Data(calendar.utf8), name: "CCF-Calendar.ics", type: UTType(filenameExtension: "ics") ?? .data)
     }
 
     func exportCalendar(starredOnly: Bool) {
@@ -382,12 +469,14 @@ final class DataStore: ObservableObject {
             let data = try Data(contentsOf: url)
             var candidate = try Preferences.imported(from: data)
             candidate.expandAmbiguousNames(in: catalog)
+            if candidate.art_mode == "photo" && !hasBackground { candidate.art_mode = "scenery" }
             let warning = NSAlert()
             warning.messageText = "用文件中的偏好替换当前设置？"
             warning.informativeText = "文件中的外观、关注名单、收藏和提醒将替换现有设置。包含 \(candidate.custom_journals.count) 本个人期刊、\(candidate.custom_deadlines.count) 项个人截止和 \(candidate.deadline_overrides.count) 项改期或备注。"
             warning.addButton(withTitle: "导入")
             warning.addButton(withTitle: "取消")
             guard warning.runModal() == .alertFirstButtonReturn else { return }
+            try backupBeforeReplacement()
             preferences = candidate
             savePreferences()
             if preferences == lastSavedPreferences { updateMessage = "已导入偏好设置" }
@@ -399,7 +488,7 @@ final class DataStore: ObservableObject {
         let safeName = item.conference
             .replacingOccurrences(of: #"[^A-Za-z0-9_-]+"#, with: "-", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
-        let filename = "\(safeName.isEmpty ? "conference" : safeName)-deadline.ics"
+        let filename = "\(safeName.isEmpty ? "conference" : String(safeName.prefix(128)))-deadline.ics"
         let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
         do {
             try ics.write(to: tempURL, atomically: true, encoding: .utf8)
@@ -416,7 +505,8 @@ final class DataStore: ObservableObject {
         var parts = ["\(item.displayConference) · \(item.displayType)"]
         if let ccf = item.ccf.ccf { parts[0] = "[CCF-\(ccf)] " + parts[0] }
         if let note = item.note, !note.isEmpty { parts.append("备注：\(note)") }
-        if let dl = item.deadlineDate {
+        if let day = item.issue_day { parts.append("截稿日 \(day)，具体时刻以官网为准") }
+        else if let dl = item.deadlineDate {
             let fmt = DateFormatter()
             fmt.dateFormat = "yyyy-MM-dd HH:mm (zzz)"
             parts.append("截止时间：\(fmt.string(from: dl))（剩余 \(item.remaining(now: now))）")
@@ -435,6 +525,7 @@ final class DataStore: ObservableObject {
     }
 
     func refreshIfStale() {
+        refreshIssuesIfStale()
         // 旧缓存未记录原始时区和历史节点，升级后主动补齐一次。
         guard isDataStale || remote?.items.first?.raw_deadline == nil || catalog.count < 200 || lastUpdateFailed else { return }
         runUpdateNow(userInitiated: false)
@@ -444,6 +535,7 @@ final class DataStore: ObservableObject {
         guard !isUpdating else { return }
         isUpdating = true
         if userInitiated {
+            if preferences.issue_sync { refreshIssues() }
             updateMessage = "正在从 ccfddl.com 获取最新会议数据…"
         }
 
@@ -463,6 +555,7 @@ final class DataStore: ObservableObject {
                     let prefix = root.source == FeedClient.mirror.absoluteString ? "已通过 GitHub 备用源更新" : "已更新"
                     self.updateMessage = "\(prefix) \(count) 条未来截止 · 会议库 \(self.catalog.count) 个"
                     self.now = Date()
+                    self.updateCalendarFeed()
                     self.syncWidgetSnapshotAsync()
                     self.scheduleDailyNotifications()
                     NotificationCenter.default.post(name: .ccfDataChanged, object: nil)
@@ -504,8 +597,8 @@ final class DataStore: ObservableObject {
 
     // MARK: - 原生 UNUserNotificationCenter 通知调度
 
-    private var canUseUserNotifications: Bool {
-        Bundle.main.bundleURL.pathExtension == "app"
+    var canUseUserNotifications: Bool {
+        !previewOnly && Bundle.main.bundleURL.pathExtension == "app"
     }
 
     func requestNotificationPermissionIfNeeded() {
@@ -550,9 +643,13 @@ final class DataStore: ObservableObject {
                 guard !Task.isCancelled else { return }
                 let content = UNMutableNotificationContent()
                 content.title = "收藏提醒 · 距截止 \(alert.hours) 小时"
+                if alert.item.isIssue {
+                    content.title = alert.hours == 0 ? "收藏特刊 · 今日截稿" : "收藏特刊 · 距截稿日 \(alert.hours / 24) 天"
+                }
                 content.subtitle = "\(alert.item.displayConference) · \(alert.item.displayType)"
                 guard let dl = alert.item.deadlineDate else { continue }
                 content.body = "本地截止 \(dl.formatted(date: .abbreviated, time: .shortened))"
+                if let day = alert.item.issue_day { content.body = "截稿日 \(day)，具体时刻请核对征稿原文。" }
                 if let raw = alert.item.originalDeadlineText { content.body += " · 原 \(raw)" }
                 if let url = alert.item.preferredURL { content.userInfo = ["url": url.absoluteString] }
                 content.sound = .default
@@ -600,7 +697,8 @@ final class DataStore: ObservableObject {
                 if dueItems.count == 1 {
                     var details: [String] = []
                     if let note = first.note, !note.isEmpty { details.append(note) }
-                    if let dl = first.deadlineDate {
+                    if let day = first.issue_day { details.append("截稿日 \(day)，请核对征稿原文") }
+                    else if let dl = first.deadlineDate {
                         let df = DateFormatter()
                         df.dateFormat = "MM-dd HH:mm"
                         details.append("本地截止：\(df.string(from: dl))")
@@ -741,7 +839,15 @@ final class DataStore: ObservableObject {
     // MARK: - 工具方法
 
     func tickNow() {
+        let changedZone = localZone != TimeZone.current.identifier
+        if changedZone {
+            localZone = TimeZone.current.identifier
+            rebuildItems()
+            syncWidgetSnapshotAsync()
+            scheduleDailyNotifications()
+        }
         now = Date()
+        updateCalendarFeed()
     }
 
     static func parseISO8601(_ raw: String?) -> Date? {
@@ -763,5 +869,7 @@ extension Notification.Name {
     static let ccfShowFilters = Notification.Name("CCFShowFilters")
     static let ccfOpenCatalog = Notification.Name("CCFOpenCatalog")
     static let ccfOpenJournals = Notification.Name("CCFOpenJournals")
+    static let ccfOpenIssues = Notification.Name("CCFOpenIssues")
+    static let ccfOpenCalendar = Notification.Name("CCFOpenCalendar")
     static let ccfClosePopover = Notification.Name("CCFClosePopover")
 }

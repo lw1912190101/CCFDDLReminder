@@ -8,7 +8,7 @@ const RSS_URL = 'https://ccfddl.com/conference/deadlines/deadlines_en.xml';
 const MIRROR_URL = 'https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/conference/deadlines/deadlines_en.xml';
 const {
   extractBaseConferenceName, shortConferenceName, formatRemaining, formatCompactRemaining,
-  getUrgency, fmtLocal, displayName, itemTypeLabel,
+  getUrgency, fmtLocal, displayName, itemTypeLabel, isDay,
 } = require('./renderer/format');
 
 const { scenes } = require('./renderer/scenery');
@@ -50,6 +50,7 @@ const DEADLINE_TYPE_LABELS = {
   Deadline: '投稿截止',
   Other: '其他',
   Custom: '自定义',
+  Issue: '特刊全文截稿',
 };
 
 const deadlineTypeLabel = item => itemTypeLabel(item, DEADLINE_TYPE_LABELS);
@@ -108,6 +109,12 @@ const DEFAULT_PREFERENCES = {
   art_scene: 'auto',
   followed_journals: [],
   custom_journals: [],
+  issue_sync: true,
+  ignored_issues: [],
+  journal_profiles: {},
+  widget_scale: 100,
+  widget_opacity: 100,
+  widget_layout: 'standard',
   notify_starred: false,
   custom_deadlines: [],
   deadline_overrides: {},
@@ -125,12 +132,13 @@ const DEFAULT_PREFERENCES = {
 };
 
 const SHARED_KEYS = Object.keys(DEFAULT_PREFERENCES).filter(key =>
-  !/^(taskbar_bar_|desktop_widget_|auto_check_updates|launch_at_login)/.test(key));
-const RANGE = { remind_days_ahead: [1, 365], notify_hour: [0, 23], notify_minute: [0, 59], max_menu_items: [1, 50] };
+  !/^(taskbar_bar_|desktop_widget_|auto_check_updates|launch_at_login|issue_sync)/.test(key));
+const RANGE = { widget_scale:[85,125], widget_opacity:[30,100], remind_days_ahead: [1, 365], notify_hour: [0, 23], notify_minute: [0, 59], max_menu_items: [1, 50] };
 const CHOICES = {
   theme: ['system', 'light', 'dark'], list_style: ['scenery', 'plain'],
   menubar_display_mode: ['nameAndCountdown', 'countdownOnly', 'iconOnly'],
-  art_mode: ['scenery', 'daylight', 'minimal'], art_scene: ['auto', ...scenes],
+  widget_layout: ['standard','compact','issues'],
+  art_mode: ['scenery', 'daylight', 'minimal','season','ink','solid','glass','photo'], art_scene: ['auto', ...scenes],
   desktop_widget_size: ['small', 'medium', 'large'],
 };
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -143,15 +151,25 @@ function validPersonalJournal(j) {
       || !['title', 'abbr', 'category', 'publisher', 'level', 'url'].every(key => typeof j[key] === 'string')
       || !j.title.trim() || (j.category && !Object.hasOwn(DOMAIN_BY_ABBR, j.category))
       || !['SCI', 'SCIE', 'EI', 'CSSCI', '其他', '未标注'].includes(j.level)) return false;
-  if (!j.url) return true;
-  if (!/^https?:\/\/[^/\s]/i.test(j.url) || /[\s\\]/.test(j.url)) return false;
+  return !j.url || validURL(j.url);
+}
+
+const profileFields = new Set(['website','submission','scope','indexing','cas','jcr','impact','year','oa','fee','review','source']);
+function validURL(url) {
+  if (!/^https?:\/\/[^/\s]/i.test(url) || /[\s\\]/.test(url)) return false;
   try {
-    const u = new URL(j.url);
+    const u = new URL(url);
     return !!u.hostname && !u.username && !u.password;
   } catch { return false; }
 }
 
 function validPreference(key, value) {
+  if (key === 'ignored_issues') return Array.isArray(value) && value.every(id => typeof id === 'string' && id.startsWith('issue:'));
+  if (key === 'journal_profiles') {
+    return isRecord(value) && Object.entries(value).every(([id,entry]) => validJournalID(id) && isRecord(entry)
+      && Object.entries(entry).every(([name,text]) => profileFields.has(name) && typeof text === 'string'
+        && (!['website','submission','source'].includes(name) || !text || validURL(text))));
+  }
   if (key === 'followed_journals') {
     return Array.isArray(value) && value.every(validJournalID) && new Set(value).size === value.length;
   }
@@ -199,6 +217,7 @@ function portablePreferences(saved) {
     throw new Error('没有可导入的偏好设置');
   }
   const shared = Object.fromEntries(SHARED_KEYS.filter(k => Object.hasOwn(saved, k)).map(k => [k, saved[k]]));
+  if (shared.art_mode === 'photo') shared.art_mode = 'scenery';
   mergePreferences(shared, true);
   return shared;
 }
@@ -709,7 +728,8 @@ function getStarred(items, prefs, nowMs = Date.now()) {
 }
 
 function buildEvent(item, nowMs) {
-  if (!Number.isFinite(item.deadline_ts)) return null;
+  const allDay = item.type === 'Issue' && isDay(item.day);
+  if (!allDay && !Number.isFinite(item.deadline_ts)) return null;
   const fmtUtc = (ms) => {
     const d = new Date(ms);
     const pad = (n) => String(n).padStart(2, '0');
@@ -722,7 +742,7 @@ function buildEvent(item, nowMs) {
   const summary = `${levelPrefix}${displayName(item)} · ${typeLabel}`;
   const url = item.website || item.link || '';
   const descParts = [];
-  descParts.push('本地截止时间：' + fmtLocal(item.deadline_ts));
+  descParts.push(allDay ? '官网仅公布截稿日期 ' + item.day : '本地截止时间：' + fmtLocal(item.deadline_ts));
   if (item.raw_deadline) descParts.push('原始截止时间：' + [item.raw_timezone, item.raw_deadline].filter(Boolean).join(' '));
   if (item.full_name) descParts.push(item.full_name);
   if (item.note) descParts.push(`备注：${item.note}`);
@@ -735,13 +755,14 @@ function buildEvent(item, nowMs) {
     'BEGIN:VEVENT',
     `UID:${esc(uid)}@ccfddlreminder`,
     `DTSTAMP:${fmtUtc(nowMs)}`,
-    `DTSTART:${fmtUtc(dlMs - 3600 * 1000)}`,
-    `DTEND:${fmtUtc(dlMs)}`,
+    ...(allDay ? ['DTSTART;VALUE=DATE:' + item.day.replace(/-/g,'')]
+      : [`DTSTART:${fmtUtc(dlMs - 3600 * 1000)}`,`DTEND:${fmtUtc(dlMs)}`]),
     `SUMMARY:${esc(summary)}`,
   ];
   if (descParts.length) lines.push(`DESCRIPTION:${esc(descParts.join('\n'))}`);
   if (item.location) lines.push(`LOCATION:${esc(item.location)}`);
   if (/^https?:\/\/[^\r\n]+$/i.test(url)) lines.push('URL:' + url);
+  if (allDay) return lines.concat('END:VEVENT');
   lines.push(
     'BEGIN:VALARM', 'TRIGGER;RELATED=END:-P3D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(summary)} 还有 3 天截止`, 'END:VALARM',
     'BEGIN:VALARM', 'TRIGGER;RELATED=END:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(summary)} 明天截止`, 'END:VALARM',

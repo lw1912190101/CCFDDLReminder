@@ -7,6 +7,28 @@ const os = require('os');
 const { promisify } = require('util');
 const gunzip = promisify(require('zlib').gunzip);
 const parser = require('./parser');
+const issues = require('./issues');
+const { Continuity, CalendarServer } = require('./continuity');
+const { dateKey, daysApart, eventDay } = require('./renderer/format');
+
+function mergeAgenda(timed, daily) {
+  // All-day entries appear ahead of timed events on the same calendar day.
+  if (!daily.length) return timed;
+  const merged = [];
+  let index = 0;
+  for (const row of timed) {
+    while (index < daily.length && daily[index].day <= eventDay(row)) merged.push(daily[index++]);
+    merged.push(row);
+  }
+  return merged.concat(daily.slice(index));
+}
+
+
+function widgetSelection(preferences, filtered, starred) {
+  const eligible = items => preferences.widget_layout === 'issues' ? items.filter(it => it.journal_id) : items;
+  const favorites = preferences.widget_starred_only ? eligible(starred) : [];
+  return favorites.length ? favorites : eligible(filtered);
+}
 
 const GITHUB_REPO = 'lw1912190101/CCFDDLReminder';
 const BASELINE_PATH = path.join(__dirname, '..', 'assets', 'baseline.json');
@@ -35,6 +57,7 @@ class DataStore {
     fs.mkdirSync(this.baseDir, { recursive: true });
 
     this.preferences = this._readJson(this.prefFile, null);
+    this.preferencesDamaged = !this.validDiskPreferences();
     this.preferences = parser.mergePreferences(this.preferences);
 
     this.journals = [];
@@ -47,6 +70,15 @@ class DataStore {
     };
     this.journalCatalog = loadDirectory('journals');
     this.domesticCatalog = loadDirectory('domestic-journals');
+    this.journalLinks = this._readJson(journalPath('journal-links'), {});
+    this.issueFile = path.join(this.baseDir,'issues.json');
+    this.photoFile = path.join(this.baseDir,'background.jpg');
+    this.photoVersion = fs.existsSync(this.photoFile) ? fs.statSync(this.photoFile).mtimeMs : 0;
+    this.issueFeed = issues.withCache(this._readJson(journalPath('issues'),{}),this._readJson(this.issueFile,null));
+    this.checkingIssues = false;
+    this.issueError = '';
+    this.continuity = new Continuity(this);
+    this.calendar = new CalendarServer(this);
 
     const cache = this._readJson(this.dataFile, null);
     this.usingBaseline = !Array.isArray(cache?.items) || !cache.items.length;
@@ -99,10 +131,28 @@ class DataStore {
     }
   }
 
+  validDiskPreferences() {
+    if (!fs.existsSync(this.prefFile)) return true;
+    try {
+      const raw = this._readJson(this.prefFile,null);
+      parser.portablePreferences(raw);
+      parser.mergePreferences(raw,true);
+      return true;
+    } catch { return false; }
+  }
+
   savePreferences(partial) {
     const next = parser.mergePreferences({ ...this.preferences, ...(partial || {}) }, true);
     const expanded = parser.expandLegacySelections(next, this.catalog);
+    if (JSON.stringify(parser.portablePreferences(expanded)) !== JSON.stringify(parser.portablePreferences(this.preferences))) {
+      this.continuity.backup(this.preferences);
+    }
+    if ((this.preferencesDamaged || !this.validDiskPreferences()) && fs.existsSync(this.prefFile)) {
+      this.continuity.pauseForRecovery();
+      fs.copyFileSync(this.prefFile,path.join(this.baseDir,'preferences-invalid-' + Date.now() + '.json'),fs.constants.COPYFILE_EXCL);
+    }
     this._atomicWriteJson(this.prefFile, expanded);
+    this.preferencesDamaged = false;
     this.preferences = expanded;
     return this.preferences;
   }
@@ -122,16 +172,58 @@ class DataStore {
     return parser.effectiveItems(this.items, this.preferences);
   }
 
+  issueAgenda(nowMs) {
+    const p = this.preferences;
+    return issues.visible(this.issueFeed,nowMs)
+      .filter(e => e.status === 'open' && !p.ignored_issues.includes(e.id) && !p.hidden_ids.includes(e.id)
+        && (p.followed_journals.includes(e.journal_id) || p.starred_ids.includes(e.id)))
+      .map(e => ({
+        id:e.id, guid:e.id, type:'Issue', day:e.deadline, journal_id:e.journal_id,
+        journal_name:e.name,conference:e.name + ' · ' + e.title, full_name:e.title, website:e.url,
+        note:[e.stale ? '使用上次核实的日期' : '', e.previous ? '原定 ' + e.previous : ''].filter(Boolean).join(' · '),
+        stale:e.stale,
+      }));
+  }
+
+  async refreshIssues(fetch, now = new Date()) {
+    if (this.checkingIssues) return {ok:false,busy:true};
+    this.checkingIssues = true;
+    this.issueError = '';
+    try {
+      const next = await issues.refresh(this.issueFeed,fetch,now);
+      this._atomicWriteJson(this.issueFile,next);
+      this.issueFeed = next;
+      this.meta.lastIssueCheck = now.toISOString();
+      this.saveMeta();
+      return {ok:true};
+    } catch {
+      this.issueError = '写入失败，请检查本机文件权限。';
+      return {ok:false,error:this.issueError};
+    } finally { this.checkingIssues = false; }
+  }
+
+  issuesDue(forceRetry = false) {
+    if (!this.preferences.issue_sync || this.checkingIssues) return false;
+    const failed = this.issueFeed.sources.some(s => s.automatic && !s.ok);
+    const elapsed = Date.now() - Date.parse(this.meta.lastIssueCheck);
+    return !Number.isFinite(elapsed) || elapsed < 0 || (forceRetry && failed)
+      || elapsed >= (failed ? 30 : 360) * 60000;
+  }
+
   getFilteredItems(nowMs = Date.now()) {
-    return parser.filterConferences(this.getEffectiveItems(), this.preferences, nowMs);
+    return mergeAgenda(parser.filterConferences(this.getEffectiveItems(), this.preferences, nowMs),this.issueAgenda(nowMs));
   }
 
   getUpcomingItems(nowMs = Date.now()) {
-    return parser.getUpcoming(this.getEffectiveItems(), this.preferences, nowMs);
+    const today = dateKey(nowMs);
+    const days = this.preferences.remind_days_ahead;
+    return this.getFilteredItems(nowMs).filter(it => it.day
+      ? daysApart(today,it.day) <= days : it.deadline_ts <= nowMs/1000 + days*86400);
   }
 
   getStarredItems(nowMs = Date.now()) {
-    return parser.getStarred(this.getEffectiveItems(), this.preferences, nowMs);
+    const daily = this.issueAgenda(nowMs).filter(it => this.preferences.starred_ids.includes(it.id));
+    return mergeAgenda(parser.getStarred(this.getEffectiveItems(), this.preferences, nowMs),daily);
   }
 
   // 唤醒时只补推最近一档。按条目 ID 和有效截止时间去重，延期后会重置。
@@ -141,6 +233,16 @@ class DataStore {
     const previous = this.meta.notifiedMilestones || {};
     const next = {};
     for (const item of this.getStarredItems(nowMs)) {
+      if (item.day) {
+        const key = JSON.stringify([item.id,item.day]);
+        const local = new Date(nowMs);
+        const days = daysApart(dateKey(local), item.day);
+        if (Object.hasOwn(previous,key)) next[key] = previous[key];
+        const due = local.getHours()*60 + local.getMinutes() >= this.preferences.notify_hour*60 + this.preferences.notify_minute;
+        if (due && !item.stale && [3,1,0].includes(days) && previous[key] !== days
+            && send(item,null,days) !== false) next[key] = days;
+        continue;
+      }
       const key = JSON.stringify([item.id || item.guid, item.deadline_ts]);
       const seconds = item.deadline_ts - nowMs / 1000;
       const hours = [1, 6, 24, 72].find(h => seconds <= h * 3600);
@@ -162,11 +264,8 @@ class DataStore {
   }
 
   getWidgetItems(nowMs = Date.now()) {
-    if (this.preferences.widget_starred_only) {
-      const favs = this.getStarredItems(nowMs);
-      if (favs.length) return favs;
-    }
-    return this.getFilteredItems(nowMs);
+    return widgetSelection(this.preferences,this.getFilteredItems(nowMs),
+      this.preferences.widget_starred_only ? this.getStarredItems(nowMs) : []);
   }
 
   toggleStar(itemId) {
@@ -372,8 +471,10 @@ class DataStore {
     );
     const effective = this.getEffectiveItems();
     const future = parser.filterFuture(effective, nowMs, null);
-    const filtered = parser.filterConferences(future, this.preferences, nowMs);
-    const starred = parser.getStarred(future, this.preferences, nowMs);
+    const daily = this.issueAgenda(nowMs);
+    const filtered = mergeAgenda(parser.filterConferences(future, this.preferences, nowMs),daily);
+    const starred = mergeAgenda(parser.getStarred(future, this.preferences, nowMs),
+      daily.filter(it => this.preferences.starred_ids.includes(it.id)));
     const horizon = nowMs / 1000 + this.preferences.remind_days_ahead * 86400;
     // IPC 只传仍有待办的届次及本地修改过的条目，保留这些届次的完整时间线。
     const seriesKey = item => [item.conference, item.catalog_name].join('\n');
@@ -399,16 +500,26 @@ class DataStore {
       catalogDeadlines: Array.from(parser.catalogDeadlines(future, this.preferences, nowMs)),
       currentVersion,
       preferences: this.preferences,
-      items,
+      items:items.concat(daily),
+      issues:issues.visible(this.issueFeed,nowMs),
+      issueSources:this.issueFeed.sources,
+      checkingIssues:this.checkingIssues,
+      issueError:this.issueError,
+      journalLinks:this.journalLinks,
+      transfer:this.continuity.snapshot(),
+      calendarEnabled:!!this.calendar.url,
+      calendarError:this.calendar.error,
+      photoVersion:this.photoVersion,
       usingBaseline: this.usingBaseline,
       catalog: this.catalog,
       journalCatalog: this.journalCatalog,
       domesticCatalog: this.domesticCatalog,
       journals: this.journals.concat(this.preferences.custom_journals),
-      upcoming: filtered.filter(it => it.deadline_ts <= horizon),
+      upcoming: filtered.filter(it => it.day ? daysApart(dateKey(nowMs),it.day) <= this.preferences.remind_days_ahead
+        : it.deadline_ts <= horizon),
       filtered,
       starred,
-      widgetItems: this.preferences.widget_starred_only && starred.length ? starred : filtered,
+      widgetItems: widgetSelection(this.preferences,filtered,starred),
       primary: filtered[0] || (this.preferences.included_conferences.some(name => name.trim()) ? null : starred[0] || null),
       lastFetchedAt: this.lastFetchedAt,
       isDataStale: this.isDataStale(),

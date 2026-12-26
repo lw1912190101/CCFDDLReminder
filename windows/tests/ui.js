@@ -66,7 +66,9 @@ async function openRenderer(browser, store, file, width, height) {
   await page.exposeFunction('invoke', (method, ...args) => {
     calls.push([method, ...args]);
     switch (method) {
-      case 'getState': return snapshot(store);
+      case 'getState':
+      case 'refreshIssues': return snapshot(store);
+      case 'exportCalendar': return {ok:true,count:args[0].length};
       case 'toggleConference': store.toggleConferenceInList(...args); break;
       case 'addConferences': store.addConferencesToList(...args); break;
       case 'savePreferences': store.savePreferences(...args); break;
@@ -345,6 +347,12 @@ async function testAppearance(browser, store) {
   const page = await openRenderer(browser, store, 'settings', 820, 600);
   await page.waitForSelector('.cat-row');
   await page.click('[data-pane="appearance"]');
+  for (const mode of ['ink','glass','solid','season']) {
+    await page.click('[data-art-mode="' + mode + '"]');
+    await page.waitForSelector('html[data-art="'+mode+'"]');
+    if (mode === 'solid') assert.equal(await page.locator('img').count(),0);
+    if (mode === 'season') assert(await page.isVisible('#artPreview img[src$="frost.jpg"]'));
+  }
   await page.click('[data-art-mode="daylight"]');
   await page.waitForSelector('html[data-light="night"]');
   await page.click('[data-phase="dawn"]');
@@ -357,7 +365,7 @@ async function testAppearance(browser, store) {
   await page.waitForSelector('#artPreview img[src$="winter.jpg"]');
   assert(await page.isVisible('#verFoot img[src$="winter.jpg"]'));
   await page.waitForFunction(() => Array.from(document.images).every(image => image.naturalWidth > 0));
-  assert.equal(await page.locator('.scene-tile').count(), 12);
+  assert.equal(await page.locator('.scene-tile').count(), 24);
   const pop = await openRenderer(browser, store, 'popover', 450, 610);
   await pop.waitForSelector('.hero img[src$="winter.jpg"]');
   assert(await pop.isVisible('.calendar-day img[src$="winter.jpg"]'));
@@ -377,6 +385,97 @@ async function testAppearance(browser, store) {
   await page.click('#autoScene');
   await page.waitForSelector('html[data-scene="auto"]');
   await page.close();
+}
+
+
+async function testDiscoveryCalendar(browser,store) {
+  const previousFeed = store.issueFeed;
+  const sample = {
+    id:'issue:iotj:abc',journal_id:'NW-iotj',title:'校对 <专题>',deadline:'2030-01-01',
+    url:'https://ieee-iotj.org/special-issues/',source:'iotj',discovered_at:'2030-01-01',
+    previous:'2029-12-20',status:'open',
+  };
+  store.issueFeed = {sources:previousFeed.sources.map(s => ({...s,ok:true})),issues:[
+    sample,{...sample,id:'issue:iotj:def',status:'check',title:'待复核',previous:''},
+  ]};
+  const page = await openRenderer(browser,store,'settings',804,600);
+  await page.waitForSelector('.cat-row');
+  await page.click('[data-pane="issues"]');
+  assert.equal(await page.locator('.issue-row').count(),2);
+  await page.click('#showSources');
+  assert(await page.isVisible('#sourceRows'));
+  await page.click('#closeSources');
+  await page.uncheck('#issueSync');
+  await page.waitForFunction(() => !state.preferences.issue_sync);
+  await page.click('#refreshIssues');
+  await page.waitForFunction(() => window.completed.has('refreshIssues'));
+  await page.click('[data-issue-scope="moved"]');
+  assert.equal(await page.locator('.issue-row').count(),1);
+  await page.click('[data-issue-action="follow"]');
+  await page.waitForSelector('[data-issue-action="follow"][aria-pressed=true]');
+  assert.equal(snapshot(store).filtered.filter(i => i.day).length,1);
+  await page.click('[data-issue-action="star"]');
+  await page.waitForSelector('[data-issue-action="star"][aria-pressed=true]');
+  await page.click('[data-issue-action="ignore"]');
+  await page.waitForSelector('.issue-row',{state:'detached'});
+  assert.equal(snapshot(store).filtered.filter(i => i.day).length,0);
+  await page.click('[data-issue-scope="muted"]');
+  await page.click('[data-issue-action="ignore"]');
+  await page.waitForSelector('.issue-row',{state:'detached'});
+  assert.equal(snapshot(store).filtered.filter(i => i.day).length,1);
+  await page.click('[data-pane="calendar"]');
+  await page.click('[data-day="2030-01-01"]');
+  assert.match(await page.textContent('#calDetails'), /仅日期/);
+  assert.match(await page.textContent('#calDetails'), /校对 <专题>/);
+  await page.click('[data-cal-view="year"]');
+  assert.equal(await page.locator('.month-strip').count(),12);
+  await page.click('[data-kind="issue"]');
+  await page.click('#calExport');
+  await page.waitForFunction(() => window.completed.has('exportCalendar'));
+  assert(calls.some(([key,ids,period]) => key === 'exportCalendar' && ids.length === 1 && ids[0] === sample.id && period === '2030'));
+  await page.click('[data-month="2030-01"]');
+  await page.click('#calSubscribe');
+  assert(await page.isVisible('#enableCalendar'));
+  await page.click('[data-pane="journals"]');
+  await page.fill('#journalSearch','IoTJ');
+  await page.locator('[data-action="profile"]').first().click();
+  await page.fill('[data-profile="source"]','ftp://example.org');
+  await page.click('#saveProfile');
+  assert.match(await page.textContent('#profileError'),/https/);
+  await page.fill('[data-profile="source"]','https://example.org/source');
+  await page.fill('[data-profile="submission"]','https://example.org/submit');
+  await page.fill('[data-profile="scope"]','中文测试主题');
+  await page.click('#saveProfile');
+  await page.waitForSelector('#journalDialog',{state:'hidden'});
+  assert.equal(store.preferences.journal_profiles['NW-iotj'].scope,'中文测试主题');
+  await page.fill('#journalSearch','中文测试主题');
+  await page.click('[data-action="submit"]');
+  await page.click('[data-action="discover"]');
+  assert.equal(await page.inputValue('#issueJournal'),'NW-iotj');
+  assert(calls.some(([key,url]) => key==='openExternal' && url==='https://example.org/submit'));
+  await page.click('[data-pane="reminders"]');
+  await page.selectOption('#widgetLayout','issues');
+  await page.focus('#widgetScale');
+  await page.keyboard.press('End');
+  await page.waitForFunction(() => state.preferences.widget_scale === 125 && state.preferences.widget_layout === 'issues');
+  await page.close();
+  const pop = await openRenderer(browser,store,'popover',450,610);
+  await pop.waitForSelector('.hero-title');
+  assert.match(await pop.textContent('.hero-date'),/2030-01-01 · 仅公布日期/);
+  assert.doesNotMatch(await pop.textContent('.hero'),/NaN|undefined|未知/);
+  await pop.click('.hero-title');
+  assert.equal(await pop.locator('.timeline').count(),0);
+  await pop.click('[data-action="journal"]');
+  await pop.waitForFunction(() => window.completed.has('openSettings'));
+  assert(calls.some(([key,pane]) => key === 'openSettings' && pane.pane === 'issues' && pane.journalId === sample.journal_id));
+  await pop.close();
+  const widget = await openRenderer(browser, store, 'widget',375,205);
+  await widget.waitForSelector('.w-main-conf');
+  assert.match(await widget.textContent('.w-big-num'), /今日/);
+  assert.equal(await widget.textContent('.w-date'),'2030-01-01');
+  await widget.close();
+  store.issueFeed = previousFeed;
+  store.savePreferences({issue_sync:true,ignored_issues:[],followed_journals:[],starred_ids:[],widget_layout:'standard',widget_scale:100});
 }
 
 async function testWidgetAndBar(browser, store) {
@@ -406,6 +505,7 @@ async function testWidgetAndBar(browser, store) {
     store.savePreferences({included_conferences:[]});
     await testJournals(browser, store);
     await testAppearance(browser, store);
+    await testDiscoveryCalendar(browser,store);
     await testWidgetAndBar(browser, store);
     assert.deepEqual(issues, []);
     console.log('Windows renderer UI tests passed');

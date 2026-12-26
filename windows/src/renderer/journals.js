@@ -61,7 +61,7 @@ function renderJournals(body) {
       </div>
     </div>
     <div id="journalList" class="cat-list"></div>
-    <span class="hint" id="journalHint" role="status">关注仅保存期刊。特刊截止需按征稿通知手动添加。</span>
+    <span class="hint" id="journalHint" role="status">关注后，已核实的开放特刊会加入日程。其他特刊可手动添加截止。</span>
     <dialog id="journalDialog" aria-labelledby="journalDialogTitle"></dialog>`;
   if (byId('journalSource')) byId('journalSource').onclick = () => window.ccfApi.openExternal(journalCatalog.source);
   if (byId('domesticSource')) byId('domesticSource').onclick = () => window.ccfApi.openExternal(domesticCatalog.source);
@@ -108,7 +108,8 @@ function updateJournalList(keepScroll = false) {
     if (followed && !following.has(j.id)) return false;
     if (!terms.length) return true;
     const domain = domains.get(j.category);
-    const haystack = [j.abbr, j.title, j.publisher, j.cn, j.language, j.category, domain?.name, domain?.shortName,
+    const source = state.issueSources.find(s => s.journal_id === j.id);
+    const haystack = [j.id,source?.name,...Object.values(state.preferences.journal_profiles[j.id] || {}), j.abbr, j.title, j.publisher, j.cn, j.language, j.category, domain?.name, domain?.shortName,
       j.id.startsWith('journal:') ? j.level : 'CCF ' + j.level].join(' ').toLowerCase();
     return terms.every(word => haystack.includes(word));
   });
@@ -152,6 +153,11 @@ function journalMarkup(journal, domain, following, deadlines = []) {
   const domestic = scope === 'domestic';
   const name = esc(abbr || title);
   const link = journalURL(url);
+  const info = state.journalLinks[id] || {};
+  const profile = state.preferences.journal_profiles[id];
+  const home = journalURL(profile?.website || info.website);
+  const submission = journalURL(profile?.submission || info.submission);
+  const active = state.issues.filter(i => i.journal_id === id).length;
   const levelLabel = personal ? '个人 · ' + esc(level || '未标注') : (domestic ? '国内 ' : 'CCF ') + esc(level);
   const metadata = [domain?.shortName, journal.cn, journal.language, publisher].filter(Boolean).map(s => `<span>${esc(s)}</span>`).join('');
   return `
@@ -171,6 +177,10 @@ function journalMarkup(journal, domain, following, deadlines = []) {
         <div class="journal-meta">
           ${metadata}
           ${link ? `<button class="text-link" data-action="open" title="${esc(link)}">${new URL(link).hostname === 'dblp.org' ? 'DBLP' : '期刊网站'} ↗</button>` : ''}
+          ${home && home !== link ? `<button class="text-link" data-action="home" title="${esc(home)}">官网 ↗</button>` : ''}
+          ${submission ? `<button class="text-link" data-action="submit" title="${esc(submission)}">投稿 ↗</button>` : ''}
+          <button class="text-link" data-action="profile">${profile ? '个人资料' : '期刊资料'}</button>
+          ${active ? `<button class="text-link" data-action="discover">特刊 ${active}</button>` : ''}
           ${personal ? '<button class="text-link" data-action="edit">编辑</button><button class="text-link danger" data-action="remove">移除</button>' : ''}
         </div>
         ${deadlines.map(d => `<button class="linked-deadline" data-action="deadline" data-id="${esc(d.id)}" title="编辑特刊截止">
@@ -194,6 +204,14 @@ async function onJournalClick(event) {
   if (!journal) return;
   if (action === 'source' || action === 'open') return window.ccfApi.openExternal(journalURL(action === 'source' ? journal.source : journal.url));
   if (action === 'edit') return openJournalEditor(journal);
+  if (action === 'profile') return openJournalProfile(journal);
+  if (action === 'discover') return switchPane({pane:'issues',journalId:jid});
+  if (action === 'home' || action === 'submit') {
+    const key = action === 'home' ? 'website' : 'submission';
+    const url = journalURL(state.preferences.journal_profiles[jid]?.[key] || state.journalLinks[jid]?.[key]);
+    if (url) window.ccfApi.openExternal(url);
+    return;
+  }
   if (action === 'special' || action === 'deadline') {
     journalView.scroll = byId('journalList').scrollTop;
     return switchPane({pane:'deadlines', journalId:jid, id});
@@ -205,6 +223,8 @@ async function onJournalClick(event) {
     else following.add(jid);
   } else if (action === 'remove') {
     if (!window.confirm(`移除个人期刊「${journal.title}」？已有特刊截止将保留。`)) return;
+    changes.journal_profiles = {...state.preferences.journal_profiles};
+    delete changes.journal_profiles[jid];
     changes.custom_journals = state.preferences.custom_journals.filter(j => j.id !== jid);
     following.delete(jid);
   } else return;
@@ -275,6 +295,75 @@ function openJournalEditor(journal) {
       submit.disabled = false;
       error.textContent = '保存失败，请检查输入和文件权限。';
     }
+  };
+  dialog.showModal();
+}
+
+function openJournalProfile(journal) {
+  const dialog = byId('journalDialog');
+  const saved = state.preferences.journal_profiles[journal.id] || {};
+  const meta = state.journalLinks[journal.id] || {};
+  const fields = [
+    ['website','期刊官网'],['submission','投稿入口'],['scope','收稿方向'],['indexing','收录索引'],
+    ['cas','中科院分区'],['jcr','JCR 分区'],['impact','影响因子'],['year','指标年份'],
+    ['oa','开放获取'],['fee','版面费 / APC'],['review','审稿周期'],['source','资料来源网址'],
+  ];
+  const fieldsURL = ['website','submission','source'];
+  const link = (label,url) => journalURL(url) ? `<button class="text-link" data-url="${esc(url)}" type="button">${esc(label)} ↗</button>` : '';
+  const links = [link('官网',meta.website),link('投稿入口',meta.submission),link('征稿',meta.cfp),
+    link('目录',journal.source),link('资料来源',meta.source !== meta.website ? meta.source : ''),link('个人官网链接',saved.website),
+    link('个人投稿链接',saved.submission),link('个人来源',saved.source)].filter(Boolean);
+  dialog.innerHTML = `
+    <form id="profileForm" class="edit-fields profile-form">
+      <div class="profile-title">
+        <h2>${esc(journal.abbr || journal.title)} · 期刊资料</h2>
+        ${journal.abbr ? `<p>${esc(journal.title)}</p>` : ''}
+      </div>
+      ${links.length ? `<div class="profile-links">${links.join('')}</div>` : ''}
+      ${meta.metrics?.length ? `<div class="metric-grid">
+        ${meta.metrics.map(m => `<div><span>${esc(m.name)}</span><b>${esc(String(m.value))}</b>
+          ${link((m.year ? m.year + ' ' : '') + '来源',m.source)}</div>`).join('')}
+      </div>` : ''}
+      ${meta.as_of ? `<div class="hint">资料核对日期　${esc(meta.as_of)}</div>` : ''}
+      <div class="profile-block"><strong>个人补充</strong>
+        <p class="hint">以下内容由你填写，不改变官方记录。保留指标年份和来源，方便后续核对。</p></div>
+      <div class="grid-2">${fields.map(([key,label]) =>
+        `<label>${label}<input type="${fieldsURL.includes(key) ? 'url' : 'text'}" class="form-input"
+          maxlength="${fieldsURL.includes(key) ? 2048 : 300}" data-profile="${key}" value="${esc(saved[key])}"
+          placeholder="${fieldsURL.includes(key) ? 'https://' : '未填写'}"></label>`).join('')}</div>
+      <div class="form-row profile-submit">
+        <span class="notice error profile-status" role="alert" id="profileError"></span>
+        <div class="button-group"><button id="cancelProfile" type="button" class="btn">取消</button>
+          <button class="btn btn-primary" id="saveProfile" type="submit">保存资料</button></div>
+      </div>
+    </form>`;
+  byId('profileForm').onclick = e => {
+    const url = e.target.closest('[data-url]')?.dataset.url;
+    if (url) window.ccfApi.openExternal(url);
+  };
+  byId('cancelProfile').onclick = () => dialog.close();
+  byId('profileForm').onsubmit = async event => {
+    event.preventDefault();
+    const error = byId('profileError');
+    const profile = {};
+    for (const input of dialog.querySelectorAll('[data-profile]')) {
+      const key = input.dataset.profile;
+      const value = input.value.trim();
+      if (!value) continue;
+      if (fieldsURL.includes(key) && !journalURL(value)) {
+        input.focus();
+        error.textContent = '请使用完整的 http 或 https 网址。';
+        return;
+      }
+      profile[key] = value;
+    }
+    const profiles = {...state.preferences.journal_profiles};
+    if (Object.keys(profile).length) profiles[journal.id] = profile;
+    else delete profiles[journal.id];
+    try {
+      await window.ccfApi.savePreferences({journal_profiles:profiles});
+      if (dialog.isConnected) dialog.close();
+    } catch { error.textContent = '保存失败，请检查输入或本机权限。'; }
   };
   dialog.showModal();
 }

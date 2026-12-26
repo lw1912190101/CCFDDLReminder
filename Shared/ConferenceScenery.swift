@@ -92,23 +92,51 @@ struct LandscapeStyle: Equatable {
     var mode: String
     var scene: String
     var phase: Phase
+    var photoStamp: TimeInterval?
+    var scale: CGFloat = 1
+    var opacity = 1.0
+    var layout = "standard"
+
+    static let allScenes = ConferenceScenery.scenes + Preferences.extraScenes
+
+    static func seasonalScene(month: Int) -> String {
+        switch month {
+        case 3...5: return "spring"
+        case 6...8: return "summer"
+        case 9...11: return "fall"
+        default: return "frost"
+        }
+    }
 
     init(mode: String = "scenery", scene: String = "auto", phase: Phase = .day) {
         self.mode = mode
-        self.scene = ConferenceScenery.scenes.contains(scene) ? scene : "auto"
+        self.scene = Self.allScenes.contains(scene) ? scene : "auto"
+        if mode == "photo" {
+            photoStamp = (try? SharedDataStore.shared.backgroundFile.resourceValues(forKeys: [.contentModificationDateKey]))?
+                .contentModificationDate?.timeIntervalSince1970
+        }
         self.phase = phase
     }
 
     init(_ preferences: Preferences, at date: Date) {
         self.init(mode: preferences.art_mode, scene: preferences.art_scene,
                   phase: Phase(hour: Calendar.current.component(.hour, from: date)))
+        if mode == "season" {
+            scene = Self.seasonalScene(month: Calendar(identifier: .gregorian).component(.month, from: date))
+        }
+        scale = CGFloat(preferences.widget_scale) / 100
+        opacity = Double(preferences.widget_opacity) / 100
+        layout = preferences.widget_layout
     }
 
     var minimal: Bool { mode == "minimal" }
     static let sceneNames = [
         "glacier": "冰川", "karst": "喀斯特", "alpine": "高山", "canyon": "峡谷",
         "sakura": "樱花", "falls": "瀑布", "volcano": "火山", "autumn": "秋林",
-        "coast": "海岸", "dunes": "沙丘", "winter": "冬雪", "cloudsea": "云海"
+        "coast": "海岸", "dunes": "沙丘", "winter": "冬雪", "cloudsea": "云海",
+        "spring": "春樱", "summer": "夏野", "fall": "秋山", "frost": "霜冬",
+        "bamboo": "竹林", "moonlake": "月湖", "snowpeak": "雪峰", "lavender": "薰衣草",
+        "grassland": "草原", "aurora": "极光", "bay": "海湾", "maple": "红枫"
     ]
 }
 
@@ -153,15 +181,18 @@ struct ConferenceLandscape: View {
 
     private static let images: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
-        cache.countLimit = 16
+        cache.countLimit = 35
         cache.totalCostLimit = 14 * 1024 * 1024
         return cache
     }()
 
     private func image(for scene: String) -> NSImage? {
-        let key = (thumbnail ? "small-" + scene : scene) as NSString
+        let photo = style.mode == "photo" && style.photoStamp != nil
+        let name = photo ? "user-" + String(style.photoStamp ?? 0) : scene
+        let key = (thumbnail ? "small-" + name : name) as NSString
         if let image = Self.images.object(forKey: key) { return image }
-        guard let url = Bundle.main.url(forResource: scene, withExtension: "jpg", subdirectory: "Landscapes"),
+        let file = photo ? SharedDataStore.shared.backgroundFile : Bundle.main.url(forResource: scene, withExtension: "jpg", subdirectory: "Landscapes")
+        guard let url = file,
               let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
         // Render list art at its actual display scale rather than decoding a full cover per row.
         let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -174,23 +205,42 @@ struct ConferenceLandscape: View {
 
     var body: some View {
         let art = ConferenceScenery(conference)
-        let automatic = style.scene == "auto"
+        let automatic = style.scene == "auto" && style.mode != "photo"
         GeometryReader { geo in
             ZStack {
                 Color(red: 0.02, green: 0.12, blue: 0.15)
-                if !style.minimal, let image = image(for: automatic ? art.scene : style.scene) {
+                if style.mode == "solid" {
+                    Color(red: 0.032, green: 0.263, blue: 0.251)
+                } else if !style.minimal, let image = image(for: style.scene == "auto" ? art.scene : style.scene) {
                     Image(nsImage: image).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height,
-                               alignment: thumbnail || geo.size.width < geo.size.height * 1.5 ? .trailing : .center)
+                               alignment: style.mode != "photo" && (thumbnail || geo.size.width < geo.size.height * 1.5) ? .trailing : .center)
                         .scaleEffect(automatic ? art.zoom : 1, anchor: UnitPoint(x: art.anchor, y: 0.5))
                         .hueRotation(.degrees(automatic ? Double(art.hue) : 0))
+                        .saturation(style.mode == "ink" ? 0.08 : 1)
                     if style.mode == "daylight" { style.phase.gradient }
+                    if style.mode == "ink" {
+                        LinearGradient(colors: [Color(red: 0.24, green: 0.40, blue: 0.36).opacity(0.26),
+                                                Color(red: 0.78, green: 0.75, blue: 0.63).opacity(0.12)],
+                                       startPoint: .bottomLeading, endPoint: .topTrailing)
+                    }
+                    if style.mode == "glass" {
+                        RoundedRectangle(cornerRadius: 12).fill(.ultraThinMaterial)
+                            .environment(\.colorScheme, .dark)
+                            .mask(LinearGradient(colors: [.white, .white.opacity(0.84), .clear],
+                                                 startPoint: .leading, endPoint: .trailing))
+                        LinearGradient(colors: [.white.opacity(0.18), .clear, .white.opacity(0.09)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+                    }
+                    if style.mode == "photo" { Color.black.opacity(0.28) }
                 }
-                LinearGradient(stops: [.init(color: .black.opacity(0.34), location: 0),
+                if style.mode != "solid" {
+                    LinearGradient(stops: [.init(color: .black.opacity(0.34), location: 0),
                                        .init(color: .black.opacity(0.24), location: 0.46),
                                        .init(color: .clear, location: 0.72)],
                                startPoint: .leading, endPoint: .trailing)
-                LinearGradient(colors: [.clear, .black.opacity(0.64)], startPoint: .center, endPoint: .bottom)
+                    LinearGradient(colors: [.clear, .black.opacity(0.64)], startPoint: .center, endPoint: .bottom)
+                }
             }
             .clipped()
         }

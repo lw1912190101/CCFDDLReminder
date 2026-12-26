@@ -79,6 +79,25 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
     public var raw_timezone: String?
     public var catalog_name: String?
     public var journal_id: String?
+    /// Publisher supplied date only. The internal last second is strictly for sorting/expiry.
+    public var issue_day: String?
+    public var isIssue: Bool { issue_day != nil && guid.hasPrefix("issue:") }
+
+    public static func dayStart(_ day: String) -> Date? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard day.count == 10, parts.count == 3, (1900...9999).contains(parts[0]),
+              (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        let cal = Calendar(identifier: .gregorian)
+        let comp = DateComponents(year: parts[0], month: parts[1], day: parts[2])
+        guard comp.isValidDate(in: cal) else { return nil }
+        return cal.date(from: comp)
+    }
+
+    func issueDays(_ now: Date) -> Int? {
+        guard let day = issue_day, let target = Self.dayStart(day) else { return nil }
+        let cal = Calendar(identifier: .gregorian)
+        return cal.dateComponents([.day], from: cal.startOfDay(for: now), to: target).day
+    }
 
     public var originalDeadlineText: String? {
         guard let raw = raw_deadline, let tz = raw_timezone else { return nil }
@@ -200,6 +219,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 统一中文截止类型文案
     public var displayType: String {
+        if isIssue { return "特刊截稿" }
         guard isCustom else { return Self.localizedDeadlineType(type) }
         return journal_id == nil ? "自定义" : "期刊特刊"
     }
@@ -236,7 +256,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 用于顶部菜单栏的精简会议名（如 "ACM SIGGRAPH 2027" -> "SIGGRAPH"，"ICML 2027" -> "ICML"）
     public var shortConferenceName: String {
-        if isCustom { return conference.count > 14 ? String(conference.prefix(13)) + "…" : conference }
+        if isCustom || isIssue { return conference.count > 14 ? String(conference.prefix(13)) + "…" : conference }
         var text = baseConferenceName
         // 去掉常见前缀机构词
         for prefix in Self.organizationPrefixes {
@@ -254,6 +274,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 剩余时间详细描述（如 "3 天 5 时"、"12 小时"、"45 分钟"）
     public func remaining(now: Date = Date()) -> String {
+        if let days = issueDays(now) { return days < 0 ? "已截止" : days == 0 ? "今日" : "\(days) 天" }
         guard let dl = deadlineDate else { return "未知" }
         let delta = dl.timeIntervalSince(now)
         if delta <= 0 { return "已截止" }
@@ -274,6 +295,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 顶部菜单栏紧凑倒计时（如 "3天"、"12时"、"45分"）
     public func compactRemaining(now: Date = Date()) -> String {
+        if let days = issueDays(now) { return days < 0 ? "已过" : days == 0 ? "今日" : "\(days)天" }
         guard let dl = deadlineDate else { return "" }
         let delta = dl.timeIntervalSince(now)
         if delta <= 0 { return "已截止" }
@@ -293,6 +315,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 剩余天数（用于小组件大字倒计时）
     public func remainingDays(now: Date = Date()) -> Int {
+        if let days = issueDays(now) { return max(0, days) }
         guard let dl = deadlineDate else { return 0 }
         let delta = dl.timeIntervalSince(now)
         return max(0, Int(delta) / 86400)
@@ -374,7 +397,8 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         if let loc = location, !loc.isEmpty { descParts.append("地点：\(loc)") }
         let local = DateFormatter()
         local.dateFormat = "yyyy-MM-dd HH:mm:ss ZZZZ"
-        descParts.append("本地截止时间：\(local.string(from: dl))")
+        if let day = issue_day { descParts.append("截稿日 \(day)（仅公布日期，具体时区请核对征稿原文）") }
+        else { descParts.append("本地截止时间：\(local.string(from: dl))") }
         if let raw = originalDeadlineText { descParts.append("原始截止时间：\(raw)") }
         if let url = preferredURL { descParts.append("官网：\(url.absoluteString)") }
         let description = descParts.joined(separator: "\n")
@@ -388,6 +412,15 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
             "DTEND:\(dtEnd)",
             "SUMMARY:\(escape(summary))",
         ]
+        if let day = issue_day, let start = Self.dayStart(day),
+           let next = Calendar(identifier: .gregorian).date(byAdding: .day, value: 1, to: start) {
+            local.locale = Locale(identifier: "en_US_POSIX")
+            local.calendar = Calendar(identifier: .gregorian)
+            local.dateFormat = "yyyyMMdd"
+            lines[3] = "DTSTART;VALUE=DATE:" + local.string(from: start)
+            lines[4] = "DTEND;VALUE=DATE:" + local.string(from: next)
+            lines.append("TRANSP:TRANSPARENT")
+        }
         if !description.isEmpty {
             lines.append("DESCRIPTION:\(escape(description))")
         }
@@ -399,12 +432,12 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         }
         lines.append(contentsOf: [
             "BEGIN:VALARM",
-            "TRIGGER;RELATED=END:-P3D",
+            isIssue ? "TRIGGER:-P3D" : "TRIGGER;RELATED=END:-P3D",
             "ACTION:DISPLAY",
             "DESCRIPTION:\(escape(summary)) 还有 3 天截止",
             "END:VALARM",
             "BEGIN:VALARM",
-            "TRIGGER;RELATED=END:-P1D",
+            isIssue ? "TRIGGER:-P1D" : "TRIGGER;RELATED=END:-P1D",
             "ACTION:DISPLAY",
             "DESCRIPTION:\(escape(summary)) 明天截止",
             "END:VALARM",
@@ -592,6 +625,14 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var list_style = "scenery"
     public static let artScenes = ["glacier", "karst", "alpine", "canyon", "sakura", "falls",
                                    "volcano", "autumn", "coast", "dunes", "winter", "cloudsea"]
+    public static let extraScenes = ["spring","summer","fall","frost","bamboo","moonlake",
+                                     "snowpeak","lavender","grassland","aurora","bay","maple"]
+    public var issue_sync = true
+    public var ignored_issues: [String] = []
+    public var journal_profiles: [String: [String: String]] = [:]
+    public var widget_scale = 100
+    public var widget_opacity = 100
+    public var widget_layout = "standard"
     public var art_mode = "scenery"
     public var art_scene = "auto"
     public var followed_journals: [String] = []
@@ -605,6 +646,8 @@ public struct Preferences: Codable, Equatable, Sendable {
         var copy = self
         copy.custom_journals = []
         copy.followed_journals = []
+        copy.journal_profiles = [:]
+        copy.ignored_issues = []
         return copy
     }
 
@@ -616,6 +659,10 @@ public struct Preferences: Codable, Equatable, Sendable {
         previous.art_mode = art_mode
         previous.art_scene = art_scene
         previous.widget_starred_only = widget_starred_only
+        previous.widget_scale = widget_scale
+        previous.widget_opacity = widget_opacity
+        previous.widget_layout = widget_layout
+        previous.issue_sync = issue_sync
         previous.menubar_display_mode = menubar_display_mode
         previous.max_menu_items = max_menu_items
         previous.skipped_release_version = skipped_release_version
@@ -626,7 +673,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         var result = remote
         if !deadline_overrides.isEmpty {
             for index in result.indices {
-                guard let change = deadline_overrides[result[index].id] else { continue }
+                guard !result[index].isIssue, let change = deadline_overrides[result[index].id] else { continue }
                 if let date = change.deadline_ts {
                     result[index].deadline_ts = date
                     result[index].deadline = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: date))
@@ -668,6 +715,18 @@ public struct Preferences: Codable, Equatable, Sendable {
 
     public init() {}
 
+    static func validProfile(_ fields: [String:String]) -> Bool {
+        let allowed = Set(["website","submission","scope","indexing","cas","jcr","impact","year","oa","fee","review","source"])
+        guard Set(fields.keys).isSubset(of: allowed) else { return false }
+        for key in ["website", "submission", "source"] {
+            guard let value = fields[key], !value.isEmpty else { continue }
+            guard !value.contains("\\"), let url = URL(string: value), url.host?.isEmpty == false,
+                  ["http", "https"].contains(url.scheme?.lowercased()), url.user == nil, url.password == nil,
+                  !value.contains(where: { $0.isWhitespace }) else { return false }
+        }
+        return true
+    }
+
     public static func validTime(_ ts: Double) -> Bool {
         ts.isFinite && ts > 0 && ts < 253402300800
     }
@@ -702,6 +761,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         case starred_ids, hidden_ids, widget_starred_only, skipped_release_version
         case theme, list_style, notify_starred, custom_deadlines, deadline_overrides
         case art_mode, art_scene, followed_journals, custom_journals
+        case issue_sync, ignored_issues, journal_profiles, widget_scale, widget_opacity, widget_layout
     }
 
     public init(from decoder: Decoder) throws {
@@ -728,14 +788,25 @@ public struct Preferences: Codable, Equatable, Sendable {
         list_style = try c.decodeIfPresent(String.self, forKey: .list_style) ?? d.list_style
         art_mode = try c.decodeIfPresent(String.self, forKey: .art_mode) ?? d.art_mode
         art_scene = try c.decodeIfPresent(String.self, forKey: .art_scene) ?? d.art_scene
+        issue_sync = try c.decodeIfPresent(Bool.self, forKey: .issue_sync) ?? true
+        ignored_issues = try c.decodeIfPresent([String].self, forKey: .ignored_issues) ?? []
+        journal_profiles = try c.decodeIfPresent([String:[String:String]].self, forKey: .journal_profiles) ?? [:]
+        widget_scale = try c.decodeIfPresent(Int.self, forKey: .widget_scale) ?? 100
+        widget_opacity = try c.decodeIfPresent(Int.self, forKey: .widget_opacity) ?? 100
+        widget_layout = try c.decodeIfPresent(String.self, forKey: .widget_layout) ?? "standard"
         followed_journals = try c.decodeIfPresent([String].self, forKey: .followed_journals) ?? []
         custom_journals = try c.decodeIfPresent([Journal].self, forKey: .custom_journals) ?? []
         notify_starred = try c.decodeIfPresent(Bool.self, forKey: .notify_starred) ?? d.notify_starred
         custom_deadlines = try c.decodeIfPresent([CustomDeadline].self, forKey: .custom_deadlines) ?? []
         deadline_overrides = try c.decodeIfPresent([String: DeadlineOverride].self, forKey: .deadline_overrides) ?? [:]
         guard ["system", "light", "dark"].contains(theme), ["scenery", "plain"].contains(list_style),
-              ["scenery", "daylight", "minimal"].contains(art_mode),
-              art_scene == "auto" || Self.artScenes.contains(art_scene),
+              ["scenery", "daylight", "minimal", "season", "ink", "solid", "glass", "photo"].contains(art_mode),
+              ["standard", "compact", "issues"].contains(widget_layout),
+              (85...125).contains(widget_scale), (30...100).contains(widget_opacity),
+              ignored_issues.allSatisfy({ $0.hasPrefix("issue:") }),
+              journal_profiles.keys.allSatisfy(Journal.validID),
+              journal_profiles.values.allSatisfy(Self.validProfile),
+              art_scene == "auto" || Self.artScenes.contains(art_scene) || Self.extraScenes.contains(art_scene),
               Set(followed_journals).count == followed_journals.count,
               followed_journals.allSatisfy(Journal.validID),
               Set(custom_journals.map(\.id)).count == custom_journals.count,
@@ -761,6 +832,7 @@ public final class SharedDataStore {
     public let appSupportDir: URL
     public let dataFile: URL
     public let preferencesFile: URL
+    public var backgroundFile: URL { appSupportDir.appendingPathComponent("background.jpg") }
 
     private init() {
         let home: URL
@@ -793,7 +865,7 @@ public final class SharedDataStore {
     }
 
     public static func timeline(for item: ConferenceItem, in items: [ConferenceItem]) -> [ConferenceItem] {
-        if item.isCustom { return [item] }
+        if item.isCustom || item.isIssue { return [item] }
         return items.filter {
             !$0.isCustom && $0.conference == item.conference && $0.category.abbr == item.category.abbr
                 && $0.deadline_ts != nil
@@ -807,6 +879,16 @@ public final class SharedDataStore {
         var alerts: [(item: ConferenceItem, hours: Int, date: Date)] = []
         for item in items where ids.contains(item.id) {
             guard let deadline = item.deadlineDate else { continue }
+            if let day = item.issue_day, let start = ConferenceItem.dayStart(day) {
+                let cal = Calendar(identifier: .gregorian)
+                for days in [3, 1, 0] {
+                    guard let on = cal.date(byAdding: .day, value: -days, to: start),
+                          let when = cal.date(bySettingHour: prefs.notify_hour, minute: prefs.notify_minute, second: 0, of: on),
+                          when > now else { continue }
+                    alerts.append((item, days * 24, when))
+                }
+                continue
+            }
             for hours in [72, 24, 6, 1] {
                 let date = deadline.addingTimeInterval(-Double(hours * 3600))
                 if date > now { alerts.append((item, hours, date)) }
@@ -834,7 +916,7 @@ public final class SharedDataStore {
             guard let ts = item.deadline_ts, ts.isFinite, ts > nowTs else { return false }
             if !hidden.isEmpty && hidden.contains(item.id) { return false }
 
-            if item.isCustom { return true }
+            if item.isCustom || item.isIssue { return true }
             guard prefs.acceptsDeadlineType(item.type) else { return false }
 
             // 手动关注优先于自动发现规则。隐藏和截止类型对两种模式都生效。
@@ -881,6 +963,7 @@ public final class SharedDataStore {
         let horizon = nowTs + Double(max(1, prefs.remind_days_ahead)) * 86400
         return filter(items, with: prefs, now: now).filter { item in
             guard let ts = item.deadline_ts else { return false }
+            if let days = item.issueDays(now) { return (0...prefs.remind_days_ahead).contains(days) }
             return ts > nowTs && ts <= horizon
         }
     }
@@ -897,9 +980,10 @@ public final class SharedDataStore {
     }
 
     /// 供桌面小组件读取的展示条目（遵循收藏优先开关，否则返回全部符合筛选的未来截止）
-    public func widgetItems(now: Date = Date()) -> [ConferenceItem] {
+    public func widgetItems(now: Date = Date(), issuesOnly: Bool = false) -> [ConferenceItem] {
         let prefs = loadPreferences()
-        let items = prefs.applyingLocalChanges(to: loadData()?.items ?? [])
+        var items = prefs.applyingLocalChanges(to: loadData()?.items ?? [])
+        if issuesOnly || prefs.widget_layout == "issues" { items.removeAll { $0.journal_id == nil } }
         if prefs.widget_starred_only {
             let favs = starred(items, with: prefs, now: now)
             if !favs.isEmpty { return favs }
@@ -933,7 +1017,7 @@ public final class SharedDataStore {
     }
 
     public static func missingConferences(_ names: [String], in items: [ConferenceItem]) -> [String] {
-        let visible = Set(items.filter { !$0.isCustom }.flatMap { conferenceNames($0.conference, baseName: $0.baseConferenceName) })
+        let visible = Set(items.filter { !$0.isCustom && !$0.isIssue }.flatMap { conferenceNames($0.conference, baseName: $0.baseConferenceName) })
         return names.filter { !visible.contains($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) }
     }
 
@@ -942,7 +1026,7 @@ public final class SharedDataStore {
         let hidden = Set(prefs.hidden_ids)
         var result: [String: ConferenceItem] = [:]
         for item in items {
-            guard !item.isCustom, let ts = item.deadline_ts, ts.isFinite, ts > now.timeIntervalSince1970,
+            guard !item.isCustom, !item.isIssue, let ts = item.deadline_ts, ts.isFinite, ts > now.timeIntervalSince1970,
                   prefs.acceptsDeadlineType(item.type), !hidden.contains(item.id) else { continue }
             let key = item.baseConferenceName.lowercased()
             if ts < (result[key]?.deadline_ts ?? .infinity) {

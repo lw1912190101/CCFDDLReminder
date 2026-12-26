@@ -26,9 +26,11 @@ const PRESETS = {
 const PANE_META = {
   catalog: ['会议库', ''],
   journals: ['期刊库', ''],
+  issues: ['特刊发现', '关注期刊或收藏特刊可加入日程。待复核和已忽略的条目暂停提醒。'],
+  calendar: ['截止日历', '按当前筛选汇总未来截止。特刊按公布日期列出，会议与个人截止使用本地时间。'],
   appearance: ['外观', '调整倒计时面板、桌面小组件和侧栏的配色与山景。选择后自动保存。'],
   deadlines: ['个人截止', '添加自定义事项。要修改会议日期或备注，请在倒计时面板展开对应日程。'],
-  transfer: ['导入与导出', '在设备间迁移偏好设置，或将截止日期添加到日历。'],
+  transfer: ['备份与同步', '恢复历史版本、在设备间迁移设置，或将截止日期订阅到本机日历。'],
   filters: ['筛选规则', '按 CCF 级别、学科领域、截止类型与关键词做精细规则组合。'],
   reminders: ['提醒与任务栏', '配置 Windows 任务栏倒计时胶囊条、桌面悬浮小组件、系统通知与开机自启。'],
   updates: ['软件更新', '检查 GitHub 最新稳定版，替换安装保留本地设置与收藏。'],
@@ -41,7 +43,7 @@ function renderSidebar() {
   const next = state.filtered[0];
   const foot = byId('verFoot');
   const {art, scene} = document.documentElement.dataset;
-  const key = JSON.stringify([next?.id, next?.deadline_ts, next && displayName(next), art, scene]);
+  const key = JSON.stringify([next?.id, next?.deadline_ts, next?.day, state.photoVersion, next && displayName(next), art, scene]);
   if (foot.dataset.key !== key) {
     foot.dataset.key = key;
     const artLayer = landscapeMarkup(next?.conference || 'ICML');
@@ -49,8 +51,11 @@ function renderSidebar() {
       <span>${esc(itemTypeLabel(next, state.deadlineTypeLabels))} · <span data-ts></span></span>`
       : artLayer + 'CCF DDL　v' + esc(state.currentVersion);
   }
-  if (next) foot.querySelector('[data-ts]').textContent = formatRemaining(next.deadline_ts, state.nowMs);
+  if (next) foot.querySelector('[data-ts]').textContent = eventRemaining(next,state.nowMs);
   const count = state.preferences.followed_journals?.length || 0;
+  const issueCount = state.issues.filter(i => !state.preferences.ignored_issues.includes(i.id)).length;
+  byId('navIssuesBadge').textContent = issueCount;
+  byId('navIssuesBadge').hidden = !issueCount;
   byId('navJournalBadge').hidden = !count;
   byId('navJournalBadge').textContent = count;
   byId('newJournal').hidden = activePane !== 'journals';
@@ -81,6 +86,8 @@ function render() {
   body.scrollTop = 0;
   if (activePane === 'catalog') renderCatalog(body);
   else if (activePane === 'journals') renderJournals(body);
+  else if (activePane === 'issues') renderIssues(body);
+  else if (activePane === 'calendar') renderCalendar(body);
   else if (activePane === 'appearance') renderAppearance(body);
   else if (activePane === 'deadlines') renderDeadlines(body);
   else if (activePane === 'transfer') renderTransfer(body);
@@ -270,7 +277,7 @@ function updateCatalogList(keepScroll = false) {
             </div>
             <div class="cat-right">
               ${next ? `
-                <div class="cat-dl mono" style="color:var(--accent);"><span data-ts="${next.deadline_ts}">${esc(formatRemaining(next.deadline_ts, state.nowMs))}</span></div>
+                <div class="cat-dl mono" style="color:var(--accent);"><span data-ts="${next.deadline_ts}">${esc(eventRemaining(next,state.nowMs))}</span></div>
                 <div class="cat-dl-type">${esc((state.deadlineTypeLabels && state.deadlineTypeLabels[next.type]) || next.type)}</div>
               ` : `<div class="hint" style="font-size:10.5px;">暂无匹配截止</div>`}
             </div>
@@ -479,17 +486,32 @@ function renderReminders(body) {
           <option value="large" ${p.desktop_widget_size === 'large' ? 'selected' : ''}>大尺寸（主倒计时 + 4 场列表）</option>
         </select>
       </div>
+      <div class="form-row">
+        <label for="widgetLayout">组件布局</label>
+        <select class="form-input" id="widgetLayout">
+          <option value="standard">标准倒计时</option><option value="compact">紧凑列表</option>
+          <option value="issues">仅期刊特刊</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="widgetScale">组件字号</label>
+        <label class="range-pair"><input id="widgetScale" type="range" min="85" max="125" step="5"><output></output></label>
+      </div>
+      <div class="form-row">
+        <label for="widgetOpacity">组件不透明度</label>
+        <label class="range-pair"><input id="widgetOpacity" type="range" min="30" max="100" step="5"><output></output></label>
+      </div>
       <label class="check-row"><input type="checkbox" id="chkWidgetTop" ${p.desktop_widget_always_on_top ? 'checked' : ''}/> 小组件始终置顶</label>
       <div class="form-row">
-        <label class="check-row"><input type="checkbox" id="chkWidgetStar" ${p.widget_starred_only ? 'checked' : ''}/> 小组件优先展示已收藏会议</label>
+        <label class="check-row"><input type="checkbox" id="chkWidgetStar" ${p.widget_starred_only ? 'checked' : ''}/> 小组件优先展示已收藏日程</label>
         <button id="btnResetWidget" class="btn">重置小组件位置</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-title">启动与系统通知</div>
-      <label class="check-row"><input type="checkbox" id="chkStarNotify" ${p.notify_starred ? 'checked' : ''}/> 收藏项目在截止前 72、24、6、1 小时分别提醒</label>
-      <span class="hint">请保持应用在托盘运行，并允许 Windows 发送通知。</span>
+      <label class="check-row"><input type="checkbox" id="chkStarNotify" ${p.notify_starred ? 'checked' : ''}/> 已收藏的会议与个人截止提前 72、24、6、1 小时提醒</label>
+      <span class="hint">收藏特刊按公布日期，提前 3 天、1 天和当天按下方时间提醒。请保持应用在托盘运行。</span>
       <label class="check-row"><input type="checkbox" id="chkBoot" ${p.launch_at_login ? 'checked' : ''}/> 开机登录 Windows 时自动启动</label>
       <div class="form-row">
         <span>提前提醒窗口（天）</span>
@@ -531,6 +553,12 @@ function renderReminders(body) {
   byId('btnResetBar').onclick = () => window.ccfApi.resetTaskbarBarPosition();
   byId('chkWidget').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_enabled: e.target.checked });
   byId('selWidgetSize').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_size: e.target.value });
+  byId('widgetLayout').onchange = e => window.ccfApi.savePreferences({widget_layout:e.target.value});
+  for (const [id,key] of [['widgetScale','widget_scale'],['widgetOpacity','widget_opacity']]) {
+    const control = byId(id);
+    control.oninput = () => { control.nextElementSibling.textContent = control.value + '%'; };
+    control.onchange = () => window.ccfApi.savePreferences({[key]:control.valueAsNumber});
+  }
   byId('chkWidgetTop').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_always_on_top: e.target.checked });
   byId('chkWidgetStar').onchange = (e) => window.ccfApi.savePreferences({ widget_starred_only: e.target.checked });
   byId('chkBoot').onchange = (e) => window.ccfApi.savePreferences({ launch_at_login: e.target.checked });
@@ -556,9 +584,15 @@ function updateReminderStatus() {
     state.lastFetchedAt ? '最近同步 ' + new Date(state.lastFetchedAt).toLocaleString() : '尚未同步');
   byId('btnSyncNow').disabled = state.isUpdating;
   byId('btnSyncNow').textContent = state.isUpdating ? '正在同步…' : '立即更新会议数据';
-  byId('inpTime').disabled = !state.preferences.notify_daily;
+  byId('inpTime').disabled = !state.preferences.notify_daily && !state.preferences.notify_starred;
   byId('chkTaskbarBar').checked = state.preferences.taskbar_bar_enabled;
   byId('chkWidget').checked = state.preferences.desktop_widget_enabled;
+  byId('widgetLayout').value = state.preferences.widget_layout;
+  for (const [id,key] of [['widgetScale','widget_scale'],['widgetOpacity','widget_opacity']]) {
+    const control = byId(id);
+    if (document.activeElement !== control) control.value = state.preferences[key];
+    control.oninput();
+  }
 }
 
 // MARK: - 4. 软件更新 & 5. 关于
@@ -760,6 +794,7 @@ function renderTransfer(body) {
       </div>
     </section>
     <div id="transferStatus" class="notice" role="status"></div>`;
+  renderServices(body);
   updateExportButtons();
   const actions = {
     exportPreferences: () => window.ccfApi.exportPreferences(),
@@ -792,6 +827,7 @@ function switchPane(request) {
   editingId = pane === 'deadlines' && typeof request.id === 'string' ? request.id : null;
   specialJournal = pane === 'deadlines' && request?.journalId
     ? state?.journals?.find(j => j.id === request.journalId) : null;
+  if (pane === 'issues' && request?.journalId) Object.assign(discovery,{journal:request.journalId,scope:'all',search:''});
   activePane = pane;
   render();
 }
@@ -816,8 +852,13 @@ function applyState(next) {
     for (const span of body.querySelectorAll('[data-ts]')) {
       span.textContent = formatRemaining(Number(span.dataset.ts), state.nowMs);
     }
+  } else if (activePane === 'calendar') {
+    if (changed(prev.filtered,state.filtered) || keysChanged(['starred_ids']) || dateKey(prev.nowMs) !== dateKey(state.nowMs)) updateCalendar();
+  } else if (activePane === 'issues') {
+    if (changed(prev.issues,state.issues) || changed(prev.issueSources,state.issueSources) || prev.checkingIssues !== state.checkingIssues ||
+        keysChanged(['followed_journals','ignored_issues','issue_sync','starred_ids','journal_profiles'])) updateIssues(true);
   } else if (activePane === 'journals') {
-    if (keysChanged(['followed_journals','custom_journals','custom_deadlines'])) updateJournalList(true);
+    if (changed(prev.issues,state.issues) || keysChanged(['followed_journals','custom_journals','custom_deadlines','journal_profiles'])) updateJournalList(true);
   } else if (activePane === 'appearance') {
     updateAppearance();
   } else if (activePane === 'filters') {
@@ -829,13 +870,13 @@ function applyState(next) {
   } else if (activePane === 'reminders') updateReminderStatus();
   else if (activePane === 'deadlines' && (prev.lastFetchedAt !== state.lastFetchedAt ||
     keysChanged(['custom_deadlines','deadline_overrides']))) updateSavedDeadlines();
-  else if (activePane === 'transfer') updateExportButtons();
+  else if (activePane === 'transfer') { updateExportButtons(); updateServices(); }
   else if (activePane === 'updates' && changed(prev.softwareUpdate, state.softwareUpdate)) renderUpdates(body);
 }
 
 document.addEventListener('keydown', event => {
   if (!event.ctrlKey || event.key.toLowerCase() !== 'f' || event.isComposing || document.querySelector('dialog[open]')) return;
-  const input = byId('catSearchInput') || byId('journalSearch');
+  const input = byId('catSearchInput') || byId('journalSearch') || byId('issueSearch');
   if (input) {
     event.preventDefault();
     input.focus();

@@ -115,12 +115,49 @@ function bindSearch(input, update) {
 }
 
 function itemTypeLabel(item, labels) {
+  if (item.type === 'Issue') return '特刊全文截稿';
   return item.journal_id ? '期刊特刊' : (labels?.[item.type] || item.type);
+}
+
+// A date-only deadline denotes a local calendar day, never a guessed cut-off time.
+function dateKey(value) {
+  const d = new Date(value);
+  return [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n => String(n).padStart(2,'0')).join('-');
+}
+
+function isDay(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value;
+}
+
+function daysApart(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+}
+
+function eventDay(item) {
+  return item.day || dateKey(item.deadline_ts * 1000);
+}
+
+function eventTime(item) {
+  return item.day ? item.day + ' · 仅公布日期' : fmtLocal(item.deadline_ts);
+}
+
+function eventRemaining(item, nowMs, compact = false) {
+  if (!item.day) return (compact ? formatCompactRemaining : formatRemaining)(item.deadline_ts,nowMs);
+  const days = daysApart(dateKey(nowMs),item.day);
+  return days < 0 ? '已截止' : days === 0 ? '今日截稿' : days + (compact ? '天' : ' 天');
+}
+
+function eventUrgency(item, nowMs) {
+  if (!item.day) return getUrgency(item.deadline_ts, nowMs);
+  const days = daysApart(dateKey(nowMs),item.day);
+  return days < 0 ? 'expired' : days < 3 ? 'critical' : days < 7 ? 'soon' : days < 30 ? 'upcoming' : 'later';
 }
 
 if (typeof module !== 'undefined') {
   module.exports = {
     extractBaseConferenceName, shortConferenceName, formatRemaining, formatCompactRemaining,
     getUrgency, fmtLocal, displayName, searchAliases, itemTypeLabel,
+    dateKey, isDay, daysApart, eventDay, eventTime, eventRemaining, eventUrgency,
   };
 }

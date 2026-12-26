@@ -20,7 +20,8 @@ const {
 } = require('electron');
 
 const parser = require('./parser');
-const { displayName } = require('./renderer/format');
+const { displayName, eventDay, eventRemaining, eventUrgency, dateKey, daysApart } = require('./renderer/format');
+const { setupLocalServices } = require('./local-services');
 const { DataStore } = require('./store');
 
 const gotLock = app.requestSingleInstanceLock();
@@ -50,10 +51,11 @@ function appVersion() {
 function stateFor(win, snap) {
   if (win === taskbarBarWin || win === widgetWin) {
     const { primary, nowMs, isUpdating, preferences, deadlineTypeLabels, widgetItems } = snap;
-    const { art_mode, art_scene, desktop_widget_size, menubar_display_mode, theme } = preferences;
+    const { art_mode, art_scene, desktop_widget_size, menubar_display_mode, theme, widget_scale, widget_opacity, widget_layout } = preferences;
     return {
       primary, nowMs, isUpdating, deadlineTypeLabels,
-      preferences: { art_mode, art_scene, desktop_widget_size, menubar_display_mode, theme },
+      photoVersion:snap.photoVersion,
+      preferences: { art_mode, art_scene, desktop_widget_size, menubar_display_mode, theme, widget_scale, widget_opacity, widget_layout },
       widgetItems: win === widgetWin ? widgetItems : [],
     };
   }
@@ -85,7 +87,7 @@ async function updateTrayPresentation(snap) {
     const lines = topList.map((it) => {
       const tag = it.ccf && it.ccf.ccf ? `[${it.ccf.ccf}] ` : '';
       const tLabel = parser.deadlineTypeLabel(it);
-      return `${tag}${displayName(it)} (${tLabel}) · ${parser.formatRemaining(it.deadline_ts, snap.nowMs)}`;
+      return `${tag}${displayName(it)} (${tLabel}) · ${eventRemaining(it,snap.nowMs)}`;
     });
     tray.setToolTip(`CCF 会议截止提醒\n${lines.join('\n')}`);
   } else {
@@ -107,10 +109,10 @@ async function updateTrayPresentation(snap) {
   }
 
   const sec = Math.max(0, Math.floor((primary.deadline_ts || 0) - snap.nowMs / 1000));
-  const days = Math.floor(sec / 86400);
+  const days = primary.day ? daysApart(dateKey(snap.nowMs),primary.day) : Math.floor(sec / 86400);
   const hours = Math.floor(sec / 3600);
-  const badgeText = hours < 1 ? (sec < 60 ? '<1m' : Math.floor(sec / 60) + 'm') : days >= 1 ? (days > 99 ? '99+' : `${days}`) : `${Math.max(1, hours)}h`;
-  const urgency = parser.getUrgency(primary.deadline_ts, snap.nowMs);
+  const badgeText = primary.day ? (days > 99 ? '99+' : String(days)) : hours < 1 ? (sec < 60 ? '<1m' : Math.floor(sec / 60) + 'm') : days >= 1 ? (days > 99 ? '99+' : `${days}`) : `${Math.max(1, hours)}h`;
+  const urgency = eventUrgency(primary,snap.nowMs);
   const bg = urgency === 'critical' || urgency === 'expired'
     ? '#b83b24'
     : (urgency === 'soon' ? '#b55211' : '#095f55');
@@ -445,6 +447,8 @@ function buildQuickContextMenu() {
     { label: '打开会议面板', click: () => togglePopover(tray ? tray.getBounds() : null) },
     { label: '浏览 CCF 会议库…', click: () => openSettingsWindow('catalog') },
     { label: '浏览期刊库…', click: () => openSettingsWindow('journals') },
+    { label: '特刊发现…', click: () => openSettingsWindow('issues') },
+    { label: '截止日历…', click: () => openSettingsWindow('calendar') },
     { type: 'separator' },
     {
       label: store.preferences.taskbar_bar_enabled ? '隐藏任务栏倒计时条' : '显示任务栏倒计时条',
@@ -514,7 +518,9 @@ function sendDeadlineNotification(title, body, clickUrl) {
 }
 
 function checkStarredNotifications() {
-  store.notifyStarred((item, hours) => {
+  store.notifyStarred((item, hours, days) => {
+    if (item.day) return sendDeadlineNotification('收藏特刊 · ' + (days ? '还有 ' + days + ' 天' : '今日截稿'),
+      item.conference + ' · ' + item.day + '，具体时刻请查看原文。', item.website);
     const label = parser.deadlineTypeLabel(item);
     return sendDeadlineNotification(
       '收藏提醒 · ' + displayName(item) + ' 将在 ' + hours + ' 小时内截止',
@@ -536,7 +542,9 @@ function checkDailyNotificationTick() {
   const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   if (store.meta.lastNotifiedDate === todayKey) return;
 
-  const upcoming = store.getUpcomingItems(now.getTime());
+  const upcoming = store.getUpcomingItems(now.getTime()).filter(item =>
+    !item.day || (!item.stale && !(store.preferences.notify_starred && store.preferences.starred_ids.includes(item.id)
+      && [3,1,0].includes(daysApart(todayKey,item.day)))));
   if (!upcoming.length) return;
 
   store.meta.lastNotifiedDate = todayKey;
@@ -546,7 +554,7 @@ function checkDailyNotificationTick() {
   const lines = upcoming.slice(0, 4).map((it) => {
     const tag = it.ccf && it.ccf.ccf ? `[CCF-${it.ccf.ccf}] ` : '';
     const tLabel = parser.deadlineTypeLabel(it);
-    return `${tag}${displayName(it)} · ${tLabel} · ${parser.formatRemaining(it.deadline_ts, now.getTime())}`;
+    return `${tag}${displayName(it)} · ${tLabel} · ${eventRemaining(it,now.getTime())}`;
   });
   if (upcoming.length > 4) lines.push(`以及其余 ${upcoming.length - 4} 项临近截止`);
 
@@ -555,6 +563,15 @@ function checkDailyNotificationTick() {
     lines.join('\n'),
     first.website || first.link
   );
+}
+
+async function triggerIssueRefresh() {
+  if (store.checkingIssues) return;
+  const pending = store.refreshIssues();
+  broadcastState();
+  await pending;
+  broadcastState();
+  checkStarredNotifications();
 }
 
 async function triggerDataRefresh() {
@@ -590,6 +607,7 @@ async function importPreferences() {
       buttons: ['取消', '导入'], defaultId: 0, cancelId: 0,
     });
     if (confirmation.response !== 1) return { ok: false, canceled: true };
+    if (store.preferences.art_mode === 'photo') delete prefs.art_mode;
     store.savePreferences(prefs);
     nativeTheme.themeSource = store.preferences.theme;
     broadcastState();
@@ -619,8 +637,20 @@ async function exportFile(defaultPath, name, content, count) {
 function setupIPC() {
   ipcMain.handle('ccf:getState', event => stateFor(BrowserWindow.fromWebContents(event.sender), store.getSnapshot(appVersion())));
   ipcMain.handle('ccf:importPreferences', importPreferences);
+  ipcMain.handle('ccf:refreshIssues', async () => {
+    await triggerIssueRefresh();
+    return store.getSnapshot(appVersion());
+  });
   ipcMain.handle('ccf:exportPreferences', () => exportFile('preferences.json', '偏好设置',
     JSON.stringify(parser.portablePreferences(store.preferences), null, 2)));
+  ipcMain.handle('ccf:exportCalendar', (_,ids,prefix) => {
+    if (!Array.isArray(ids) || typeof prefix !== 'string' || !/^\d{4}(-\d{2})?$/.test(prefix)) {
+      return {ok:false,error:'请选择有效日历范围'};
+    }
+    const selected = new Set(ids);
+    const entries = store.getFilteredItems().filter(it => selected.has(it.id) && eventDay(it).startsWith(prefix));
+    return exportFile('CCFDDL-' + prefix + '.ics','iCalendar',parser.buildICS(entries),entries.length);
+  });
   ipcMain.handle('ccf:exportBatchICS', (_, scope) => {
     const items = scope === 'starred' ? store.getStarredItems() : store.getFilteredItems();
     const filename = scope === 'starred' ? 'CCFDDL-Starred.ics' : 'CCFDDL.ics';
@@ -634,6 +664,7 @@ function setupIPC() {
 
   ipcMain.handle('ccf:savePreferences', (_, partial) => {
     store.savePreferences(partial);
+    if (partial?.issue_sync && net.isOnline() && store.issuesDue(true)) triggerIssueRefresh();
     if (partial?.theme) nativeTheme.themeSource = store.preferences.theme;
     if (['notify_starred', 'starred_ids', 'deadline_overrides', 'custom_deadlines'].some(key => Object.hasOwn(partial, key))) {
       checkStarredNotifications();
@@ -722,6 +753,7 @@ function setupIPC() {
     const tLabel = parser.deadlineTypeLabel(item);
     const parts = [`${tag}${displayName(item)} · ${tLabel}`];
     if (item.note) parts.push(`备注：${item.note}`);
+    if (item.day) parts.push('截稿日期 ' + item.day + '（未公布具体时刻）');
     if (item.deadline_ts) {
       const d = new Date(item.deadline_ts * 1000);
       parts.push(`本地截止：${d.toLocaleString()}（剩余 ${parser.formatRemaining(item.deadline_ts)}）`);
@@ -771,7 +803,7 @@ function setupIPC() {
       const tLabel = parser.deadlineTypeLabel(next);
       sendDeadlineNotification(
         'CCF 截止提醒 · 测试通知',
-        `${tag}${next.conference} · ${tLabel} · 剩余 ${parser.formatRemaining(next.deadline_ts)}`,
+        `${tag}${next.conference} · ${tLabel} · 剩余 ${eventRemaining(next,Date.now())}`,
         next.website || next.link
       );
     } else {
@@ -806,6 +838,14 @@ app.whenReady().then(() => {
   nativeTheme.themeSource = store.preferences.theme;
 
   setupIPC();
+  const checkFolder = setupLocalServices({
+    store,ipcMain,dialog,clipboard,nativeImage,settingsWindow:() => settingsWin,
+    notify:() => {
+      nativeTheme.themeSource = store.preferences.theme;
+      broadcastState();
+      checkStarredNotifications();
+    },
+  });
   setupTray();
   createPopoverWindow();
   ensureTaskbarBarWindow();
@@ -813,13 +853,19 @@ app.whenReady().then(() => {
 
   // 每分钟更新倒计时。失败后每 10 分钟重试，休眠唤醒、网络恢复时立即重试。
   let retryAfter = 0;
+  let issueRetry = 0;
   function refreshIfNeeded(forceRetry = false) {
+    if (net.isOnline() && store.issuesDue(forceRetry) && (forceRetry || Date.now() >= issueRetry)) {
+      issueRetry = Date.now() + 10 * 60 * 1000;
+      triggerIssueRefresh();
+    }
     if (store.isUpdating || !net.isOnline() || (!store.lastUpdateFailed && !store.isDataStale())) return;
     if (!forceRetry && Date.now() < retryAfter) return;
     retryAfter = Date.now() + 10 * 60 * 1000;
     triggerDataRefresh();
   }
   function tick(forceRetry = false) {
+    checkFolder();
     refreshIfNeeded(forceRetry);
     if (!store.isUpdating) broadcastState();
     checkDailyNotificationTick();

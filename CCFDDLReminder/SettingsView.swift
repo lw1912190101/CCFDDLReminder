@@ -4,10 +4,14 @@ import UserNotifications
 enum SettingsPane: String, CaseIterable, Identifiable {
     case catalog = "会议库"
     case journals = "期刊库"
+    case issues = "特刊发现"
+    case calendar = "截止日历"
     case personal = "个人日程"
     case filters = "筛选规则"
     case appearance = "外观"
+    case widgets = "桌面小组件"
     case reminders = "提醒与显示"
+    case sync = "备份与同步"
     case updates = "软件更新"
     case about = "关于"
 
@@ -15,6 +19,10 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
+        case .issues: return "newspaper"
+        case .calendar: return "calendar"
+        case .widgets: return "rectangle.3.group"
+        case .sync: return "externaldrive.badge.icloud"
         case .catalog: return "checklist"
         case .journals: return "books.vertical"
         case .appearance: return "paintpalette"
@@ -28,12 +36,16 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .catalog: return "不用背会议缩写——按 CCF 级别与 10 大学科可视化勾选你想追踪的会议。"
+        case .issues: return "关注期刊后，开放征稿的特刊会自动加入日程。也可以单独收藏。"
+        case .calendar: return "按本地日期查看会议、期刊和个人日程。"
+        case .widgets: return "在桌面右键选择“编辑小组件”，搜索 CCF 添加截止提醒或特刊组件。"
+        case .sync: return "管理偏好同步、备份、恢复与本机日历订阅。"
+        case .catalog: return "按级别与领域筛选会议。"
         case .journals: return "按领域浏览期刊，关注常用刊物，手动添加特刊截止。"
         case .appearance: return "预览菜单栏封面，选择侧栏与桌面小组件共用的山景。"
-        case .personal: return "管理自定义截止和本地修改，批量导出日历或迁移偏好设置。"
+        case .personal: return "管理个人截止、手动添加的特刊及本地改期。"
         case .filters: return "按 CCF 级别、学科领域、截止类型与关键词做精细规则组合。"
-        case .reminders: return "管理开机自启、菜单栏样式、系统通知与桌面小组件。"
+        case .reminders: return "管理开机自启、菜单栏和通知。"
         case .updates: return "获取新功能和修复，保留现有会议偏好与收藏。"
         case .about: return "纯原生 macOS 会议截止提醒，让每一次投稿都从容一点。"
         }
@@ -85,25 +97,25 @@ struct SettingsView: View {
                 }
             }
             .foregroundStyle(minimal ? Color.primary : .white).shadow(color: .black.opacity(minimal ? 0 : 0.5), radius: 3)
-            .padding(20)
+            .padding(.horizontal, 18).padding(.bottom, 14)
         }
-        .frame(width: 194, height: 191, alignment: .bottomLeading)
+        .frame(width: 194).frame(minHeight: 106, maxHeight: 191, alignment: .bottomLeading)
         .clipped()
         .mask(LinearGradient(stops: [.init(color: .clear, location: 0),
-                                     .init(color: .black, location: 0.35)], startPoint: .top, endPoint: .bottom))
+                                     .init(color: .black, location: 0.22)], startPoint: .top, endPoint: .bottom))
         .accessibilityElement(children: .combine)
     }
 
     var body: some View {
         let deadlines = store.filteredItems()
         HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 10) {
                     SummitMark()
                     Text("CCF DDL").font(.system(size: 19, weight: .bold, design: .serif))
-                }.padding(.leading, 15).padding(.top, 26).padding(.bottom, 24)
+                }.padding(.leading, 15).padding(.top, 19).padding(.bottom, 15)
                 ForEach(SettingsPane.allCases) { pane in
-                    if pane == .appearance || pane == .updates { Divider().padding(.horizontal, 10).padding(.vertical, 3) }
+                    if pane == .calendar || pane == .appearance || pane == .updates { Divider().padding(.horizontal, 10).padding(.vertical, 3) }
                     let active = selection == pane
                     Button { selection = pane } label: {
                         HStack(spacing: 10) {
@@ -124,10 +136,10 @@ struct SettingsView: View {
                         }
                         .font(.system(size: 13, weight: active ? .semibold : .regular))
                         .foregroundStyle(active ? Color.accentInk : .primary)
-                        .padding(.horizontal, 13).frame(height: 38)
+                        .padding(.horizontal, 13).frame(height: 31)
                         .background(active ? Color.pine : .clear, in: RoundedRectangle(cornerRadius: 9))
                         .contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
                 }
                 Spacer(minLength: 0)
                 sidebarArtwork(deadlines.first).padding(.horizontal, -12)
@@ -151,7 +163,7 @@ struct SettingsView: View {
                         Divider().frame(height: 22)
                         catalogCount(store.preferences.included_conferences.count, "已关注")
                         Divider().frame(height: 22)
-                        catalogCount(deadlines.filter { !$0.isCustom }.count, "待截止")
+                        catalogCount(deadlines.filter { !$0.isCustom && !$0.isIssue }.count, "待截止")
                     } else if pane == .journals {
                         Spacer()
                         catalogCount(store.journals.count, "条记录")
@@ -184,6 +196,10 @@ struct SettingsView: View {
                 }
 
                 switch pane {
+                case .issues: IssueDiscoveryView(store: store)
+                case .sync: SyncSettingsView(store: store)
+                case .widgets: WidgetSettingsView(store: store)
+                case .calendar: DeadlineCalendarView(store: store)
                 case .catalog: ConferenceCatalogView(store: store)
                 case .journals: JournalCatalogView(store: store)
                 case .appearance: AppearanceSettingsView(store: store)
@@ -209,6 +225,8 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: .ccfOpenJournals)) { _ in
             selection = .journals
         }
+        .onReceive(NotificationCenter.default.publisher(for: .ccfOpenIssues)) { _ in selection = .issues }
+        .onReceive(NotificationCenter.default.publisher(for: .ccfOpenCalendar)) { _ in selection = .calendar }
         .onReceive(NotificationCenter.default.publisher(for: .ccfOpenCatalog)) { _ in
             selection = .catalog
         }
@@ -300,14 +318,6 @@ private struct PersonalScheduleView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            Section("跨设备迁移") {
-                HStack {
-                    Button("导出偏好…") { store.exportPreferences() }
-                    Button("导入偏好…") { store.importPreferences() }
-                }
-                Text("preferences.json 包含关注名单、收藏、提醒设置和个人日程等信息。导入时会替换当前偏好，请妥善保管。")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
@@ -629,6 +639,14 @@ private struct AppearanceSettingsView: View {
     @ObservedObject var store: DataStore
     @Environment(\.landscapeStyle) private var style
     @State private var previewPhase: LandscapeStyle.Phase?
+    @State private var previewSeason: String?
+    @State private var confirmRemoval = false
+    private var previewArt: LandscapeStyle {
+        var preview = style
+        if style.mode == "daylight" { preview.phase = previewPhase ?? style.phase }
+        if style.mode == "season" { preview.scene = previewSeason ?? style.scene }
+        return preview
+    }
 
     var body: some View {
         ScrollView {
@@ -639,23 +657,31 @@ private struct AppearanceSettingsView: View {
                                  choices: [("system", "跟随系统", "circle.lefthalf.filled"),
                                            ("light", "暖纸浅色", "sun.max"),
                                            ("dark", "松墨深色", "moon")])
-                appearancePicker("封面", value: $store.preferences.art_mode,
-                                 choices: [("scenery", "山景原色", "mountain.2"),
-                                           ("daylight", "随时段", "sun.horizon"),
-                                           ("minimal", "极简", "rectangle")])
+                VStack(spacing: 7) {
+                    appearancePicker("封面", value: $store.preferences.art_mode,
+                                     choices: [("scenery", "山景", "mountain.2"), ("daylight", "随时段", "sun.horizon"),
+                                               ("season", "四季", "leaf"), ("ink", "水墨", "paintbrush")])
+                    appearancePicker("", value: $store.preferences.art_mode,
+                                     choices: [("solid", "纯色", "square.fill"), ("glass", "玻璃", "square.on.square"),
+                                               ("minimal", "极简", "rectangle"), ("photo", "自选图片", "photo")])
+                }
                 if style.mode == "daylight" { phasePicker }
                 datePicker(next)
                 if style.minimal {
                     Divider()
                     Label("面板、侧栏和小组件均已隐藏山景。", systemImage: "rectangle.slash")
                         .font(.callout).foregroundStyle(.secondary)
-                } else {
+                } else if style.mode == "season" {
+                    seasonPicker
+                } else if style.mode == "photo" {
+                    photoPicker
+                } else if style.mode != "solid" {
                     scenePicker
                 }
             }
             .padding(.horizontal, 24).padding(.bottom, 22)
         }
-        .onChange(of: style.mode) { _, _ in previewPhase = nil }
+        .onChange(of: style.mode) { _, _ in previewPhase = nil; previewSeason = nil }
         .onChange(of: style.phase) { _, _ in previewPhase = nil }
     }
 
@@ -666,7 +692,8 @@ private struct AppearanceSettingsView: View {
             ForEach(choices, id: \.0) { choice in
                 let active = value.wrappedValue == choice.0
                 Button {
-                    value.wrappedValue = choice.0
+                    if choice.0 == "photo" && !store.hasBackground { store.pickBackground() }
+                    else { value.wrappedValue = choice.0 }
                 } label: {
                     HStack(spacing: 7) {
                         Image(systemName: choice.2)
@@ -696,9 +723,8 @@ private struct AppearanceSettingsView: View {
                     HStack(spacing: 10) {
                         ConferenceDateTile(date: item?.deadlineDate ?? example,
                                            conference: item?.conference ?? "ICML", plainDate: key == "plain")
-                            .environment(\.landscapeStyle, LandscapeStyle(mode: style.mode, scene: style.scene,
-                                                                          phase: previewPhase ?? style.phase))
-                        Text(key == "plain" ? "极简日期块" : "山景日期卡")
+                            .environment(\.landscapeStyle, previewArt)
+                        Text(key == "plain" ? "极简日期块" : "跟随封面")
                         Spacer(minLength: 0)
                         if active { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.pine) }
                     }
@@ -717,7 +743,7 @@ private struct AppearanceSettingsView: View {
     }
 
     private func preview(_ item: ConferenceItem?) -> some View {
-        let art = LandscapeStyle(mode: style.mode, scene: style.scene, phase: previewPhase ?? style.phase)
+        let art = previewArt
         let ink: Color = art.minimal ? .primary : .white
         return VStack(alignment: .leading, spacing: 7) {
             HStack {
@@ -778,6 +804,48 @@ private struct AppearanceSettingsView: View {
         .font(.system(size: 11.5, weight: .medium)).buttonStyle(.plain)
     }
 
+    private var seasonPicker: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("自动切换 · 3 月入春，6 月入夏，9 月入秋，12 月入冬").font(.callout).foregroundStyle(.secondary)
+            HStack {
+                ForEach(Array(Preferences.extraScenes.prefix(4)), id: \.self) { season in
+                    let current = season == style.scene
+                    Button { previewSeason = current ? nil : season } label: {
+                        ConferenceLandscape(conference: "", thumbnail: true)
+                            .environment(\.landscapeStyle, LandscapeStyle(scene: season))
+                            .frame(height: 75)
+                            .overlay(alignment: .bottomLeading) {
+                                Text((current ? "当前 · " : "预览 · ") + (LandscapeStyle.sceneNames[season] ?? ""))
+                                    .font(.caption.bold()).foregroundStyle(.white).padding(8)
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .overlay {
+                                if previewArt.scene == season {
+                                    RoundedRectangle(cornerRadius: 12).strokeBorder(Color.pine, lineWidth: 2).padding(-3)
+                                }
+                            }
+                    }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var photoPicker: some View {
+        HStack {
+            Label(store.hasBackground ? "图片仅保存在本机" : "当前设备没有背景图，暂用内置山景", systemImage: "photo")
+                .font(.callout).foregroundStyle(.secondary)
+            Spacer()
+            Button(store.hasBackground ? "更换图片…" : "选择图片…") { store.pickBackground() }
+            if store.hasBackground {
+                Button("移除", role: .destructive) { confirmRemoval = true }
+                    .alert("移除本机背景？", isPresented: $confirmRemoval) {
+                        Button("取消", role: .cancel) {}
+                        Button("移除", role: .destructive) { store.removeBackground() }
+                    } message: { Text("只移除应用中的副本，原始图片将保留。") }
+            }
+        }
+    }
+
     private var scenePicker: some View {
         VStack(spacing: 9) {
             HStack {
@@ -796,7 +864,7 @@ private struct AppearanceSettingsView: View {
             }.font(.callout)
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 8) {
-                ForEach(ConferenceScenery.scenes, id: \.self) { scene in
+                ForEach(LandscapeStyle.allScenes, id: \.self) { scene in
                     let selected = style.scene == scene
                     Button {
                         store.preferences.art_scene = scene
@@ -873,7 +941,7 @@ struct ReminderSettingsView: View {
                 DatePicker("每日提醒时间", selection: timeBinding, displayedComponents: .hourAndMinute)
                     .disabled(!store.preferences.notify_daily)
                 Toggle("收藏日程额外提醒", isOn: $store.preferences.notify_starred)
-                Text("在收藏的日程截止前 72、24、6 和 1 小时分别收到提醒，独立于每日汇总。")
+                Text("收藏日程在截止前 72、24、6、1 小时提醒。只公布日期的特刊在提前 3 天、1 天和当天按每日提醒时间通知。")
                     .font(.caption).foregroundStyle(.secondary)
 
                 HStack(spacing: 12) {
@@ -895,19 +963,6 @@ struct ReminderSettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-            }
-
-            Section("原生桌面小组件") {
-                if !store.widgetSyncMessage.isEmpty {
-                    Label(store.widgetSyncMessage, systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(Color.ember)
-                }
-                Toggle("小组件仅展示已收藏会议", isOn: $store.preferences.widget_starred_only)
-                Label("小 / 中 / 大三种尺寸 · 点击会议直达官网", systemImage: "rectangle.3.group")
-                    .font(.callout)
-                Text("桌面右键 → 编辑小组件 → 搜索 CCF。开启“仅展示已收藏”后若暂无收藏，会自动回退到符合筛选条件的未来会议。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Section("会议数据同步") {

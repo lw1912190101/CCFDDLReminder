@@ -277,6 +277,13 @@
     }
     .hero-top .icon-btn, .hero-actions button { outline-color:currentColor; }
     .hero-note { max-width:94%; }
+    .hero-meta { min-width:0; overflow-wrap:anywhere; }
+    .hero-meta:only-child { max-width:95%; }
+    .hero-top .icon-btn { flex:none; }
+    .hero:has(.custom-title) .hero-top { margin-bottom:3px; }
+    .hero-title.custom-title { font-size:19px; line-height:1.22; }
+    .hero:has(.custom-title) .hero-count-row { padding-top:4px; }
+    .hero:has(.custom-title) .hero-date { margin-bottom:9px; }
     .hero-meta, .hero-note, .hero-count-row { text-shadow:0 1px 4px #000b; }
     .hero .landscape::after { background:linear-gradient(to right,#07151d91,transparent 90%),linear-gradient(transparent 38%,#041621a8 96%); }
     [data-art="minimal"] .hero, [data-art="minimal"] .empty-art {
@@ -358,6 +365,8 @@
       <span id="statusDot" class="status-dot" style="background:var(--green);"></span>
       <span id="footerStatus">就绪</span>
       <div class="footer-links">
+        <button id="btnCalendar" class="footer-link">日历</button>
+        <button id="btnIssues" class="footer-link">特刊</button>
         <button id="btnJournals" class="footer-link">期刊库</button>
         <button id="addDeadline" class="footer-link">＋ 个人截止</button>
         <button id="footQuit" class="footer-link">退出</button>

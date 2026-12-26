@@ -18,7 +18,7 @@ struct JournalFilter: Equatable {
     var domain = ""
     var level = ""
 
-    func matches(_ journal: Journal, followed: Set<String>) -> Bool {
+    func matches(_ journal: Journal, followed: Set<String>, extra: String = "") -> Bool {
         guard scope != .international || (!journal.isCustom && !journal.isDomestic),
               scope != .domestic || journal.isDomestic,
               language.isEmpty || language == journal.language,
@@ -29,7 +29,7 @@ struct JournalFilter: Equatable {
         let terms = query.split(whereSeparator: \.isWhitespace)
         guard !terms.isEmpty else { return true }
         let fields = [journal.abbr, journal.title, journal.category, journal.publisher, journal.level,
-                      journal.cn ?? "", journal.language ?? "",
+                      journal.cn ?? "", journal.language ?? "", extra,
                       CCFDomain.byAbbr[journal.category]?.name ?? "",
                       CCFDomain.byAbbr[journal.category]?.shortName ?? ""].joined(separator: " ")
         return terms.allSatisfy { fields.localizedStandardContains(String($0)) }
@@ -41,6 +41,9 @@ struct JournalCatalogView: View {
     @State private var filter = JournalFilter()
     @State private var editor: Editor?
     @State private var toDelete: Journal?
+    @State private var profile: Journal?
+    @State private var onlyIssues = false
+    @State private var onlyMetrics = false
     @FocusState private var searchFocused: Bool
 
     private enum Editor: Identifiable {
@@ -55,7 +58,22 @@ struct JournalCatalogView: View {
 
     var body: some View {
         let followed = Set(store.preferences.followed_journals)
-        let matches = store.journals.filter { filter.matches($0, followed: followed) }
+        let today = Calendar(identifier: .gregorian).startOfDay(for: store.now)
+        let issueIDs = Set(store.issueFeed.issues.filter {
+            $0.status == "open" && (ConferenceItem.dayStart($0.deadline) ?? .distantPast) >= today
+        }.map(\.journal_id))
+        let matches = store.journals.filter { journal in
+            let metrics = store.journalLinks[journal.id]?.metrics ?? []
+            if onlyMetrics && metrics.isEmpty { return false }
+            if onlyIssues && !issueIDs.contains(journal.id) { return false }
+            var extra = ""
+            if !filter.query.isEmpty {
+                let personal = store.preferences.journal_profiles[journal.id] ?? [:]
+                extra = (Array(personal.values) + metrics.map { $0.name + " " + $0.value + " " + $0.year })
+                    .joined(separator: " ")
+            }
+            return filter.matches(journal, followed: followed, extra: extra)
+        }
         let upcoming = Set(store.preferences.custom_deadlines.compactMap {
             $0.deadline_ts > store.now.timeIntervalSince1970 ? $0.journal_id : nil
         })
@@ -68,6 +86,8 @@ struct JournalCatalogView: View {
                         ForEach(matches) { journal in
                             JournalRow(journal: journal, followed: followed.contains(journal.id),
                                        hasUpcoming: upcoming.contains(journal.id),
+                                       hasIssues: issueIDs.contains(journal.id),
+                                       onProfile: { profile = journal },
                                        onFollow: { store.toggleJournal(journal) },
                                        onAdd: { editor = .special(journal) },
                                        onEdit: { editor = .personal(journal) },
@@ -85,12 +105,13 @@ struct JournalCatalogView: View {
             Divider()
             sourceFooter(count: matches.count)
         }
+        .sheet(item: $profile) { JournalProfileView(store: store, journal: $0) }
         .sheet(item: $editor) { target in
             switch target {
             case let .personal(journal):
                 JournalEditor(journal: journal) { saved in
                     store.saveJournal(saved)
-                    if journal == nil { filter = JournalFilter(scope: .custom) }
+                    if journal == nil { filter = JournalFilter(scope: .custom); onlyIssues = false; onlyMetrics = false }
                     editor = nil
                 }
             case let .special(journal):
@@ -124,6 +145,10 @@ struct JournalCatalogView: View {
                 .padding(.horizontal, 10).frame(height: 33)
                 .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(searchFocused ? Color.pine : .primary.opacity(0.07)))
+                Toggle("有指标", isOn: $onlyMetrics).toggleStyle(.checkbox).fixedSize()
+                    .help("仅显示有公开指标及来源的期刊")
+                Toggle("有特刊", isOn: $onlyIssues).toggleStyle(.checkbox).fixedSize()
+                    .help("只显示特刊发现中有开放征稿的期刊")
                 Button { editor = .personal(nil) } label: {
                     Label("添加期刊", systemImage: "plus")
                         .font(.system(size: 12, weight: .semibold)).padding(.horizontal, 13).frame(height: 33)
@@ -179,7 +204,7 @@ struct JournalCatalogView: View {
     }
 
     private var emptyState: some View {
-        let unfiltered = filter.query.isEmpty && filter.level.isEmpty && filter.domain.isEmpty && filter.language.isEmpty
+        let unfiltered = !onlyIssues && !onlyMetrics && filter.query.isEmpty && filter.level.isEmpty && filter.domain.isEmpty && filter.language.isEmpty
         return VStack(spacing: 12) {
             Image(systemName: "books.vertical").font(.system(size: 30, weight: .light)).foregroundStyle(Color.pine)
             if unfiltered && filter.scope == .custom {
@@ -188,12 +213,12 @@ struct JournalCatalogView: View {
             } else if unfiltered && filter.scope == .followed {
                 Text("尚未关注期刊").font(.headline)
                 Text("点击期刊右侧的书签，即可在这里查看。").foregroundStyle(.secondary)
-                Button("浏览全部期刊") { filter = JournalFilter() }
+                Button("浏览全部期刊") { filter = JournalFilter(); onlyIssues = false; onlyMetrics = false }
             } else if unfiltered && (store.journalCatalog == nil || store.domesticCatalog == nil) {
                 Text("未能载入内置期刊目录").font(.headline)
             } else {
                 Text("没有匹配的期刊").font(.headline)
-                Button("重置筛选") { filter = JournalFilter() }
+                Button("重置筛选") { filter = JournalFilter(); onlyIssues = false; onlyMetrics = false }
             }
         }
     }
@@ -225,7 +250,7 @@ struct JournalCatalogView: View {
                 }
             }
             Spacer(minLength: 4)
-            Text("特刊截止需手动添加").fixedSize()
+            Text("点刊名查看资料与投稿入口").fixedSize()
         }
         .font(.system(size: 11)).foregroundStyle(.secondary)
         .padding(.horizontal, 24).frame(height: 39)
@@ -236,6 +261,8 @@ private struct JournalRow: View {
     let journal: Journal
     let followed: Bool
     let hasUpcoming: Bool
+    let hasIssues: Bool
+    let onProfile: () -> Void
     let onFollow: () -> Void
     let onAdd: () -> Void
     let onEdit: () -> Void
@@ -276,8 +303,17 @@ private struct JournalRow: View {
             spine
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
-                    Text(journal.displayName)
-                        .font(.system(size: 14, weight: .semibold)).lineLimit(journal.abbr.isEmpty ? 2 : 1)
+                    Button(action: onProfile) {
+                        Text(journal.displayName)
+                            .font(.system(size: 14, weight: .semibold)).lineLimit(journal.abbr.isEmpty ? 2 : 1)
+                            .foregroundStyle(hovered ? Color.pine : .primary)
+                    }.buttonStyle(.plain).help("查看期刊资料与投稿链接")
+                    if hasIssues {
+                        Button("征稿中", action: onProfile)
+                            .buttonStyle(.plain).font(.system(size: 10, weight: .medium)).fixedSize()
+                            .padding(.horizontal, 5).padding(.vertical, 2)
+                            .foregroundStyle(Color.ember).background(Color.ember.opacity(0.08), in: Capsule())
+                    }
                     if hasUpcoming {
                         Image(systemName: "calendar.badge.clock").foregroundStyle(Color.pine)
                             .help("已添加特刊截止，请在个人日程中查看").accessibilityLabel("已添加特刊截止")
@@ -319,6 +355,9 @@ private struct JournalRow: View {
                 }.menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 21)
                 .accessibilityLabel("管理个人期刊")
             }
+            Button(action: onProfile) {
+                Image(systemName: "info.circle").foregroundStyle(.secondary)
+            }.buttonStyle(.plain).help("查看期刊资料与投稿链接")
             Button(action: onAdd) {
                 Label("特刊", systemImage: "plus")
                     .font(.system(size: 11.5, weight: .medium))

@@ -12,6 +12,8 @@ const vm = require('node:vm');
 const { DataStore } = require('../src/store');
 const { version } = require('../package.json');
 
+require('./features');
+
 const src = path.resolve(__dirname, '../src');
 const load = createRequire(path.join(src, 'main.js'));
 const idle = () => new Promise(resolve => setImmediate(resolve));
@@ -42,6 +44,11 @@ function startApp(dir) {
     constructor(baseDir) {
       assert.equal(baseDir, dir);
       super(baseDir);
+    }
+    async refreshIssues() {
+      state.issueChecks = (state.issueChecks || 0) + 1;
+      this.meta.lastIssueCheck = new Date().toISOString();
+      return {ok:true};
     }
     async _httpGet(url, headers) {
       state.requests.push({ url, headers });
@@ -116,7 +123,10 @@ function startApp(dir) {
     whenReady: () => Promise.resolve(), requestSingleInstanceLock: () => true,
     getPath: () => dir, getVersion: () => version, setAppUserModelId() {},
   });
-  const icon = { resize: () => icon };
+  const icon = {
+    resize: () => icon, isEmpty: () => false, getSize: () => ({width:900,height:600}),
+    toJPEG: () => fs.readFileSync(path.join(src,'../assets/Landscapes/karst.jpg')),
+  };
   const electron = {
     app, screen, BrowserWindow, Tray, Notification, ipcMain,
     nativeImage: { createFromDataURL: () => icon, createFromPath: () => icon, createEmpty: () => icon },
@@ -129,7 +139,8 @@ function startApp(dir) {
     } },
     dialog: {
       showSaveDialog: async (_, options) => ({ filePath: path.join(dir, 'out-' + options.defaultPath) }),
-      showOpenDialog: async () => ({ filePaths: [path.join(dir, 'out-preferences.json')] }),
+      showOpenDialog: async (_, options) => ({ filePaths:[options.title === '选择本机背景图片'
+        ? path.join(src,'../assets/Landscapes/karst.jpg') : path.join(dir, 'out-preferences.json')] }),
       showMessageBox: async () => ({ response: state.confirm ? 1 : 0 }),
     },
   };
@@ -199,6 +210,10 @@ test('Windows 主进程与预加载桥的离线启动、恢复、提醒和导出
   popover.emit('online');
   await idle();
   assert.equal(state.requests.length, 1);
+  assert.equal(state.issueChecks,1);
+  await api.refreshIssues();
+  assert.equal(state.issueChecks,2);
+  assert.equal((await popover.ccfApi.localService('chooseFolder')).ok,false);
   const snapshot = await api.getState();
   assert(!snapshot.usingBaseline);
   assert.deepEqual(snapshot.items.map(x => x.id), ['abstract', 'paper', 'notice']);
@@ -235,6 +250,26 @@ test('Windows 主进程与预加载桥的离线启动、恢复、提醒和导出
   state.openError = 'simulated shell error';
   assert.equal(await api.exportICS(paper), false);
   assert.match(state.warnings.at(-1), /simulated shell error/);
+  const period = require('../src/renderer/format').eventDay(paper).slice(0,7);
+  const exported = await api.exportCalendar([paper.id],period);
+  assert.equal(exported.count,1);
+  assert(!(await api.exportCalendar(['paper'],'../etc/passwd')).ok);
   await api.copySummary(paper);
   assert.match(state.copied, /UTC/);
+  assert.equal((await api.localService('choosePhoto')).ok,true);
+  assert.equal((await api.getState()).preferences.art_mode,'photo');
+  assert.match(await api.photo(),/^data:image\/jpeg;base64,/);
+  assert((await api.exportPreferences()).ok);
+  const transfer = JSON.parse(fs.readFileSync(path.join(dir,'out-preferences.json'),'utf8'));
+  assert.equal(transfer.art_mode,'scenery');
+  assert(!JSON.stringify(transfer).includes('base64'));
+  assert((await api.localService('clearPhoto')).ok);
+  assert.equal(await api.photo(),'');
+  assert((await api.localService('backupNow')).ok);
+  assert((await api.getState()).transfer.backups.some(name => name.includes('-manual-')));
+  assert((await api.localService('enableCalendar')).ok);
+  assert((await api.localService('copyCalendar')).ok);
+  assert.match(state.copied,/^http:\/\/127\.0\.0\.1:/);
+  assert.match(await (await fetch(state.copied)).text(),/申请/);
+  assert((await api.localService('disableCalendar')).ok);
 });

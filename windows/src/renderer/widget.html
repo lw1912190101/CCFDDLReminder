@@ -78,6 +78,21 @@
     .w-rail { width: 2.5px; height: 24px; border-radius: 2px; flex-shrink: 0; }
     .clickable { cursor: pointer; }
     .clickable:hover { opacity: 0.85; }
+    .widget { --scale:1; }
+    .widget .w-main-conf { font-size:calc(16px * var(--scale)) !important; }
+    .widget .w-big-num { font-size:calc(32px * var(--scale)); }
+    .widget .w-sub { font-size:calc(11px * var(--scale)); }
+    .widget .w-date { font-size:calc(11px * var(--scale)) !important; }
+    .widget .w-agenda .w-sub { font-size:calc(10px * var(--scale)); }
+    .widget[data-size="large"] .w-row { padding-block:4px; }
+    .compact-list { flex:1; display:flex; flex-direction:column; justify-content:flex-start; min-height:0; }
+    .compact .w-row { padding-block:4px; }
+    .compact .compact-info { min-width:0; flex:1; }
+    .compact .mono { font-size:calc(11px * var(--scale)); }
+    .compact .compact-info .w-main-conf { font-weight:600; display:block; font-size:calc(11.5px * var(--scale)) !important; font-family:inherit; line-height:1.3; }
+    .compact .compact-list .w-sub { font-size:calc(10px * var(--scale)); }
+    .large-type.compact .w-row { padding-block:2px; }
+    .large-type.compact .w-sub { line-height:1.2; }
   </style>
 </head>
 <body>

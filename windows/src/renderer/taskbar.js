@@ -14,7 +14,7 @@ function render(state) {
     return;
   }
 
-  const urg = getUrgency(item.deadline_ts, state.nowMs);
+  const urg = eventUrgency(item,state.nowMs);
   dotEl.className = 'dot ' + urg;
   remainEl.className = 'remain mono urgency-' + urg;
 
@@ -23,10 +23,10 @@ function render(state) {
     remainEl.textContent = '';
   } else if (mode === 'countdownOnly') {
     confEl.textContent = '';
-    remainEl.textContent = formatCompactRemaining(item.deadline_ts, state.nowMs);
+    remainEl.textContent = eventRemaining(item,state.nowMs,true);
   } else {
-    confEl.textContent = item.type === 'Custom' ? item.conference : shortConferenceName(item.catalog_name || item.conference);
-    remainEl.textContent = formatCompactRemaining(item.deadline_ts, state.nowMs);
+    confEl.textContent = item.type === 'Custom' || item.day ? item.conference : shortConferenceName(item.catalog_name || item.conference);
+    remainEl.textContent = eventRemaining(item,state.nowMs,true);
   }
 }
 

@@ -5,6 +5,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 window.addEventListener('online', () => ipcRenderer.send('ccf:online'));
 
 contextBridge.exposeInMainWorld('ccfApi', {
+  localService: (action,arg) => ipcRenderer.invoke('ccf:localService',action,arg),
+  photo: () => ipcRenderer.invoke('ccf:photo'),
+  refreshIssues: () => ipcRenderer.invoke('ccf:refreshIssues'),
   getState: () => ipcRenderer.invoke('ccf:getState'),
   refreshData: () => ipcRenderer.invoke('ccf:refreshData'),
   savePreferences: (partial) => ipcRenderer.invoke('ccf:savePreferences', partial),
@@ -16,6 +19,7 @@ contextBridge.exposeInMainWorld('ccfApi', {
   clearConferenceList: (excludeMode) => ipcRenderer.invoke('ccf:clearConferenceList', excludeMode),
   openExternal: (url) => ipcRenderer.invoke('ccf:openExternal', url),
   exportICS: (item) => ipcRenderer.invoke('ccf:exportICS', item),
+  exportCalendar: (ids,prefix) => ipcRenderer.invoke('ccf:exportCalendar',ids,prefix),
   exportBatchICS: (scope) => ipcRenderer.invoke('ccf:exportBatchICS', scope),
   exportPreferences: () => ipcRenderer.invoke('ccf:exportPreferences'),
   importPreferences: () => ipcRenderer.invoke('ccf:importPreferences'),

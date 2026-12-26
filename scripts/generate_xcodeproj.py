@@ -27,6 +27,13 @@ APP_SOURCES = [
     "CCFDDLReminder/ConferenceCatalogView.swift",
     "CCFDDLReminder/JournalCatalogView.swift",
     "CCFDDLReminder/SettingsView.swift",
+    "CCFDDLReminder/CalendarServer.swift",
+    "CCFDDLReminder/DeadlineCalendarView.swift",
+    "CCFDDLReminder/IssueDiscoveryView.swift",
+    "CCFDDLReminder/JournalProfileView.swift",
+    "CCFDDLReminder/LocalServices.swift",
+    "CCFDDLReminder/SyncSettingsView.swift",
+    "CCFDDLReminder/WidgetSettingsView.swift",
 ]
 # 共享源文件（主 App 和 Widget 都编译）
 SHARED_SOURCES = [
@@ -36,6 +43,9 @@ SHARED_SOURCES = [
 # 仅主 App 编译的 Shared 模块（RSS 解析）
 APP_SHARED_SOURCES = [
     "Shared/CCFDDLParser.swift",
+    "Shared/IssueFeed.swift",
+    "Shared/IssueSchedule.swift",
+    "Shared/PreferenceStorage.swift",
 ]
 # Widget target 源文件
 WIDGET_SOURCES = [
@@ -276,10 +286,14 @@ journals = add(uid("journals"), isa="PBXFileReference", lastKnownFileType="text.
                name="journals.json", path="windows/assets/journals.json", sourceTree="SOURCE_ROOT")
 domestic = add(uid("domestic-journals"), isa="PBXFileReference", lastKnownFileType="text.json",
                name="domestic-journals.json", path="windows/assets/domestic-journals.json", sourceTree="SOURCE_ROOT")
+issues = add(uid("issues"), isa="PBXFileReference", lastKnownFileType="text.json",
+             name="issues.json", path="windows/assets/issues.json", sourceTree="SOURCE_ROOT")
+journal_links = add(uid("journal-links"), isa="PBXFileReference", lastKnownFileType="text.json",
+                    name="journal-links.json", path="windows/assets/journal-links.json", sourceTree="SOURCE_ROOT")
 icon = add(uid("app-icon"), isa="PBXFileReference", lastKnownFileType="image.icns",
            name="AppIcon.icns", path="assets/AppIcon.icns", sourceTree="SOURCE_ROOT")
-objects[main_group]["children"].extend([baseline, journals, domestic, icon])
-app_resources_phase = resources_phase("app", [summit, landscapes, baseline, journals, domestic, icon])
+objects[main_group]["children"].extend([baseline, journals, domestic, issues, journal_links, icon])
+app_resources_phase = resources_phase("app", [summit, landscapes, baseline, journals, domestic, issues, journal_links, icon])
 widget_resources_phase = resources_phase("widget", [landscapes])
 app_frameworks_phase = frameworks_phase("app")
 widget_frameworks_phase = frameworks_phase("widget")

@@ -63,10 +63,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             }
         }
 
-        // 每分钟仅更新内存倒计时和顶部状态栏文字（零磁盘 I/O）
+        // 本机服务仅在启用后检查；网络同步与日历输出均按需更新。
         minuteTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor [weak self] in
                 self?.store.tickNow()
+                self?.store.maintainServices()
                 self?.updateStatusBarButton()
             }
         }
@@ -91,6 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             onOpenSettings: { [weak self] in self?.openSettings() },
             onOpenCatalog: { [weak self] in self?.openCatalog() },
             onOpenJournals: { [weak self] in self?.openJournals() },
+            onOpenIssues: { [weak self] in self?.openIssues() },
+            onOpenCalendar: { [weak self] in self?.openCalendar() },
             onClosePopover: { [weak self] in self?.closePopover() },
             onQuit: { NSApp.terminate(nil) }
         )
@@ -271,6 +274,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let journalItem = NSMenuItem(title: "浏览期刊库…", action: #selector(openJournals), keyEquivalent: "j")
         journalItem.target = self
         menu.addItem(journalItem)
+        for (title, action, key) in [("发现特刊…", #selector(openIssues), "i"), ("查看日历…", #selector(openCalendar), "l")] {
+            let entry = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            entry.target = self
+            menu.addItem(entry)
+        }
 
         let settingsItem = NSMenuItem(title: "偏好设置…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
@@ -301,6 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
             Task { @MainActor [weak self] in
                 self?.store.tickNow()
+                self?.store.maintainServices()
                 self?.updateStatusBarButton()
                 self?.store.refreshIfStale()
             }
@@ -315,6 +324,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     @objc private func openJournals() {
         showSettingsWindow(initialPane: .journals)
         NotificationCenter.default.post(name: .ccfOpenJournals, object: nil)
+    }
+
+    @objc private func openIssues() {
+        showSettingsWindow(initialPane: .issues)
+        NotificationCenter.default.post(name: .ccfOpenIssues, object: nil)
+    }
+
+    @objc private func openCalendar() {
+        showSettingsWindow(initialPane: .calendar)
+        NotificationCenter.default.post(name: .ccfOpenCalendar, object: nil)
     }
 
     @objc private func openSettings() {

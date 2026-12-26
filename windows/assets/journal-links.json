@@ -1,0 +1,2923 @@
+{
+  "AI-ai": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/artificial-intelligence/vol/361/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/artificial-intelligence"
+  },
+  "AI-artmed": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/artificial-intelligence-in-medicine/about/call-for-papers",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/artificial-intelligence-in-medicine"
+  },
+  "AI-csl": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/336863/spoken-language-generation-methods-evaluation-and-applications",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "10.9",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/computer-speech-and-language",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/computer-speech-and-language"
+  },
+  "AI-cviu": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/computer-vision-and-image-understanding/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/computer-vision-and-image-understanding/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/computer-vision-and-image-understanding"
+  },
+  "AI-dke": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.9",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.4",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+    "submission": "",
+    "website": ""
+  },
+  "AI-dss": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "7.5",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "13.5",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/decision-support-systems/vol/150/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/decision-support-systems"
+  },
+  "AI-eaai": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/338859/ai-enabled-digital-twins-for-sustainable-energy-systems-batteries-electric-vehicles-renewable-energy-and-smart-grids",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "9.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "11.7",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/engineering-applications-of-artificial-intelligence/vol/155/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/engineering-applications-of-artificial-intelligence"
+  },
+  "AI-eswa": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/expert-systems-with-applications/vol/265/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/expert-systems-with-applications"
+  },
+  "AI-ijar": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.8",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "6.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/international-journal-of-approximate-reasoning/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/international-journal-of-approximate-reasoning/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/international-journal-of-approximate-reasoning"
+  },
+  "AI-ijon": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "6.7",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "10.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/neurocomputing/vol/229",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/neurocomputing"
+  },
+  "AI-ivc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "5.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "7.7",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/image-and-vision-computing/vol/154/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/image-and-vision-computing"
+  },
+  "AI-jats": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://dl.acm.org/journal/jats",
+    "submission": "",
+    "website": "https://dl.acm.org/journal/jats"
+  },
+  "AI-jslhr": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://pubs.asha.org/jslhr/aboutjslhr",
+    "submission": "",
+    "website": "https://pubs.asha.org/jslhr/aboutjslhr"
+  },
+  "AI-kbs": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/knowledge-based-systems/vol/281/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/knowledge-based-systems"
+  },
+  "AI-nn": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "7.2",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "10.9",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/neural-networks/vol/172/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/neural-networks"
+  },
+  "AI-pami": {
+    "as_of": "2026-12-01",
+    "cfp": "https://www.computer.org/digital-library/journals/tp/cfp-ai-pattern-recognition-safety",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "20.4",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "41.1",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.computer.org/digital-library/journals/tp/cfp-ieee-pattern-analysis-machine-intelligence",
+    "submission": "https://www.computer.org/digital-library/journals/tp/cfp-ieee-pattern-analysis-machine-intelligence",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=34"
+  },
+  "AI-pr": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/journal/pattern-recognition/about/call-for-papers",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "9.1",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "17.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/special-issue/332578/multimodal-representation-learning-based-on-vision-foundation-models",
+    "submission": "https://www.editorialmanager.com/PR/default.aspx",
+    "website": "https://www.sciencedirect.com/journal/pattern-recognition"
+  },
+  "AI-prl": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.5",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "7.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+    "submission": "",
+    "website": ""
+  },
+  "AI-taffco": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "11.3",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "21.5",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=5165369"
+  },
+  "AI-tap": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://dl.acm.org/journal/tap",
+    "submission": "",
+    "website": "https://dl.acm.org/journal/tap"
+  },
+  "AI-taslp": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子（原刊名）",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "5.2",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区（原刊名）",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore（原刊名）",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "14.5",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=10723155"
+  },
+  "AI-tciaig": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "3.0",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q3",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "5.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=7782673"
+  },
+  "AI-tcyb": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "11.3",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "28.2",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6221036"
+  },
+  "AI-tec": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "15.9",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "22.1",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=4235"
+  },
+  "AI-tfs": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "10.2",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "20.5",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=91"
+  },
+  "AI-tiis": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "4.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "AI-tnn": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "9.7",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "23.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=5962385"
+  },
+  "CG-cad": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/computer-aided-design/vol/186/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/computer-aided-design"
+  },
+  "CG-cagd": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.7",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/computer-aided-geometric-design/vol/113/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/computer-aided-geometric-design"
+  },
+  "CG-cg": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.7",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "6.2",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/computers-and-graphics/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/computers-and-graphics/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/computers-and-graphics"
+  },
+  "CG-comgeo": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/computational-geometry/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/computational-geometry/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/computational-geometry"
+  },
+  "CG-cvgip": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/339634/ai-based-reconstruction-and-representation",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.8",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/graphical-models/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/graphical-models/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/graphical-models"
+  },
+  "CG-jasa": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://pubs.aip.org/asa/jasa",
+    "submission": "",
+    "website": "https://pubs.aip.org/asa/jasa"
+  },
+  "CG-jvcir": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.8",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "6.6",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/journal-of-visual-communication-and-image-representation/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/journal-of-visual-communication-and-image-representation/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/journal-of-visual-communication-and-image-representation"
+  },
+  "CG-sigpro": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.7",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/signal-processing/vol/88/issue/9",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/signal-processing"
+  },
+  "CG-speech": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/speech-communication/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/speech-communication/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/speech-communication"
+  },
+  "CG-spic": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.1",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "7.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+    "submission": "",
+    "website": ""
+  },
+  "CG-spl": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "3.6",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "6.3",
+        "year": "2025"
+      }
+    ],
+    "source": "https://signalprocessingsociety.org/publications-resources/ieee-signal-processing-letters/information-authors-spl",
+    "submission": "https://signalprocessingsociety.org/publications-resources/ieee-signal-processing-letters/information-authors-spl",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=97"
+  },
+  "CG-tcsv": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "10.8",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "18.1",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=76"
+  },
+  "CG-tip": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "15.3",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "21.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=83"
+  },
+  "CG-tmm": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "9.9",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "15.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://signalprocessingsociety.org/publications-resources/information-tmm-authors",
+    "submission": "https://signalprocessingsociety.org/publications-resources/information-tmm-authors",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6046"
+  },
+  "CG-tog": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "9.5",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "CG-tomccap": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "6.0",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "CG-tvcg": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "6.8",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "10",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=2945"
+  },
+  "CG-vrih": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.keaipublishing.com/en/journals/virtual-reality-and-intelligent-hardware/",
+    "submission": "",
+    "website": "https://www.keaipublishing.com/en/journals/virtual-reality-and-intelligent-hardware/"
+  },
+  "CN-10-1014-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://journal.hep.com.cn/fcs/EN/description",
+    "submission": "",
+    "website": "https://journal.hep.com.cn/fcs/EN/description"
+  },
+  "CN-10-1082-Q": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://onlinelibrary.wiley.com/journal/20954697/",
+    "submission": "",
+    "website": "https://onlinelibrary.wiley.com/journal/20954697/"
+  },
+  "CN-10-1195-TN": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.jcr.cacrnet.org.cn/CN/column/column10.shtml",
+    "submission": "https://www.jcr.cacrnet.org.cn/CN/column/column10.shtml",
+    "website": "https://www.jcr.cacrnet.org.cn/"
+  },
+  "CN-10-1321-G2": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.j-bigdataresearch.com.cn/cn/info/10784",
+    "submission": "https://www.j-bigdataresearch.com.cn/cn/info/10784",
+    "website": "https://www.j-bigdataresearch.com.cn/"
+  },
+  "CN-10-1345-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sicris.cn/",
+    "submission": "https://www.sicris.cn/Journalx_xxaqyj/authorLogOn.action",
+    "website": "https://www.sicris.cn/"
+  },
+  "CN-10-1366-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.cjnis.com.cn/cn/information/detail/550664",
+    "submission": "",
+    "website": "https://www.cjnis.com.cn/"
+  },
+  "CN-10-1491-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.wlwxb.com.cn/zh/info/15343/",
+    "submission": "https://www.wlwxb.com.cn/zh/info/15343/",
+    "website": "https://www.wlwxb.com.cn/"
+  },
+  "CN-10-1514-G2": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciopen.com/journal/2096-0654",
+    "submission": "",
+    "website": "https://www.sciopen.com/journal/2096-0654"
+  },
+  "CN-10-1561-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.keaipublishing.com/en/journals/virtual-reality-and-intelligent-hardware/",
+    "submission": "",
+    "website": "https://www.keaipublishing.com/en/journals/virtual-reality-and-intelligent-hardware/"
+  },
+  "CN-10-1910-V": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://jices.buaa.edu.cn/info/1061/1036.htm",
+    "submission": "https://jices.buaa.edu.cn/info/1061/1036.htm",
+    "website": "https://jices.buaa.edu.cn/"
+  },
+  "CN-11-1777-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://crad.ict.ac.cn/",
+    "submission": "",
+    "website": "https://crad.ict.ac.cn/"
+  },
+  "CN-11-2087-TN": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.ejournal.org.cn/cn/aboutus/21564",
+    "submission": "https://www.ejournal.org.cn/cn/aboutus/21564",
+    "website": "https://www.ejournal.org.cn/"
+  },
+  "CN-11-2102-TN": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.joconline.com.cn/zh/info/15276/",
+    "submission": "",
+    "website": "https://www.joconline.com.cn/"
+  },
+  "CN-11-2109-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://aas.net.cn/news/tougaozhinan.htm",
+    "submission": "",
+    "website": "https://aas.net.cn/"
+  },
+  "CN-11-2124-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://computmath.cjoe.ac.cn/szjs/CN/column/column100.shtml",
+    "submission": "https://computmath.cjoe.ac.cn/szjs/CN/column/column100.shtml",
+    "website": "https://computmath.cjoe.ac.cn/szjs/CN/column/column100.shtml"
+  },
+  "CN-11-2560-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.jos.org.cn/jos/news/list?category_id=zkzw",
+    "metrics": [],
+    "source": "https://www.jos.org.cn/jos/home",
+    "submission": "https://www.jos.org.cn/jos/author/login",
+    "website": "https://www.jos.org.cn/jos/home"
+  },
+  "CN-11-2925-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.jcad.cn/tougaozhinan",
+    "submission": "https://www.jcad.cn/tougaozhinan",
+    "website": "https://www.jcad.cn/"
+  },
+  "CN-11-3758-TB": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.cjig.cn/zh/info/24920/",
+    "submission": "https://www.cjig.cn/zh/info/24920/",
+    "website": "https://www.cjig.cn/"
+  },
+  "CN-11-4494-TN": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.jeit.ac.cn/news/ziliao.htm",
+    "submission": "",
+    "website": "https://www.jeit.ac.cn/"
+  },
+  "CN-11-5948-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.nsstec.org.cn/bmkhjsdz/dg/index.shtml",
+    "submission": "https://www.nsstec.org.cn/bmkhjsdz/dg/index.shtml",
+    "website": "https://www.nsstec.org.cn/bmkhjsdz/dg/index.shtml"
+  },
+  "CN-21-1137-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://robot.sia.cn/tougaozhinan",
+    "submission": "https://robot.sia.cn/tougaozhinan",
+    "website": "https://robot.sia.cn/"
+  },
+  "CN-23-1538-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://cessp.kejie.org.cn/a2137.html",
+    "submission": "",
+    "website": "https://cessp.kejie.org.cn/"
+  },
+  "CN-31-1289-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.ecice06.com/CN/column/column40.shtml",
+    "submission": "https://www.ecice06.com/CN/column/column40.shtml",
+    "website": "https://www.ecice06.com/"
+  },
+  "CN-31-1404-N": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.jas.shu.edu.cn/CN/column/column11.shtml",
+    "submission": "https://www.jas.shu.edu.cn/CN/column/column11.shtml",
+    "website": "https://www.jas.shu.edu.cn/"
+  },
+  "CN-34-1228-TN": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://tech.zte.com.cn/submissionnotice/cn.html",
+    "submission": "",
+    "website": "https://tech.zte.com.cn/submissionnotice/cn.html"
+  },
+  "CN-42-1671-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.rjdk.org.cn/zh/info/6115/",
+    "submission": "",
+    "website": "https://www.rjdk.org.cn/"
+  },
+  "CN-50-1075-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.jsjkx.com/CN/column/column12.shtml",
+    "submission": "https://www.jsjkx.com/CN/column/column12.shtml",
+    "website": "https://www.jsjkx.com/"
+  },
+  "CN-51-1196-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.arocmag.cn/info/instruction/instructions",
+    "submission": "https://www.arocmag.cn/info/instruction/instructions",
+    "website": "https://www.arocmag.cn/"
+  },
+  "CN-51-1307-TP": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.joca.cn/CN/column/column8.shtml",
+    "submission": "https://www.joca.cn/CN/column/column8.shtml",
+    "website": "https://www.joca.cn/"
+  },
+  "CT-apal": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/annals-of-pure-and-applied-logic",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/annals-of-pure-and-applied-logic"
+  },
+  "CT-dam": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.1",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.2",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+    "submission": "",
+    "website": ""
+  },
+  "CT-iandc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.4",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.5",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/information-and-computation",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/information-and-computation"
+  },
+  "CT-jc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/journal-of-complexity/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/journal-of-complexity/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/journal-of-complexity"
+  },
+  "CT-jcss": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/journal-of-computer-and-system-sciences/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/journal-of-computer-and-system-sciences/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/journal-of-computer-and-system-sciences"
+  },
+  "CT-jsc": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/337109/advances-in-the-theory-and-practice-of-unification",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "0.9",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/special-issue/337109/advances-in-the-theory-and-practice-of-unification",
+    "submission": "https://www.editorialmanager.com/jsco/default.aspx",
+    "website": "https://www.sciencedirect.com/journal/journal-of-symbolic-computation"
+  },
+  "CT-talg": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://dl.acm.org/journal/talg",
+    "submission": "",
+    "website": "https://dl.acm.org/journal/talg"
+  },
+  "CT-tcs": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.1",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.5",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/theoretical-computer-science/vol/618/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/theoretical-computer-science"
+  },
+  "CT-tit": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "2.6",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q3",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "5.5",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=18"
+  },
+  "CT-tqc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "6.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "DB-aei": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/336951/physical-ai-and-embodied-robotics-for-construction-automation",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "11.5",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "15.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/advanced-engineering-informatics/vol/76/part/PC",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/advanced-engineering-informatics"
+  },
+  "DB-dke": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.9",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.4",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+    "submission": "",
+    "website": ""
+  },
+  "DB-iam": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/334680/emerging-methods-in-information-systems",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "7.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "16.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/information-and-management/vol/61/issue/7",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/information-and-management"
+  },
+  "DB-ipm": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/339462/generative-ai-for-vulnerable-and-underserved-populations",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.1",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "16.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/information-processing-and-management/vol/63/issue/8",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/information-processing-and-management"
+  },
+  "DB-is": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "4.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "11.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/information-systems/about/insights",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/information-systems"
+  },
+  "DB-isci": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "6.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "14.6",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/information-sciences/vol/576/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/information-sciences"
+  },
+  "DB-jsis": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/337047/digital-strategizing-emerging-forms-and-underexplored-contexts",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "9.1",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "22.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/the-journal-of-strategic-information-systems/vol/29/issue/2",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/the-journal-of-strategic-information-systems"
+  },
+  "DB-tist": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "6.6",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "DB-tkdd": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "4.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "DB-tkde": {
+    "as_of": "2026-12-01",
+    "cfp": "https://www.computer.org/digital-library/journals/tk/cfp-agentic-data-engineering",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "11.6",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "22.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.computer.org/digital-library/journals/tk/cfp-ieee-transactions-on-knowledge-data-engineering",
+    "submission": "https://www.computer.org/digital-library/journals/tk/cfp-ieee-transactions-on-knowledge-data-engineering",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=69"
+  },
+  "DB-tois": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "9.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "DB-tweb": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "4.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "DB-ws": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/journal-of-web-semantics/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/journal-of-web-semantics/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/journal-of-web-semantics"
+  },
+  "DS-fgcs": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/337966/agentic-federated-learning-for-the-edge-intelligence",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "5.9",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "17.0",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/special-issue/337966/agentic-federated-learning-for-the-edge-intelligence",
+    "submission": "https://www.editorialmanager.com/FGCS/default.aspx",
+    "website": "https://www.sciencedirect.com/journal/future-generation-computer-systems"
+  },
+  "DS-integration": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.6",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "5.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/integration/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/integration/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/integration"
+  },
+  "DS-jpdc": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/339015/ai-empowered-edge-cloud-hpc-continuum-collaborative-intelligence-and-adaptive-services",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.4",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "10.3",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/journal-of-parallel-and-distributed-computing/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/journal-of-parallel-and-distributed-computing/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/journal-of-parallel-and-distributed-computing"
+  },
+  "DS-jsa": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/339650/architectures-and-systems-for-intelligent-edge-computing",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "5.3",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "9.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/special-issue/339650/architectures-and-systems-for-intelligent-edge-computing",
+    "submission": "https://www.editorialmanager.com/jsa/default.aspx",
+    "website": "https://www.sciencedirect.com/journal/journal-of-systems-architecture"
+  },
+  "DS-pc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.1",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "6.0",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/parallel-computing/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/parallel-computing/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/parallel-computing"
+  },
+  "DS-pe": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.5",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.4",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/performance-evaluation/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/performance-evaluation/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/performance-evaluation"
+  },
+  "DS-tc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "4.9",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "9.3",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.computer.org/digital-library/journals/tc/call-for-papers-general-submissions",
+    "submission": "https://www.computer.org/digital-library/journals/tc/call-for-papers-general-submissions",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=12"
+  },
+  "DS-tcad": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "3.6",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "7.2",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=43"
+  },
+  "DS-tcasi": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "5.6",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "10.1",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=8919"
+  },
+  "DS-tcc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "5.3",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "13.9",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6245519"
+  },
+  "DS-tpds": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "5.9",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "15.2",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=71"
+  },
+  "DS-tsusc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "5.3",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "8.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=7274860"
+  },
+  "DS-tvlsi": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "3.2",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "6.1",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=92"
+  },
+  "HI-ijmms": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/international-journal-of-human-computer-studies/vol/206/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/international-journal-of-human-computer-studies"
+  },
+  "HI-percom": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.9",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+    "submission": "",
+    "website": ""
+  },
+  "HI-thms": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "4.4",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "10.6",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6221037"
+  },
+  "HI-thri": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "5.5",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "HI-tochi": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "6.6",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "HI-tsmc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "8.4",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "17.8",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6221021"
+  },
+  "MX-cognition": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/cognition",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/cognition"
+  },
+  "MX-eitee": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.academax.com/EITEE/home",
+    "submission": "",
+    "website": "https://www.academax.com/EITEE/home"
+  },
+  "MX-fcsc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://journal.hep.com.cn/fcs/EN/description",
+    "submission": "",
+    "website": "https://journal.hep.com.cn/fcs/EN/description"
+  },
+  "MX-health": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "8.0",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "MX-iet-its": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://ietresearch.onlinelibrary.wiley.com/journal/17519578",
+    "submission": "",
+    "website": "https://ietresearch.onlinelibrary.wiley.com/journal/17519578"
+  },
+  "MX-jbi": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/334546/agentic-ai-for-real-world-evidence-life-cycle-support-scaling-trustworthy-evaluation-of-treatment-safety-and-effectiveness",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "5.9",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "10.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/journal-of-biomedical-informatics/vol/170/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/journal-of-biomedical-informatics"
+  },
+  "MX-jeric": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "3.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "MX-lgrs": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "4.8",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "11.1",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=8859"
+  },
+  "MX-mia": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "14.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "25.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/medical-image-analysis/vol/82/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/medical-image-analysis"
+  },
+  "MX-pieee": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "30.9",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "60.3",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=5"
+  },
+  "MX-tase": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "7.9",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "10.3",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=8856"
+  },
+  "MX-tbd": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "8.1",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "10.6",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6687317"
+  },
+  "MX-tcbb": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子（原刊名）",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "4.1",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区（原刊名）",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "9.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=10723156"
+  },
+  "MX-tcss": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "4.6",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q2",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "10.8",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6570650"
+  },
+  "MX-tgrs": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "9.4",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "16.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=36"
+  },
+  "MX-tii": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "9.8",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "22.4",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=9424"
+  },
+  "MX-titb": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "7.7",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "14.3",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6221020"
+  },
+  "MX-tits": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "9.1",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "20.5",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=6979"
+  },
+  "MX-tmi": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "12.4",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "18.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=42"
+  },
+  "MX-tr": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "5.4",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "10",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=24"
+  },
+  "MX-trob": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "11.1",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "20",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=8860"
+  },
+  "NW-adhoc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "5.4",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "9.9",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/ad-hoc-networks/",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/ad-hoc-networks"
+  },
+  "NW-cn": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/337439/generative-and-explainable-ai-for-security-in-modern-networks",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "4.7",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.9",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/computer-networks/",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/computer-networks"
+  },
+  "NW-comcom": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "4.2",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "12.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/computer-communications/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/computer-communications/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/computer-communications"
+  },
+  "NW-iotj": {
+    "as_of": "2026-12-01",
+    "cfp": "https://ieee-iotj.org/special-issues/",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "8.7",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "14.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://ieee-iotj.org/",
+    "submission": "https://ieee.atyponrex.com/journal/iot",
+    "website": "https://ieee-iotj.org/"
+  },
+  "NW-jnca": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/journal-of-network-and-computer-applications/articles-in-press",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/journal-of-network-and-computer-applications"
+  },
+  "NW-jsac": {
+    "as_of": "2026-12-01",
+    "cfp": "https://www.comsoc.org/publications/journals/ieee-jsac/cfp",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "16.8",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=1",
+        "value": "32.8",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.comsoc.org/publications/journals/ieee-journal-selected-areas-communications",
+    "submission": "https://mc.manuscriptcentral.com/jsac-ieee",
+    "website": "https://www.comsoc.org/publications/journals/ieee-journal-selected-areas-communications"
+  },
+  "NW-tcom": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "8.4",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "13.4",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.comsoc.org/publications/journals/ieee-transactions-communications",
+    "submission": "https://ieee.atyponrex.com/journal/tcom",
+    "website": "https://www.comsoc.org/publications/journals/ieee-transactions-communications"
+  },
+  "NW-tiot": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "3.7",
+        "year": ""
+      }
+    ],
+    "source": "https://portal.issn.org/resource/ISSN/2577-6207",
+    "submission": "",
+    "website": "https://dl.acm.org/journal/tiot"
+  },
+  "NW-tmc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "8.8",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "13.9",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=7755"
+  },
+  "NW-tnsm": {
+    "as_of": "2026-12-01",
+    "cfp": "https://www.comsoc.org/publications/journals/ieee-tnsm/cfp",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "5.7",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "10.9",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.comsoc.org/publications/journals/ieee-transactions-network-and-service-management",
+    "submission": "https://ieee.atyponrex.com/journal/tnsm",
+    "website": "https://www.comsoc.org/publications/journals/ieee-transactions-network-and-service-management"
+  },
+  "NW-tomccap": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "6.0",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "NW-ton": {
+    "as_of": "2026-12-01",
+    "cfp": "https://www.comsoc.org/publications/journals/ieee-tnet/ieee-transactions-networking-call-papers",
+    "metrics": [
+      {
+        "name": "影响因子（原刊名）",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "5.3",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区（原刊名）",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "9.7",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.comsoc.org/publications/journals/ieee-tnet",
+    "submission": "https://ieee.atyponrex.com/journal/TNET",
+    "website": "https://www.comsoc.org/publications/journals/ieee-tnet"
+  },
+  "NW-tosn": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "4.7",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "NW-twc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "10.3",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "19.3",
+        "year": "2025"
+      }
+    ],
+    "source": "https://www.comsoc.org/publications/journals/ieee-twc",
+    "submission": "https://ieee.atyponrex.com/journal/twc",
+    "website": "https://www.comsoc.org/publications/journals/ieee-twc"
+  },
+  "SC-clsr": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/329345/ai-regulation-in-asia-emerging-pathways-divergent-models-and-global-implications",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "4.7",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.7",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/computer-law-and-security-review/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/computer-law-and-security-review/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/computer-law-and-security-review"
+  },
+  "SC-compsec": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/computers-and-security/vol/94/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/computers-and-security"
+  },
+  "SC-hcc": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [],
+    "source": "https://www.sciencedirect.com/journal/high-confidence-computing/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/high-confidence-computing/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/high-confidence-computing"
+  },
+  "SC-istr": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "4.4",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "8.7",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/journal-of-information-security-and-applications/vol/100/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/journal-of-information-security-and-applications"
+  },
+  "SC-tdsc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "6.8",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "13",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=8858"
+  },
+  "SC-tifs": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "8.7",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+        "value": "12",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=2",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=10206"
+  },
+  "SE-infsof": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/336952/evaluation-of-qualitative-aspects-of-intelligent-software-assistants",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "4.6",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "10.8",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/information-and-software-technology/vol/200/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/information-and-software-technology"
+  },
+  "SE-jlap": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/337105/special-issue-on-formal-requirements-engineering-and-artificial-intelligence",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.0",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "2.9",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/journal-of-logical-and-algebraic-methods-in-programming/about/call-for-papers",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/journal-of-logical-and-algebraic-methods-in-programming"
+  },
+  "SE-jss": {
+    "as_of": "2026-12-26",
+    "cfp": "https://www.sciencedirect.com/special-issue/337660/special-issue-on-reliable-and-trustworthy-automated-software-engineering",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.8",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "10.1",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/journal-of-systems-and-software/vol/222/suppl/C",
+    "submission": "",
+    "website": "https://www.sciencedirect.com/journal/journal-of-systems-and-software"
+  },
+  "SE-scp": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "1.6",
+        "year": ""
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://www.sciencedirect.com/browse/calls-for-papers?subject=computer-science",
+        "value": "3.9",
+        "year": ""
+      }
+    ],
+    "source": "https://www.sciencedirect.com/journal/science-of-computer-programming/publish/guide-for-authors",
+    "submission": "https://www.sciencedirect.com/journal/science-of-computer-programming/publish/guide-for-authors",
+    "website": "https://www.sciencedirect.com/journal/science-of-computer-programming"
+  },
+  "SE-tosem": {
+    "as_of": "2026-12-26",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+        "value": "6.2",
+        "year": ""
+      }
+    ],
+    "source": "https://www.acm.org/binaries/content/assets/press-releases/2025/july/news-release_impact_factors_2025_final.pdf",
+    "submission": "",
+    "website": ""
+  },
+  "SE-tsc": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "6.2",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "12.9",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=4629386"
+  },
+  "SE-tse": {
+    "as_of": "2026-12-01",
+    "cfp": "",
+    "metrics": [
+      {
+        "name": "影响因子",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "6.0",
+        "year": "2025"
+      },
+      {
+        "name": "JCR 分区",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "Q1",
+        "year": "2025"
+      },
+      {
+        "name": "CiteScore",
+        "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+        "value": "13.9",
+        "year": "2025"
+      }
+    ],
+    "source": "https://open.ieee.org/wp-content/uploads/IEEE-Title-List-December-2026-CAPES.pdf#page=3",
+    "submission": "",
+    "website": "https://ieeexplore.ieee.org/servlet/opac?punumber=32"
+  }
+}
