@@ -35,7 +35,7 @@
     }
     .illustrated .badge { color:white; background:#09202c45; border:1px solid #ffffff47; backdrop-filter:blur(8px); }
     .illustrated .progress-track { background:#ffffff3d; height:3px; }
-    .w-clock { display:flex; align-items:baseline; white-space:nowrap; flex:none; line-height:1; }
+    .w-clock { display:flex; align-items:center; white-space:nowrap; flex:none; }
     .w-header > :first-child { letter-spacing:.65px; display:inline-flex; align-items:center; gap:6px; }
     .w-header > :first-child::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--accent); }
     .w-header .w-sub, .widget[data-size=small] .badge { margin-left:auto; }
@@ -93,7 +93,7 @@
     .w-main-conf { font-size: 16px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .w-sub { line-height:1.24; font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .w-big-num { line-height:1.14; }
-    .w-big-unit { font-size: 11.5px; font-weight: 700; margin-left: 4px; }
+    .w-big-unit { font-size: 11.5px; line-height:1.45; font-weight: 700; margin: .45em 0 0 4px; }
     .w-date { line-height:1.24; font-size: 11px; color: var(--text-secondary); }
     .w-split { display: flex; gap: 12px; flex: 1; min-height: 0; }
     .w-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
@@ -128,7 +128,9 @@
     .widget[data-size=large] .w-row .w-next-title { -webkit-line-clamp:1; }
     .widget[data-size=large]:not(.large-type) .w-row .w-next-title { -webkit-line-clamp:2; }
     .widget[data-size=large]:not(.large-type) .w-row:has(.w-next-title) { padding-block:1px; }
-    .widget.due-today[data-size] .w-big-num { font-family:inherit; font-size:calc(25px * var(--scale)); font-weight:650; line-height:1.22; }
+    /* Reserve space for CJK fallback glyphs without relying on a shared Latin baseline. */
+    .widget.due-today[data-size] .w-big-num { font-family:inherit; font-size:calc(24px * var(--scale)); font-weight:650; line-height:1.35; }
+    .widget.due-today.large-type[data-size=small] .w-main-conf.w-wrapped { line-height:1.15; }
     .compact-list { flex:1; display:flex; flex-direction:column; justify-content:flex-start; min-height:0; }
     .compact .w-row { padding-block:4px; }
     .compact .compact-info { min-width:0; flex:1; }

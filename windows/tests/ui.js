@@ -630,7 +630,7 @@ async function testWidgetAndBar(browser, store) {
         window.pushState(state);
         return [...document.querySelectorAll('#widget, .w-agenda, .w-col, .w-clock, .w-header')]
           .filter(el => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
-          .map(el => el.className);
+          .map(el => ({name:el.className, box:[el.clientWidth,el.clientHeight], content:[el.scrollWidth,el.scrollHeight]}));
       }, {layout,size});
       assert.deepEqual(clipped, [], size + ' ' + layout + ' clipped at 125%');
     }
