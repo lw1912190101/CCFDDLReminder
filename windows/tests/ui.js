@@ -501,6 +501,115 @@ async function testDiscoveryCalendar(browser,store) {
   store.savePreferences({issue_sync:true,ignored_issues:[],followed_journals:[],starred_ids:[],widget_layout:'standard',widget_scale:100});
 }
 
+async function testRapidChanges(browser,store) {
+  const original = store.preferences;
+  store.savePreferences({followed_journals:[],categories:[]});
+  const page = await openRenderer(browser,store,'settings',804,600);
+  try {
+    await page.waitForSelector('.cat-row');
+    await page.click('[data-pane="journals"]');
+    const ids = await page.evaluate(() => {
+      const pair = [...document.querySelectorAll('.journal-row')].slice(0,2);
+      pair.forEach(row => row.querySelector('[data-action="follow"]').click());
+      return pair.map(row => row.dataset.journal);
+    });
+    await page.waitForFunction(id => state.preferences.followed_journals.includes(id),ids[1]);
+    assert.deepEqual(store.preferences.followed_journals,ids,'back-to-back follows must both persist');
+    await page.click('[data-pane="filters"]');
+    const categories = await page.evaluate(() => {
+      const pair = [...document.querySelectorAll('[data-dom]')].slice(0,2);
+      pair.forEach(el => el.click());
+      return pair.map(el => el.dataset.dom);
+    });
+    await page.waitForFunction(id => state.preferences.categories.includes(id),categories[1]);
+    assert.deepEqual(store.preferences.categories,categories,'back-to-back filters must both persist');
+  } finally {
+    await page.close();
+    store.savePreferences(original);
+  }
+}
+
+// A folder sync can publish another device's settings while a form is open.
+// Drive that same renderer event using only the test's isolated store.
+async function testExternalUpdates(browser, store) {
+  const original = store.preferences;
+  const paper = {
+    id:'custom:editing',title:'会议初稿',deadline_ts:Date.UTC(2030,1,14,2)/1000,note:'原始备注',
+  };
+  const journal = {
+    id:'journal:editing',title:'My Journal',abbr:'MJ',publisher:'',category:'',url:'',level:'未标注',source:'',
+  };
+  store.savePreferences({custom_deadlines:[paper],custom_journals:[journal],journal_profiles:{[journal.id]:{scope:'初始范围'}}});
+  const page = await openRenderer(browser,store,'settings',804,600);
+  const sync = async delta => {
+    store.savePreferences(delta);
+    await page.evaluate(async () => window.pushState(await window.ccfApi.getState()));
+  };
+  const saves = () => calls.filter(([method]) => method === 'savePreferences').length;
+  const initial = saves();
+  try {
+    await page.waitForSelector('.cat-row');
+    await page.click('[data-pane="deadlines"]');
+    await page.click('[data-edit="custom:editing"]');
+    await page.fill('#localNote','本机正在输入的备注');
+    await sync({custom_deadlines:[]});
+    await page.click('#saveDeadline');
+    assert.equal(saves(), initial, 'stale editor must not recreate a deleted deadline');
+    assert.equal(await page.inputValue('#localNote'), '本机正在输入的备注');
+    assert.match(await page.textContent('#deadlineStatus'), /已.*变更|已.*删除/);
+    await page.click('#cancelDeadline');
+
+    await page.evaluate(() => window.showPane({pane:'deadlines',id:'paper'}));
+    await page.fill('#localNote','会议延期备注');
+    await sync({deadline_overrides:{paper:{note:'另一台设备填写的备注'}}});
+    await page.click('#saveDeadline');
+    assert.equal(saves(),initial,'stale override must not overwrite newer notes');
+    assert.equal(store.preferences.deadline_overrides.paper.note,'另一台设备填写的备注');
+
+    await page.click('[data-pane="journals"]');
+    await page.click('[data-journal-scope="personal"]');
+    await page.click('[data-action="edit"]');
+    await page.fill('#journalAbbr','本机修改');
+    await sync({custom_journals:[{...journal,title:'Updated Journal'}]});
+    await page.click('#saveJournal');
+    assert.equal(saves(),initial,'stale editor must not overwrite a renamed journal');
+    assert.equal(await page.inputValue('#journalAbbr'),'本机修改');
+    await page.click('#cancelJournal');
+    await page.click('[data-action="profile"]');
+    await page.fill('[data-profile="scope"]','本机范围');
+    await sync({journal_profiles:{[journal.id]:{scope:'同步的方向'}}});
+    await page.click('#saveProfile');
+    assert.equal(saves(),initial,'stale journal profile must not overwrite newer details');
+    assert.equal(await page.inputValue('[data-profile="scope"]'),'本机范围');
+    await page.click('#cancelProfile');
+
+    await page.click('[data-pane="filters"]');
+    await page.fill('#chipKeywords input','未提交');
+    await sync({ccf_levels:['B'],deadline_types:['Abstract Deadline'],include_no_ccf:false});
+    assert(await page.isChecked('[data-ccf="B"]'));
+    assert(!await page.isChecked('[data-ccf="A"]'));
+    assert(!await page.isChecked('#chkNoCCF'));
+    assert(!await page.isChecked('[data-dtype="Paper Submission"]'));
+    assert.equal(await page.inputValue('#chipKeywords input'),'未提交');
+    await page.click('[data-pane="reminders"]');
+    await sync({notify_daily:false,notify_starred:true,notify_hour:18,notify_minute:45,
+      widget_starred_only:true,theme:'light',art_mode:'minimal',remind_days_ahead:15,max_menu_items:7});
+    assert(!await page.isChecked('#chkDaily'));
+    assert(await page.isChecked('#chkStarNotify'));
+    assert.equal(await page.inputValue('#inpTime'),'18:45');
+    assert(!await page.isDisabled('#inpTime'));
+    assert(await page.isDisabled('#selListStyle'));
+    assert(await page.isChecked('#chkWidgetStar'));
+    assert.equal(await page.inputValue('#selTheme'),'light');
+    assert.equal(await page.inputValue('#inpDays'),'15');
+    assert.equal(await page.inputValue('#inpMaxItems'),'7');
+    assert.equal(saves(),initial,'a background sync must not write settings back');
+  } finally {
+    await page.close();
+    store.savePreferences(original);
+  }
+}
+
 async function testWidgetAndBar(browser, store) {
   for (const [size, width, height] of [['small',220,215], ['medium',375,205], ['large',375,390]]) {
     store.savePreferences({desktop_widget_size:size});
@@ -547,6 +656,8 @@ async function testWidgetAndBar(browser, store) {
     await testAppearance(browser, store);
     await testDiscoveryCalendar(browser,store);
     await testWidgetAndBar(browser, store);
+    await testExternalUpdates(browser, store);
+    await testRapidChanges(browser,store);
     assert.deepEqual(issues, []);
     console.log('Windows renderer UI tests passed');
   } finally {

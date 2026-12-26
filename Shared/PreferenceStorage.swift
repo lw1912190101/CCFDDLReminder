@@ -47,6 +47,7 @@ struct FolderState: Codable, Sendable {
     var path = ""
     var revision = ""
     var last: Preferences?
+    var hadLocalFile: Bool? = nil
 }
 
 struct PreferenceEnvelope: Codable, Sendable {
@@ -78,8 +79,33 @@ enum FolderSync {
         return local
     }
 
+    // A missing local file after pairing is not an intentional reset to the defaults.
+    static func canReadLocal(_ file: URL, state: FolderState) -> Bool {
+        if FileManager.default.fileExists(atPath: file.path) {
+            guard let data = try? Data(contentsOf: file) else { return false }
+            return (try? Preferences.imported(from: data)) != nil
+        }
+        if state.revision.isEmpty { return true }
+        return state.hadLocalFile != true && state.last == portable(Preferences())
+    }
+
+    // Schema 1 is a complete portable snapshot. Manual imports still accept older partial files.
+    private static func validSnapshot(_ obj: [String: Any], stamp: String) throws -> Bool {
+        let clock = ISO8601DateFormatter()
+        if stamp.contains(".") { clock.formatOptions.insert(.withFractionalSeconds) }
+        guard clock.date(from: stamp) != nil,
+            let defaults = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Preferences())) as? [String:Any]
+        else { return false }
+        return defaults.keys.allSatisfy { key in
+            key == "issue_sync" || key == "skipped_release_version" || (obj[key] != nil && !(obj[key] is NSNull))
+        }
+    }
+
     static func transfer(_ state: FolderState, local: Preferences, force: Action? = nil,
-                         expected: Result? = nil) throws -> Result {
+                         expected: Result? = nil, localFile: URL? = nil) throws -> Result {
+        if let localFile, !canReadLocal(localFile, state: state) {
+            throw CocoaError(.fileReadCorruptFile)
+        }
         let dir = URL(fileURLWithPath: state.path, isDirectory: true)
         let file = dir.appendingPathComponent("CCFDDLReminder-sync.json")
         let fm = FileManager.default
@@ -95,11 +121,10 @@ enum FolderSync {
             }
             let data = try Data(contentsOf: file)
             let remote = try JSONDecoder().decode(PreferenceEnvelope.self, from: data)
-            guard remote.schema == 1, !remote.revision.isEmpty,
-                  !remote.updated_at.isEmpty,
+            guard remote.schema == 1, UUID(uuidString: remote.revision) != nil,
                   let json = try JSONSerialization.jsonObject(with: data) as? [String:Any],
                   let obj = json["preferences"] as? [String:Any],
-                  obj["included_conferences"] != nil, obj["custom_deadlines"] != nil, obj["starred_ids"] != nil else {
+                  try validSnapshot(obj, stamp: remote.updated_at) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
             let other = portable(remote.preferences)

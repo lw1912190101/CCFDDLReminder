@@ -6,6 +6,7 @@ trap 'rm -rf "$temp"' EXIT
 python3 scripts/version.py --check
 node windows/tests/test.js
 node windows/tests/ipc.js
+node windows/tests/issue-checks.js
 node - <<'JS' > "$temp/scenery.json"
 const {conferenceScenery} = require('./windows/src/renderer/scenery');
 const names = require('./windows/assets/baseline.json').catalog.map(c => c.name);

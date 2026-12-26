@@ -11,6 +11,7 @@ import Network
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: base) }
         try testSnapshots(base: base)
+        try testRecovery(base: base.appendingPathComponent("recovery"))
         try testSchedule()
         try testAssets()
         try await testSubscription()
@@ -95,6 +96,46 @@ import Network
         precondition(missing == nil && !FileManager.default.fileExists(atPath: remoteFile.path))
     }
 
+    static func testRecovery(base: URL) throws {
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let file = base.appendingPathComponent("preferences.json")
+        let remote = base.appendingPathComponent("CCFDDLReminder-sync.json")
+        var prefs = Preferences()
+        prefs.included_conferences = ["CVPR"]
+        prefs.followed_journals = ["AI-pami"]
+        try JSONEncoder().encode(prefs).write(to: file)
+        let first = try FolderSync.transfer(FolderState(path: base.path), local: prefs, localFile: file)
+        var paired = FolderState(path: base.path, revision: first.revision, last: first.prefs)
+        let before = try Data(contentsOf: remote)
+        try FileManager.default.removeItem(at: file)
+        // State written by 3.0.1, then one written by the current version.
+        for flag: Bool? in [nil, true] {
+            paired.hadLocalFile = flag
+            let result = try? FolderSync.transfer(paired, local: Preferences(), localFile: file)
+            precondition(result == nil)
+            let after = try Data(contentsOf: remote)
+            precondition(after == before)
+        }
+        try Data("{}".utf8).write(to: file)
+        precondition(!FolderSync.canReadLocal(file, state: paired))
+        try JSONEncoder().encode(prefs).write(to: file)
+        precondition(FolderSync.canReadLocal(file, state: paired))
+        for key in ["followed_journals","custom_deadlines","deadline_overrides","included_conferences","starred_ids"] {
+            var obj = try JSONSerialization.jsonObject(with: before) as! [String:Any]
+            var partial = obj["preferences"] as! [String:Any]
+            partial.removeValue(forKey: key)
+            partial["theme"] = "dark"
+            obj["preferences"] = partial
+            let broken = try JSONSerialization.data(withJSONObject: obj)
+            try broken.write(to: remote)
+            let result = try? FolderSync.transfer(paired, local: prefs, localFile: file)
+            precondition(result == nil)
+            let preserved = try Data(contentsOf: remote)
+            precondition(preserved == broken)
+        }
+        print("✅ 本机丢失、配置损坏和不完整共享文件不会覆盖另一端")
+    }
+
     static func testAssets() throws {
         func load<T: Decodable>(_ name: String) throws -> T {
             let file = URL(fileURLWithPath: "windows/assets/" + name + ".json")
@@ -161,6 +202,29 @@ import Network
         prefs.notify_minute = 17
         let alerts = SharedDataStore.starredAlerts([item], prefs: prefs, now: early)
         precondition(alerts.map(\.hours) == [72,24,0] && alerts.allSatisfy { cal.component(.hour, from:$0.date) == 8 && cal.component(.minute,from:$0.date) == 17 })
+        precondition(SharedDataStore.dailyItems([item], at: alerts[0].date, reserved: alerts).isEmpty)
+        precondition(SharedDataStore.dailyItems([item], at: alerts[0].date, reserved: []) == [item])
+        precondition(SharedDataStore.dailyItems([item], at: early, reserved: alerts) == [item])
+        for invalid in ["2032--2-29","2032-2-029","2032-02-+1","2032-02-30"] {
+            precondition(ConferenceItem.dayStart(invalid) == nil)
+        }
+        for (distance, category): (Int, DeadlineUrgency) in [(7,.soon), (8,.upcoming), (30,.upcoming), (31,.later)] {
+            let current = cal.date(byAdding: .day, value: -distance, to: day)!
+            precondition(item.urgency(now: current) == category)
+        }
+        var later = sample
+        later.id = "issue:jos:future"
+        later.deadline = "2032-03-05"
+        let normal = IssueSchedule.item(later, in: journals)!
+        prefs.widget_starred_only = true
+        let schedule = SharedDataStore.shared.widgetSchedule([item,normal], prefs: prefs, now: early, issuesOnly: true)
+        precondition(schedule.visible(at: early) == [item])
+        precondition(schedule.visible(at: ConferenceItem.dayStart("2032-03-01")!) == [normal])
+        prefs.hidden_ids = [item.id]
+        precondition(SharedDataStore.shared.starred([item], with: prefs, now: early).isEmpty)
+        prefs.hidden_ids = []
+        precondition(SharedDataStore.shared.starred([item], with: prefs, now: early) == [item])
+        print("✅ 收藏和摘要去重、隐藏后恢复、收藏到期后的组件切换、7/30 天日期边界")
         let ics = item.calendarICS()!
         precondition(ics.contains("DTSTART;VALUE=DATE:20320229") && ics.contains("DTEND;VALUE=DATE:20320301") && !ics.contains("23:59:59"))
         prefs.ignored_issues = [sample.id]

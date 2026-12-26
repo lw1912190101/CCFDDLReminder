@@ -151,7 +151,7 @@ function eventRemaining(item, nowMs, compact = false) {
 function eventUrgency(item, nowMs) {
   if (!item.day) return getUrgency(item.deadline_ts, nowMs);
   const days = daysApart(dateKey(nowMs),item.day);
-  return days < 0 ? 'expired' : days < 3 ? 'critical' : days < 7 ? 'soon' : days < 30 ? 'upcoming' : 'later';
+  return days < 0 ? 'expired' : days < 3 ? 'critical' : days <= 7 ? 'soon' : days <= 30 ? 'upcoming' : 'later';
 }
 
 if (typeof module !== 'undefined') {

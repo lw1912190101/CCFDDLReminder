@@ -721,6 +721,7 @@ function getUpcoming(items, prefs, nowMs = Date.now()) {
 function getStarred(items, prefs, nowMs = Date.now()) {
   const nowTs = nowMs / 1000;
   const set = new Set(prefs.starred_ids || []);
+  for (const id of prefs.hidden_ids || []) set.delete(id);
   if (!set.size) return [];
   return items
     .filter((it) => Number.isFinite(it.deadline_ts) && it.deadline_ts > nowTs && set.has(it.id || it.guid))

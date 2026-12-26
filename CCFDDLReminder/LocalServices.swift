@@ -8,12 +8,16 @@ import UniformTypeIdentifiers
 extension DataStore {
     func startLocalServices() {
         backups = (try? storage.list()) ?? []
+        let stored = try? JSONDecoder().decode(FolderState.self, from: Data(contentsOf: syncSettings))
+        if let stored, !FolderSync.canReadLocal(preferencesFile, state: stored) {
+            recoveringPreferences = true
+        }
         if recoveringPreferences {
             updateMessage = "本机偏好读取失败，请从“备份与同步”恢复。"
             backupStatus = updateMessage
         }
         backupIfNeeded()
-        if let state = try? JSONDecoder().decode(FolderState.self, from: Data(contentsOf: syncSettings)) {
+        if let state = stored {
             syncState = state
             syncFolder = state.path
             syncNow()
@@ -226,7 +230,8 @@ extension DataStore {
 
     func performSync(force: FolderSync.Action?) {
         guard !syncFolder.isEmpty, !syncBusy, !previewOnly else { return }
-        guard !recoveringPreferences else {
+        guard !recoveringPreferences, FolderSync.canReadLocal(preferencesFile, state: syncState) else {
+            recoveringPreferences = true
             syncStatus = "本机偏好读取失败，已暂停同步。请先恢复备份或导入有效偏好。"
             return
         }
@@ -243,11 +248,12 @@ extension DataStore {
         let state = syncState
         let expected = pendingConflict
         let local = preferences
+        let disk = preferencesFile
         Task {
             defer { syncBusy = false }
             do {
                 let result = try await Task.detached(priority: .utility) {
-                    try FolderSync.transfer(state, local: local, force: force, expected: expected)
+                    try FolderSync.transfer(state, local: local, force: force, expected: expected, localFile: disk)
                 }.value
                 guard syncFolder == state.path else { return }
                 if result.action == .conflict || (result.action == .receive && local != preferences) {
@@ -263,8 +269,9 @@ extension DataStore {
                     savePreferences()
                     guard lastSavedPreferences == updated else { throw CocoaError(.fileWriteUnknown) }
                 }
-                let newState = FolderState(path: syncFolder, revision: result.revision, last: result.prefs)
-                if state.revision != newState.revision || state.last != newState.last {
+                let newState = FolderState(path: syncFolder, revision: result.revision, last: result.prefs,
+                                           hadLocalFile: FileManager.default.fileExists(atPath: disk.path))
+                if state.revision != newState.revision || state.last != newState.last || state.hadLocalFile != newState.hadLocalFile {
                     try JSONEncoder().encode(newState).write(to: syncSettings, options: .atomic)
                 }
                 syncState = newState

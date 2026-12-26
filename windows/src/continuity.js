@@ -9,6 +9,8 @@ const parser = require('./parser');
 
 const maxBytes = 5 * 1024 * 1024;
 const filename = 'CCFDDLReminder-sync.json';
+const requiredFields = Object.keys(parser.portablePreferences(parser.DEFAULT_PREFERENCES))
+  .filter(key => key !== 'skipped_release_version' && key !== 'issue_sync');
 const backupName = /^\d{13}-(?:manual-)?[\da-f-]+\.json$/;
 
 function checkedJSON(file) {
@@ -114,6 +116,9 @@ class Continuity {
         typeof raw.updated_at !== 'string' || !Number.isFinite(Date.parse(raw.updated_at)))) {
       throw new Error('无法识别同步文件，已保留两端数据。');
     }
+    if (raw && !requiredFields.every(key => raw.preferences?.[key] != null)) {
+      throw new Error('同步文件缺少必要的偏好字段，已保留两端数据。');
+    }
     const incoming = raw && portable(raw.preferences);
     const remoteDigest = raw && digest(incoming);
     const same = raw && isDeepStrictEqual(local,incoming);
@@ -175,8 +180,10 @@ class CalendarServer {
     if (this.server) return;
     const prior = this.store._readJson(this.file,null);
     if (resume && !prior) return;
-    const token = /^[a-f\d]{48}$/.test(prior?.token) ? prior.token : randomBytes(24).toString('hex');
-    const port = Number.isInteger(prior?.port) && prior.port > 1024 && prior.port <= 65535 ? prior.port : 0;
+    // A failed automatic resume must not trap every explicit re-enable on the occupied port.
+    const rebind = !resume && this.portInUse;
+    const token = !rebind && /^[a-f\d]{48}$/.test(prior?.token) ? prior.token : randomBytes(24).toString('hex');
+    const port = !rebind && Number.isInteger(prior?.port) && prior.port > 1024 && prior.port <= 65535 ? prior.port : 0;
     const route = '/' + token + '.ics';
     const server = http.createServer((req,res) => {
       res.setHeader('Cache-Control','no-store');
@@ -200,10 +207,13 @@ class CalendarServer {
       this.store._atomicWriteJson(this.file,{port:bound,token});
       this.url = 'http://127.0.0.1:' + bound + route;
       this.error = '';
-    } catch {
+      this.portInUse = false;
+    } catch (error) {
       server.close();
       this.server = null;
-      this.error = '本机订阅启动失败，请检查端口或文件权限。';
+      this.portInUse = error.code === 'EADDRINUSE';
+      this.error = this.portInUse ? '原订阅端口被占用，请重新开启并在日历中订阅新地址。'
+        : '本机订阅启动失败，请检查端口或文件权限。';
       throw new Error(this.error);
     }
   }

@@ -28,6 +28,38 @@ public struct IssueFeed: Codable, Equatable, Sendable {
     public var issues: [Issue]
     public var sources: [IssueSource]
 
+    /// Only live sources can be restored. Reject damaged groups independently,
+    /// and compare actual instants (the Windows cache also includes milliseconds).
+    static func withCache(_ seed: IssueFeed, _ cache: IssueFeed) -> IssueFeed {
+        var result = seed
+        let iso = ISO8601DateFormatter()
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        func instant(_ value: String) -> Date? {
+            guard FeedDates.validDay(String(value.prefix(10))) else { return nil }
+            return iso.date(from: value) ?? fractional.date(from: value)
+        }
+        for (index, source) in seed.sources.enumerated() where source.automatic {
+            let matches = cache.sources.filter { $0.id == source.id }
+            guard matches.count == 1, let previous = matches.first, previous.automatic,
+                  previous.url == source.url, previous.journal_id == source.journal_id,
+                  let checked = instant(previous.checked_at),
+                  checked >= (instant(source.checked_at) ?? .distantPast) else { continue }
+            let records = cache.issues.filter { $0.source == source.id }
+            let ids = Set(records.map(\.id))
+            guard !records.isEmpty || !seed.issues.contains(where: { $0.source == source.id }),
+                  ids.count == records.count, records.allSatisfy({ $0.validCacheEntry(for: source) }) else { continue }
+            result.sources[index].checked_at = previous.checked_at
+            result.sources[index].ok = previous.ok
+            result.sources[index].message = previous.message
+            let day = FeedDates.day(checked)
+            result.issues.removeAll { $0.source == source.id && (ids.contains($0.id) || $0.deadline < day) }
+            result.issues.append(contentsOf: records)
+        }
+        result.issues.sort { ($0.deadline, $0.id) < ($1.deadline, $1.id) }
+        return result
+    }
+
     public static func refresh(_ previous: IssueFeed) async -> IssueFeed {
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
@@ -76,6 +108,28 @@ public struct IssueFeed: Codable, Equatable, Sendable {
     }
 }
 
+private extension Issue {
+    func validCacheEntry(for source: IssueSource) -> Bool {
+        guard journal_id == source.journal_id, ["open", "check", "closed"].contains(status),
+              !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              FeedDates.validDay(deadline), FeedDates.validDay(discovered_at),
+              previous.isEmpty || FeedDates.validDay(previous) else { return false }
+        let slug: String?
+        switch source.id {
+        case "jos":
+            slug = url.captures(#"^https://www\.jos\.org\.cn/jos/news/view/([0-9]{1,32})$"#).first
+        case "iotj":
+            slug = url.captures(#"^https://ieee-iotj\.org/wp-content/uploads/20[0-9]{2}/[0-9]{2}/([A-Za-z0-9_-]+)\.pdf$"#).first
+        case "jsac", "tnsm":
+            guard url.hasPrefix(source.url + "/") else { return false }
+            slug = String(url.dropFirst(source.url.count + 1)).captures(#"^([A-Za-z0-9_-]+)$"#).first
+        default: return false
+        }
+        guard let slug, !url.contains(where: { $0.isWhitespace }) else { return false }
+        return id == "issue:\(source.id):\(slug)"
+    }
+}
+
 typealias IssueLoader = @Sendable (URLRequest) async throws -> String
 
 // Only the hard-coded HTTPS endpoints below can be fetched. Neither saved URLs
@@ -97,6 +151,15 @@ private enum FeedDates {
     static func day(_ now: Date) -> String {
         let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: now)
         return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+    }
+
+    static func validDay(_ value: String) -> Bool {
+        let parts = value.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, value.count == 10 else { return false }
+        let calendar = Calendar(identifier: .gregorian)
+        let components = DateComponents(year: parts[0], month: parts[1], day: parts[2])
+        guard let date = calendar.date(from: components) else { return false }
+        return day(date) == value
     }
 
     private static func uniqueDate(_ dates: [String], format: String) throws -> String {
@@ -156,12 +219,15 @@ private extension String {
 
     var visibleText: String {
         // Some notices include the original date crossed out next to the extension.
-        removingHTML(#"(?is)<(s|del|strike|script|style)\b[^>]*>.*?</\1\s*>"#)
+        removingHTML(#"(?s)<!--.*?-->"#)
+            .removingHTML(#"(?is)<span\b[^>]*\bstyle=["'][^"']*line-through[^"']*["'][^>]*>.*?</span>"#)
+            .removingHTML(#"(?is)<(s|del|strike|script|style)\b[^>]*>.*?</\1\s*>"#)
             .removingHTML(#"<[^>]+>"#)
             .replacingOccurrences(of: "&nbsp;", with: " ")
             .replacingOccurrences(of: "&#160;", with: " ")
             .replacingOccurrences(of: "&quot;", with: "\"")
             .replacingOccurrences(of: "&#039;", with: "'")
+            .replacingOccurrences(of: "&apos;", with: "'")
             .replacingOccurrences(of: "&amp;", with: "&")
             .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
     }
@@ -204,7 +270,8 @@ private struct IssueReader: Sendable {
             let cells = row.captures(#"<td\b[^>]*>(.*?)</td>"#)
             if cells.isEmpty { continue }
             let pattern = #"href=["']"# + path + #"/([a-zA-Z0-9_-]+)["']"#
-            guard cells.count == 3, row.contains("manuscript-submission-date"),
+            let attributes = row.captures(#"<td\b([^>]*)>"#)
+            guard cells.count == 3, attributes.count == 3, attributes[2].contains("manuscript-submission-date"),
                   let slug = cells[0].captures(pattern).first else { throw FeedProblem.layout }
             let label = cells[2].visibleText
             let closed = label.lowercased() == "closed"
@@ -249,7 +316,23 @@ private struct IssueReader: Sendable {
     }
 
     private struct News: Decodable {
-        struct Row: Decodable { let id, title, send_time: String }
+        struct Row: Decodable {
+            let id, title: String
+            let send_time: String?
+            private enum Keys: CodingKey { case id, title, send_time }
+            init(from decoder: Decoder) throws {
+                let c = try decoder.container(keyedBy: Keys.self)
+                if let text = try? c.decode(String.self, forKey: .id) {
+                    id = text
+                } else {
+                    let value = try c.decode(Int.self, forKey: .id)
+                    guard (0...9_007_199_254_740_991).contains(value) else { throw FeedProblem.layout }
+                    id = String(value)
+                }
+                title = try c.decode(String.self, forKey: .title)
+                send_time = try c.decodeIfPresent(String.self, forKey: .send_time)
+            }
+        }
         let rows: [Row]
     }
 
@@ -258,12 +341,12 @@ private struct IssueReader: Sendable {
                                    form: "title=&page=1&field=content&category_id=zkzw&page_size=20")
         let news = try JSONDecoder().decode(News.self, from: Data(data.utf8))
         var listings = [Listing]()
-        for row in news.rows where row.title.contains("专刊征文") {
+        for row in news.rows.prefix(20) where row.title.contains("专刊征文") {
             guard row.id.range(of: #"^[0-9]{1,32}$"#, options: .regularExpression) != nil else {
                 throw FeedProblem.layout
             }
             let title = row.title.visibleText
-            if !title.contains("截稿"), let year = Int(row.send_time.prefix(4)),
+            if !title.contains("截稿"), let sent = row.send_time, let year = Int(sent.prefix(4)),
                let current = Int(day.prefix(4)), year < current - 1 { continue }
             let name = title.captures(#"专刊征文\s*[：:]?\s*(.+?)[（(](?:论文)?截稿"#).first
             listings.append(Listing(slug: row.id, title: name ?? "", url: jos + "/jos/news/view/" + row.id,
@@ -277,7 +360,7 @@ private struct IssueReader: Sendable {
         if source.id == "jos" {
             // Exclude <title>, metadata and the repeated headline from the cross-check.
             guard let body = html.captures(#"<body\b[^>]*>(.*?)</body>"#).first else { throw FeedProblem.layout }
-            let content = body.removingHTML(#"(?is)<div\b[^>]*class=["']news_title["'][^>]*>.*?</div>"#)
+            let content = body.removingHTML(#"(?is)<div\b[^>]*\bclass\s*=\s*["'][^"']*\bnews_title\b[^"']*["'][^>]*>.*?</div>"#)
             return try FeedDates.chinese(content.visibleText)
         }
         return try FeedDates.english(html.visibleText, notice: true)

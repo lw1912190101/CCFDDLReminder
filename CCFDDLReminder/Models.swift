@@ -146,7 +146,7 @@ final class DataStore: ObservableObject {
     }
 
     func savePreferences() {
-        guard preferences != lastSavedPreferences else { return }
+        guard recoveringPreferences || preferences != lastSavedPreferences else { return }
         if preferences.included_conferences != lastSavedPreferences?.included_conferences ||
             preferences.excluded_conferences != lastSavedPreferences?.excluded_conferences {
             preferences.expandAmbiguousNames(in: catalog)
@@ -161,8 +161,10 @@ final class DataStore: ObservableObject {
                 // Keep the original bytes and require a fresh sync comparison after recovery.
                 let copy = storage.directory.appendingPathComponent("Unreadable-" + UUID().uuidString + ".json")
                 _ = try storage.list()
-                try FileManager.default.copyItem(at: preferencesFile, to: copy)
-                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: copy.path)
+                if FileManager.default.fileExists(atPath: preferencesFile.path) {
+                    try FileManager.default.copyItem(at: preferencesFile, to: copy)
+                    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: copy.path)
+                }
                 if !syncFolder.isEmpty {
                     syncState = FolderState(path: syncFolder)
                     try JSONEncoder().encode(syncState).write(to: syncSettings, options: .atomic)
@@ -639,6 +641,7 @@ final class DataStore: ObservableObject {
 
             // 为每日摘要预留 7 个名额，优先排期最近的节点。系统按绝对时间触发。
             let alerts = SharedDataStore.starredAlerts(allItems, prefs: prefs, now: Date())
+            var reserved: [(item: ConferenceItem, hours: Int, date: Date)] = []
             for alert in alerts.prefix(56) {
                 guard !Task.isCancelled else { return }
                 let content = UNMutableNotificationContent()
@@ -660,6 +663,7 @@ final class DataStore: ObservableObject {
                 let identifier = "ccfddl-star-\(alert.hours)-\(alert.item.id)"
                 do {
                     try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+                    reserved.append(alert)
                 } catch {
                     NSLog("收藏提醒排期失败：\(error)")
                 }
@@ -683,7 +687,9 @@ final class DataStore: ObservableObject {
 
                 guard let fireDate = calendar.date(from: components), fireDate > currentNow else { continue }
 
-                let dueItems = SharedDataStore.shared.upcoming(allItems, with: prefs, now: fireDate)
+                let dueItems = SharedDataStore.dailyItems(
+                    SharedDataStore.shared.upcoming(allItems, with: prefs, now: fireDate),
+                    at: fireDate, reserved: reserved)
                 guard !dueItems.isEmpty else { continue }
 
                 let content = UNMutableNotificationContent()

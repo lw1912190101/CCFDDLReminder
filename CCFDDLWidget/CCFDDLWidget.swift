@@ -39,7 +39,10 @@ struct Provider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CCFEntry>) -> Void) {
         let now = Date()
-        let items = SharedDataStore.shared.widgetItems(now: now, issuesOnly: issuesOnly)
+        let store = SharedDataStore.shared
+        let prefs = store.loadPreferences()
+        let schedule = store.widgetSchedule(store.loadData()?.items ?? [], prefs: prefs, now: now, issuesOnly: issuesOnly)
+        let items = schedule.visible(at: now)
 
         // 若 24 小时内有截止，每 10 分钟刷新一次；否则每 30 分钟推进时间线
         let nearestDelta = items.first?.deadlineDate?.timeIntervalSince(now) ?? 86400 * 10
@@ -50,13 +53,16 @@ struct Provider: TimelineProvider {
 
         // 把未来 3 小时内会过期的精确截止点加进时间线，保证过期瞬间自动切换下一场会议
         let horizon = now.addingTimeInterval(3 * 3600)
-        for item in items.prefix(5) {
+        for item in schedule.favorites + schedule.ordinary {
             if let dl = item.deadlineDate, dl > now && dl < horizon {
                 entryDates.append(dl.addingTimeInterval(2))
             }
         }
 
-        let prefs = SharedDataStore.shared.loadPreferences()
+        // Day-only countdowns change at local midnight even when nothing expires that night.
+        let midnight = Calendar.current.startOfDay(for: now)
+        if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: midnight),
+           tomorrow < horizon { entryDates.append(tomorrow) }
         if prefs.art_mode == "daylight" {
             let calendar = Calendar.current
             for hour in [5, 9, 17, 20] {
@@ -67,7 +73,7 @@ struct Provider: TimelineProvider {
         let entries = Array(Set(entryDates)).sorted().map { date in
             CCFEntry(
                 date: date,
-                items: items.filter { ($0.deadline_ts ?? 0) > date.timeIntervalSince1970 },
+                items: schedule.visible(at: date),
                 style: appearance(prefs, at: date)
             )
         }

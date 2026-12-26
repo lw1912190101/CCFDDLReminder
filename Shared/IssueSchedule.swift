@@ -38,16 +38,7 @@ enum IssueSchedule {
         }
         let bundled = read(bundle.url(forResource: "issues", withExtension: "json")) ?? IssueFeed(issues: [], sources: [])
         guard let cached = read(cache) else { return bundled }
-        // Each release supplies fresh editorial entries. Preserve the history of live sources.
-        var combined = bundled
-        for old in cached.sources where old.automatic {
-            guard let index = combined.sources.firstIndex(where: { $0.id == old.id && $0.automatic && $0.url == old.url }) else { continue }
-            if old.checked_at < combined.sources[index].checked_at && !old.checked_at.isEmpty { continue }
-            combined.sources[index] = old
-            combined.issues.removeAll { $0.source == old.id }
-            combined.issues += cached.issues.filter { $0.source == old.id && $0.journal_id == old.journal_id }
-        }
-        return combined
+        return IssueFeed.withCache(bundled, cached)
     }
 
     static func item(_ issue: Issue, in journals: [Journal]) -> ConferenceItem? {

@@ -2,6 +2,25 @@
 
 let state = null;
 let activePane = 'catalog';
+let pendingPane = null;
+
+// The main process persists whole lists. Read the latest snapshot *after* the
+// preceding save's state event, so consecutive clicks don't replace each other.
+let pendingListSave = Promise.resolve();
+function updatePreferenceList(key, change) {
+  const save = pendingListSave.then(() => {
+    const values = new Set(state.preferences[key]);
+    change(values);
+    return window.ccfApi.savePreferences({[key]:[...values]});
+  });
+  pendingListSave = save.catch(() => {});
+  return save;
+}
+
+function setPreferenceMember(key, value, checked) {
+  return updatePreferenceList(key, values => checked ? values.add(value) : values.delete(value));
+}
+
 
 // 会议库筛选态
 let catSearch = '';
@@ -293,15 +312,24 @@ function updateCatalogList(keepScroll = false) {
 
 // MARK: - 2. 筛选规则页
 
+function changeFilterList(key, change) {
+  const status = byId('filterStatus');
+  status.textContent = '';
+  updatePreferenceList(key,change).catch(() => {
+    if (!status.isConnected) return;
+    updateFilterControls();
+    status.textContent = '保存失败，请检查文件访问权限。';
+    status.scrollIntoView({block:'nearest'});
+  });
+}
+
 function renderFilters(body) {
   const p = state.preferences;
-  const toggleArrayVal = (key, val, checked) => {
-    const set = new Set(state.preferences[key] || []);
-    if (checked) set.add(val); else set.delete(val);
-    window.ccfApi.savePreferences({ [key]: Array.from(set) });
-  };
+  const toggleArrayVal = (key, value, checked) =>
+    changeFilterList(key, values => checked ? values.add(value) : values.delete(value));
 
   body.innerHTML = `
+    <span id="filterStatus" class="notice error" role="alert"></span>
     <div class="stats-grid">
       <div class="stat-card"><span class="stat-val mono">${state.catalog.length}</span><span class="stat-lbl">会议库总数</span></div>
       <div class="stat-card"><span class="stat-val mono">${state.filtered.length}</span><span class="stat-lbl">符合筛选待投</span></div>
@@ -380,7 +408,7 @@ function renderFilters(body) {
   byId('chkNoCCF').onchange = (e) => window.ccfApi.savePreferences({ include_no_ccf: e.target.checked });
   body.querySelectorAll('[data-dom]').forEach((el) => { el.onchange = () => toggleArrayVal('categories', el.dataset.dom, el.checked); });
   body.querySelectorAll('[data-dtype]').forEach((el) => { el.onchange = () => toggleArrayVal('deadline_types', el.dataset.dtype, el.checked); });
-  byId('btnClearDomains').onclick = () => window.ccfApi.savePreferences({ categories: [] });
+  byId('btnClearDomains').onclick = () => changeFilterList('categories',values => values.clear());
   byId('btnJumpCatalog').onclick = () => switchPane('catalog');
   byId('btnRestoreHidden').onclick = () => window.ccfApi.restoreHidden();
 
@@ -395,6 +423,9 @@ function updateFilterControls() {
   byId('btnClearDomains').hidden = !p.categories.length;
   byId('hiddenItems').hidden = !p.hidden_ids.length;
   byId('hiddenCount').textContent = p.hidden_ids.length;
+  byId('chkNoCCF').checked = p.include_no_ccf;
+  document.querySelectorAll('[data-ccf]').forEach(el => { el.checked = p.ccf_levels.includes(el.dataset.ccf); });
+  document.querySelectorAll('[data-dtype]').forEach(el => { el.checked = p.deadline_types.includes(el.dataset.dtype); });
   document.querySelectorAll('[data-dom]').forEach(el => { el.checked = p.categories.includes(el.dataset.dom); });
   document.querySelectorAll('[data-tags]').forEach(container => {
     const tags = p[container.dataset.tags];
@@ -417,22 +448,24 @@ function mountTagEditor(container, prefKey, placeholder) {
   `;
   container.querySelector('.chip-bar').onclick = e => {
     const tag = e.target.dataset.rm;
-    if (tag) window.ccfApi.savePreferences({ [prefKey]: state.preferences[prefKey].filter(x => x !== tag) });
+    if (tag) changeFilterList(prefKey,values => values.delete(tag));
   };
   const inp = container.querySelector('input');
   const btns = container.querySelectorAll('button:not([data-rm])');
   const commit = () => {
     const pieces = inp.value.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean);
     if (!pieces.length) return;
-    const next = [...state.preferences[prefKey]];
-    for (const piece of pieces) {
-      if (!next.some((x) => x.toLowerCase() === piece.toLowerCase())) next.push(piece);
-    }
     inp.value = '';
-    window.ccfApi.savePreferences({ [prefKey]: next });
+    changeFilterList(prefKey,values => {
+      const folded = new Set([...values].map(value => value.toLowerCase()));
+      for (const piece of pieces) {
+        if (!folded.has(piece.toLowerCase())) values.add(piece);
+        folded.add(piece.toLowerCase());
+      }
+    });
   };
   btns[0].onclick = commit;
-  btns[1].onclick = () => window.ccfApi.savePreferences({ [prefKey]: [] });
+  btns[1].onclick = () => changeFilterList(prefKey,values => values.clear());
   inp.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit(); };
 }
 
@@ -440,9 +473,6 @@ function mountTagEditor(container, prefKey, placeholder) {
 
 function renderReminders(body) {
   const p = state.preferences;
-  const hh = String(p.notify_hour ?? 9).padStart(2, '0');
-  const mm = String(p.notify_minute ?? 0).padStart(2, '0');
-
   body.innerHTML = `
     <div class="card">
       <div class="form-row"><div class="card-title">外观</div><button class="btn" id="openAppearance">山景与预览 →</button></div>
@@ -524,7 +554,7 @@ function renderReminders(body) {
       </div>
       <div class="form-row">
         <label class="check-row"><input type="checkbox" id="chkDaily" ${p.notify_daily ? 'checked' : ''}/> 每日推送 Windows 系统通知</label>
-        <input id="inpTime" class="form-input mono" type="time" value="${hh}:${mm}" ${p.notify_daily ? '' : 'disabled'} />
+        <input id="inpTime" class="form-input mono" type="time" />
       </div>
       <div class="form-row">
         <span class="hint">点击 Windows 通知可直接打开对应会议官网。</span>
@@ -542,9 +572,6 @@ function renderReminders(body) {
   `;
 
   byId('openAppearance').onclick = () => switchPane('appearance');
-  byId('selTheme').value = p.theme || 'system';
-  byId('selListStyle').disabled = p.art_mode === 'minimal';
-  byId('selListStyle').value = p.art_mode === 'minimal' ? 'plain' : (p.list_style || 'scenery');
   byId('selTheme').onchange = e => window.ccfApi.savePreferences({theme:e.target.value});
   byId('selListStyle').onchange = e => window.ccfApi.savePreferences({list_style:e.target.value});
   byId('chkStarNotify').onchange = e => window.ccfApi.savePreferences({notify_starred:e.target.checked});
@@ -572,7 +599,11 @@ function renderReminders(body) {
   }
   byId('chkDaily').onchange = (e) => window.ccfApi.savePreferences({ notify_daily: e.target.checked });
   byId('inpTime').onchange = (e) => {
-    const [h, m] = String(e.target.value || '09:00').split(':').map((x) => parseInt(x, 10));
+    if (!e.target.value) {
+      e.target.value = notificationTime(state.preferences);
+      return;
+    }
+    const [h, m] = e.target.value.split(':').map(Number);
     window.ccfApi.savePreferences({ notify_hour: Number.isFinite(h) ? h : 9, notify_minute: Number.isFinite(m) ? m : 0 });
   };
   byId('btnTestNotify').onclick = () => window.ccfApi.sendTestNotification();
@@ -580,20 +611,39 @@ function renderReminders(body) {
   updateReminderStatus();
 }
 
-function updateReminderStatus() {
+function notificationTime(p) {
+  return [p.notify_hour,p.notify_minute].map(n => String(n).padStart(2,'0')).join(':');
+}
+
+function updateReminderStatus(previous) {
   byId('syncStatus').textContent = state.updateMessage || (state.usingBaseline ? '当前使用离线会议库' :
     state.lastFetchedAt ? '最近同步 ' + new Date(state.lastFetchedAt).toLocaleString() : '尚未同步');
   byId('btnSyncNow').disabled = state.isUpdating;
   byId('btnSyncNow').textContent = state.isUpdating ? '正在同步…' : '立即更新会议数据';
-  byId('inpTime').disabled = !state.preferences.notify_daily && !state.preferences.notify_starred;
-  byId('chkTaskbarBar').checked = state.preferences.taskbar_bar_enabled;
-  byId('chkWidget').checked = state.preferences.desktop_widget_enabled;
-  byId('widgetLayout').value = state.preferences.widget_layout;
-  for (const [id,key] of [['widgetScale','widget_scale'],['widgetOpacity','widget_opacity']]) {
-    const control = byId(id);
-    if (document.activeElement !== control) control.value = state.preferences[key];
-    control.oninput();
+  const p = state.preferences;
+  // Apply synced fields only when they change. In-progress number edits survive clock ticks.
+  const changed = key => !previous || previous[key] !== p[key];
+  for (const [id,key] of Object.entries({
+    chkTaskbarBar:'taskbar_bar_enabled', chkWidget:'desktop_widget_enabled', chkWidgetTop:'desktop_widget_always_on_top',
+    chkWidgetStar:'widget_starred_only', chkBoot:'launch_at_login', chkStarNotify:'notify_starred', chkDaily:'notify_daily',
+  })) {
+    if (changed(key)) byId(id).checked = p[key];
   }
+  for (const [id,key] of Object.entries({
+    selTheme:'theme', selBarMode:'menubar_display_mode', selWidgetSize:'desktop_widget_size', widgetLayout:'widget_layout',
+    inpDays:'remind_days_ahead', inpMaxItems:'max_menu_items', widgetScale:'widget_scale', widgetOpacity:'widget_opacity',
+  })) {
+    if (!changed(key)) continue;
+    const control = byId(id);
+    control.value = p[key];
+    if (control.type === 'range') control.oninput();
+  }
+  if (changed('art_mode') || changed('list_style')) {
+    byId('selListStyle').disabled = p.art_mode === 'minimal';
+    byId('selListStyle').value = p.art_mode === 'minimal' ? 'plain' : p.list_style;
+  }
+  if (changed('notify_hour') || changed('notify_minute')) byId('inpTime').value = notificationTime(p);
+  byId('inpTime').disabled = !p.notify_daily && !p.notify_starred;
 }
 
 // MARK: - 4. 软件更新 & 5. 关于
@@ -640,6 +690,15 @@ function renderAbout(body) {
   });
 }
 
+// Records are flat. Other devices may encode the same fields in a different order.
+function recordChanged(original, current) {
+  if (original == null || current == null) return original !== current;
+  const fields = new Set([...Object.keys(original),...Object.keys(current)]);
+  return [...fields].some(key => original[key] !== current[key]);
+}
+
+const editConflict = '这条记录已在其他位置变更或删除。请先复制需要保留的内容，再取消并重新打开。';
+
 // Personal items and per-deadline overrides live in preferences, independent of RSS refresh.
 function localInput(ts) {
   if (!Number.isFinite(ts)) return '';
@@ -651,9 +710,17 @@ function renderDeadlines(body) {
   const p = state.preferences;
   const custom = p.custom_deadlines.find(x => x.id === editingId);
   const item = state.items.find(x => x.id === editingId);
-  const override = p.deadline_overrides[editingId];
+  const override = editingId ? p.deadline_overrides[editingId] : undefined;
   const isOverride = editingId && !custom && (item || override);
   const value = custom || override;
+  if (editingId && !isOverride && !custom) {
+    // The linked record may have been removed since the originating panel opened.
+    editingId = null;
+    specialJournal = null;
+    renderDeadlines(body);
+    byId('deadlineStatus').textContent = '原记录已不存在，请检查最新日程。';
+    return;
+  }
   const title = item ? displayName(item) + ' · ' + itemTypeLabel(item, state.deadlineTypeLabels) : editingId;
   const journal = specialJournal || (custom?.journal_id && state.journals.find(j => j.id === custom.journal_id));
   const prefix = journal ? (journal.abbr || journal.title) + ' · ' : '';
@@ -678,7 +745,7 @@ function renderDeadlines(body) {
           <input class="form-input" id="localDate" type="datetime-local" step="1"
             min="1970-01-01T00:00" max="9999-12-31T23:59:59" ${isOverride ? '' : 'required'} value="${localInput(value?.deadline_ts)}" />
         </label>
-        <label>个人备注<textarea id="localNote" maxlength="3000" rows="2" class="form-input" placeholder="仅保存在本机，导出配置时会包含">${esc(value?.note)}</textarea></label>
+        <label>个人备注<textarea id="localNote" maxlength="3000" rows="2" class="form-input" placeholder="会随配置导出。开启同步或本机日历订阅后，相应数据也会包含备注。">${esc(value?.note)}</textarea></label>
       </div>
       <div class="button-group">
         <button class="btn btn-primary" id="saveDeadline" type="submit">${editingId ? '保存修改' : '添加截止'}</button>
@@ -703,6 +770,13 @@ function renderDeadlines(body) {
     }
     let changes;
     const preferences = state.preferences;
+    const current = isOverride ? preferences.deadline_overrides[editingId]
+      : preferences.custom_deadlines.find(x => x.id === editingId);
+    if ((editingId && recordChanged(value, current)) ||
+        (journal && recordChanged(journal,state.journals.find(j => j.id === journal.id)))) {
+      status.textContent = editConflict;
+      return;
+    }
     if (isOverride) {
       const entries = {...preferences.deadline_overrides};
       if (ts || note) entries[editingId] = {...(ts ? {deadline_ts:ts} : {}), note};
@@ -825,6 +899,7 @@ function updateExportButtons() {
 function switchPane(request) {
   const pane = typeof request === 'string' ? request : request?.pane;
   if (!Object.hasOwn(PANE_META, pane)) return;
+  if (!state) { pendingPane = request; return; }
   editingId = pane === 'deadlines' && typeof request.id === 'string' ? request.id : null;
   specialJournal = pane === 'deadlines' && request?.journalId
     ? state?.journals?.find(j => j.id === request.journalId) : null;
@@ -841,7 +916,11 @@ document.querySelectorAll('#sidebarNav .nav-item').forEach(btn => {
 function applyState(next) {
   const prev = state;
   state = next;
-  if (!prev) return render();
+  if (!prev) {
+    const initial = pendingPane || activePane;
+    pendingPane = null;
+    return switchPane(initial);
+  }
   renderSidebar();
   const changed = (before, after) => JSON.stringify(before) !== JSON.stringify(after);
   const keysChanged = keys => keys.some(key => changed(prev.preferences[key], state.preferences[key]));
@@ -857,6 +936,7 @@ function applyState(next) {
     if (changed(prev.filtered,state.filtered) || keysChanged(['starred_ids']) || dateKey(prev.nowMs) !== dateKey(state.nowMs)) updateCalendar();
   } else if (activePane === 'issues') {
     if (changed(prev.issues,state.issues) || changed(prev.issueSources,state.issueSources) || prev.checkingIssues !== state.checkingIssues ||
+        prev.issueError !== state.issueError || dateKey(prev.nowMs) !== dateKey(state.nowMs) ||
         keysChanged(['followed_journals','ignored_issues','issue_sync','starred_ids','journal_profiles'])) updateIssues(true);
   } else if (activePane === 'journals') {
     if (changed(prev.issues,state.issues) || keysChanged(['followed_journals','custom_journals','custom_deadlines','journal_profiles'])) updateJournalList(true);
@@ -865,10 +945,10 @@ function applyState(next) {
   } else if (activePane === 'filters') {
     const stats = [state.catalog, state.filtered, state.upcoming, state.starred];
     body.querySelectorAll('.stat-val').forEach((el, i) => { el.textContent = stats[i].length; });
-    if (keysChanged(['categories','included_conferences','excluded_conferences','keywords','hidden_ids'])) {
+    if (keysChanged(['ccf_levels','include_no_ccf','deadline_types','categories','included_conferences','excluded_conferences','keywords','hidden_ids'])) {
       updateFilterControls();
     }
-  } else if (activePane === 'reminders') updateReminderStatus();
+  } else if (activePane === 'reminders') updateReminderStatus(prev.preferences);
   else if (activePane === 'deadlines' && (prev.lastFetchedAt !== state.lastFetchedAt ||
     keysChanged(['custom_deadlines','deadline_overrides']))) updateSavedDeadlines();
   else if (activePane === 'transfer') { updateExportButtons(); updateServices(); }

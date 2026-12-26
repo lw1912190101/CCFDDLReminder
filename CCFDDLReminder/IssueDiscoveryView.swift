@@ -91,7 +91,7 @@ struct IssueDiscoveryView: View {
                     }
                 }.padding(.horizontal, 6).padding(.vertical, 6)
             }
-            .id(scope)
+            .id([scope.rawValue, query])
             .overlay {
                 if issues.isEmpty {
                     VStack(spacing: 10) {
@@ -157,7 +157,7 @@ struct IssueDiscoveryView: View {
 
     private func issueRow(_ issue: Issue, journal: Journal?, followed: Bool, ignored: Bool) -> some View {
         let item = store.issueItem(issue)
-        let starred = item.map { store.isStarred($0) } ?? false
+        let starred = store.preferences.starred_ids.contains(issue.id)
         let source = store.issueFeed.sources.first(where: { $0.id == issue.source })
         let automatic = source?.automatic == true
         let changed = !issue.previous.isEmpty
@@ -206,10 +206,18 @@ struct IssueDiscoveryView: View {
                                 .foregroundStyle(followed ? Color.pine : .secondary)
                         }.help(followed ? "取消关注期刊" : "关注期刊")
                     }
-                    Button { if let item { store.toggleStar(item) } } label: {
+                    Button {
+                        if store.preferences.starred_ids.contains(issue.id) {
+                            store.preferences.starred_ids.removeAll { $0 == issue.id }
+                            store.savePreferences()
+                        } else if ready, let item {
+                            store.toggleStar(item)
+                        }
+                    } label: {
                         Image(systemName: starred ? "star.fill" : "star")
                             .foregroundStyle(starred ? Color.orange : .secondary)
-                    }.disabled(!ready).help(!ready ? "请先核实截稿日期" : starred ? "取消收藏特刊" : "收藏特刊并加入日程")
+                    }.disabled(!ready && !starred)
+                        .help(starred ? "取消收藏特刊" : ready ? "收藏特刊并加入日程" : "请先核实截稿日期")
                 }
                 Button { store.toggleIssueIgnored(issue) } label: {
                     if ignored { Label("恢复", systemImage: "arrow.uturn.backward") }

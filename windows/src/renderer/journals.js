@@ -217,21 +217,18 @@ async function onJournalClick(event) {
     return switchPane({pane:'deadlines', journalId:jid, id});
   }
   const changes = {};
-  const following = new Set(state.preferences.followed_journals);
-  if (action === 'follow') {
-    if (following.has(jid)) following.delete(jid);
-    else following.add(jid);
-  } else if (action === 'remove') {
+  if (action === 'remove') {
     if (!window.confirm(`移除个人期刊「${journal.title}」？已有特刊截止将保留。`)) return;
     changes.journal_profiles = {...state.preferences.journal_profiles};
     delete changes.journal_profiles[jid];
     changes.custom_journals = state.preferences.custom_journals.filter(j => j.id !== jid);
-    following.delete(jid);
-  } else return;
-  changes.followed_journals = [...following];
+    changes.followed_journals = state.preferences.followed_journals.filter(id => id !== jid);
+  } else if (action !== 'follow') return;
   button.setAttribute('aria-busy', 'true');
   try {
-    await window.ccfApi.savePreferences(changes);
+    if (action === 'follow') {
+      await setPreferenceMember('followed_journals',jid,button.getAttribute('aria-pressed') !== 'true');
+    } else await window.ccfApi.savePreferences(changes);
   } catch {
     button.removeAttribute('aria-busy');
     if (button.isConnected) byId('journalHint').textContent = '保存失败，请检查文件访问权限。';
@@ -276,6 +273,10 @@ function openJournalEditor(journal) {
       publisher:field('journalPublisher'), level:field('journalLabel'), category:field('journalDomain'), url, source:'',
     };
     const saved = state.preferences.custom_journals;
+    if (journal && recordChanged(journal, saved.find(j => j.id === journal.id))) {
+      error.textContent = editConflict;
+      return;
+    }
     const records = journal ? saved.map(j => j.id === entry.id ? entry : j) : [entry,...saved];
     const submit = byId('saveJournal');
     submit.disabled = true;
@@ -316,7 +317,7 @@ function openJournalProfile(journal) {
   dialog.innerHTML = `
     <form id="profileForm" class="edit-fields profile-form">
       <div class="profile-title">
-        <h2>${esc(journal.abbr || journal.title)} · 期刊资料</h2>
+        <h2 id="journalDialogTitle">${esc(journal.abbr || journal.title)} · 期刊资料</h2>
         ${journal.abbr ? `<p>${esc(journal.title)}</p>` : ''}
       </div>
       ${links.length ? `<div class="profile-links">${links.join('')}</div>` : ''}
@@ -358,6 +359,10 @@ function openJournalProfile(journal) {
       profile[key] = value;
     }
     const profiles = {...state.preferences.journal_profiles};
+    if (recordChanged(saved,profiles[journal.id] || {}) || recordChanged(journal,state.journals.find(j => j.id === journal.id))) {
+      error.textContent = editConflict;
+      return;
+    }
     if (Object.keys(profile).length) profiles[journal.id] = profile;
     else delete profiles[journal.id];
     try {

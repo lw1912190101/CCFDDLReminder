@@ -8,6 +8,10 @@ struct JournalFilter: Equatable {
     var scope: Scope = .all {
         didSet {
             guard oldValue != scope else { return }
+            if scope == .custom {
+                onlyIssues = false
+                onlyMetrics = false
+            }
             level = ""
             domain = ""
             language = ""
@@ -16,7 +20,11 @@ struct JournalFilter: Equatable {
     var language = ""
     var query = ""
     var domain = ""
-    var level = ""
+    var level = "" {
+        didSet { if level.hasPrefix("T") { domain = "" } }
+    }
+    var onlyIssues = false
+    var onlyMetrics = false
 
     func matches(_ journal: Journal, followed: Set<String>, extra: String = "") -> Bool {
         guard scope != .international || (!journal.isCustom && !journal.isDomestic),
@@ -40,10 +48,15 @@ struct JournalCatalogView: View {
     @ObservedObject var store: DataStore
     @State private var filter = JournalFilter()
     @State private var editor: Editor?
-    @State private var toDelete: Journal?
+    private struct Removal {
+        let journal: Journal
+        let profile: [String: String]?
+        func matches(_ prefs: Preferences) -> Bool {
+            prefs.containsJournalVersion(journal) && prefs.journal_profiles[journal.id] == profile
+        }
+    }
+    @State private var toDelete: Removal?
     @State private var profile: Journal?
-    @State private var onlyIssues = false
-    @State private var onlyMetrics = false
     @FocusState private var searchFocused: Bool
 
     private enum Editor: Identifiable {
@@ -64,8 +77,8 @@ struct JournalCatalogView: View {
         }.map(\.journal_id))
         let matches = store.journals.filter { journal in
             let metrics = store.journalLinks[journal.id]?.metrics ?? []
-            if onlyMetrics && metrics.isEmpty { return false }
-            if onlyIssues && !issueIDs.contains(journal.id) { return false }
+            if filter.onlyMetrics && metrics.isEmpty { return false }
+            if filter.onlyIssues && !issueIDs.contains(journal.id) { return false }
             var extra = ""
             if !filter.query.isEmpty {
                 let personal = store.preferences.journal_profiles[journal.id] ?? [:]
@@ -90,7 +103,7 @@ struct JournalCatalogView: View {
                                        onFollow: { store.toggleJournal(journal) },
                                        onAdd: { editor = .special(journal) },
                                        onEdit: { editor = .personal(journal) },
-                                       onRemove: { toDelete = journal })
+                                       onRemove: { toDelete = Removal(journal: journal, profile: store.preferences.journal_profiles[journal.id]) })
                                 .id(journal.id)
                         }
                     }
@@ -109,9 +122,9 @@ struct JournalCatalogView: View {
         .sheet(item: $editor) { target in
             switch target {
             case let .personal(journal):
-                JournalEditor(journal: journal) { saved in
+                JournalEditor(store: store, journal: journal) { saved in
                     store.saveJournal(saved)
-                    if journal == nil { filter = JournalFilter(scope: .custom); onlyIssues = false; onlyMetrics = false }
+                    if journal == nil { filter = JournalFilter(scope: .custom) }
                     editor = nil
                 }
             case let .special(journal):
@@ -123,9 +136,12 @@ struct JournalCatalogView: View {
             get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }
         ), presenting: toDelete) { item in
             Button("取消", role: .cancel) {}
-            Button("移除", role: .destructive) { store.deleteJournal(id: item.id) }
+            Button("移除", role: .destructive) {
+                guard item.matches(store.preferences) else { return }
+                store.deleteJournal(id: item.journal.id)
+            }.disabled(!item.matches(store.preferences))
         } message: { item in
-            Text("将移除《\(item.title)》及其关注记录，保留已添加的特刊截止。")
+            Text("将移除《\(item.journal.title)》及其个人资料、关注记录，保留已添加的特刊截止。")
         }
     }
 
@@ -144,9 +160,11 @@ struct JournalCatalogView: View {
                 }
                 .padding(.horizontal, 10).frame(height: 33)
                 .settingsSurface(10, focused: searchFocused)
-                Toggle("有指标", isOn: $onlyMetrics).toggleStyle(SettingsFilterStyle()).fixedSize()
+                Toggle("有指标", isOn: $filter.onlyMetrics).toggleStyle(SettingsFilterStyle()).fixedSize()
+                    .disabled(filter.scope == .custom)
                     .help("仅显示有公开指标及来源的期刊")
-                Toggle("有特刊", isOn: $onlyIssues).toggleStyle(SettingsFilterStyle()).fixedSize()
+                Toggle("有特刊", isOn: $filter.onlyIssues).toggleStyle(SettingsFilterStyle()).fixedSize()
+                    .disabled(filter.scope == .custom)
                     .help("只显示特刊发现中有开放征稿的期刊")
                 Button { editor = .personal(nil) } label: {
                     Label("添加期刊", systemImage: "plus")
@@ -193,15 +211,12 @@ struct JournalCatalogView: View {
                 }
             }
             .labelsHidden().controlSize(.regular)
-            .onChange(of: filter.level) { _, value in
-                if value.hasPrefix("T") { filter.domain = "" }
-            }
         }
         .padding(.horizontal, 24).padding(.bottom, 13)
     }
 
     private var emptyState: some View {
-        let unfiltered = !onlyIssues && !onlyMetrics && filter.query.isEmpty && filter.level.isEmpty && filter.domain.isEmpty && filter.language.isEmpty
+        let unfiltered = !filter.onlyIssues && !filter.onlyMetrics && filter.query.isEmpty && filter.level.isEmpty && filter.domain.isEmpty && filter.language.isEmpty
         return VStack(spacing: 12) {
             Image(systemName: "books.vertical").font(.system(size: 30, weight: .light)).foregroundStyle(Color.pine)
             if unfiltered && filter.scope == .custom {
@@ -210,12 +225,12 @@ struct JournalCatalogView: View {
             } else if unfiltered && filter.scope == .followed {
                 Text("尚未关注期刊").font(.headline)
                 Text("点击期刊右侧的书签，即可在这里查看。").foregroundStyle(.secondary)
-                Button("浏览全部期刊") { filter = JournalFilter(); onlyIssues = false; onlyMetrics = false }
+                Button("浏览全部期刊") { filter = JournalFilter() }
             } else if unfiltered && (store.journalCatalog == nil || store.domesticCatalog == nil) {
                 Text("未能载入内置期刊目录").font(.headline)
             } else {
                 Text("没有匹配的期刊").font(.headline)
-                Button("重置筛选") { filter = JournalFilter(); onlyIssues = false; onlyMetrics = false }
+                Button("重置筛选") { filter = JournalFilter() }
             }
         }
     }
@@ -387,6 +402,7 @@ private struct JournalRow: View {
 private struct JournalEditor: View {
     static let levels = ["SCI", "SCIE", "EI", "CSSCI", "其他", "未标注"]
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject var store: DataStore
     let journal: Journal?
     let onSave: (Journal) -> Void
     @State private var title: String
@@ -397,7 +413,8 @@ private struct JournalEditor: View {
     @State private var level: String
     private let id: String
 
-    init(journal: Journal?, onSave: @escaping (Journal) -> Void) {
+    init(store: DataStore, journal: Journal?, onSave: @escaping (Journal) -> Void) {
+        self.store = store
         self.journal = journal
         self.onSave = onSave
         id = journal?.id ?? "journal:" + UUID().uuidString
@@ -416,7 +433,13 @@ private struct JournalEditor: View {
                        url: url.trimmingCharacters(in: spaces), source: "")
     }
 
+    private var isCurrent: Bool {
+        guard let journal else { return true }
+        return store.preferences.containsJournalVersion(journal)
+    }
+
     private func validationError(_ item: Journal) -> String? {
+        if !isCurrent { return "期刊已更改或删除。请复制需要保留的内容，取消后重新打开。" }
         if item.title.count > 240 { return "刊名最多 240 个字符" }
         if item.abbr.count > 60 { return "简称最多 60 个字符" }
         if item.publisher.count > 160 { return "出版方最多 160 个字符" }
@@ -455,7 +478,7 @@ private struct JournalEditor: View {
             HStack {
                 Spacer()
                 Button("取消") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("保存") { onSave(entry) }
+                Button("保存") { if isCurrent { onSave(entry) } }
                     .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                     .disabled(!entry.validPersonalEntry || error != nil)
             }

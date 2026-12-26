@@ -44,15 +44,11 @@ struct ConferenceCatalogView: View {
     }
 
     private func matchingEntries(_ deadlines: [String: ConferenceItem]) -> [ConferenceCatalogEntry] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        // Treat “CCF A” as a single grade even when other search terms are present.
+        let terms = searchText.lowercased()
+            .replacingOccurrences(of: #"\bccf\s+([abc])\b"#, with: "ccf$1", options: .regularExpression)
+            .split(whereSeparator: \.isWhitespace)
         let matches = catalogItems.filter { entry in
-            if let level = selectedLevel {
-                if level == "NONE" {
-                    if entry.ccf.ccf != nil { return false }
-                } else if entry.ccf.ccf?.uppercased() != level {
-                    return false
-                }
-            }
             if let domain = selectedDomain, entry.category.abbr?.uppercased() != domain {
                 return false
             }
@@ -62,16 +58,19 @@ struct ConferenceCatalogView: View {
             if onlyWithUpcoming && deadlines[entry.id] == nil {
                 return false
             }
-            if !query.isEmpty {
+            if !terms.isEmpty {
+                let domain = entry.category.abbr.flatMap { CCFDomain.byAbbr[$0.uppercased()] }
                 let haystack = [
                     entry.name,
                     ConferenceDiscovery.aliases(for: entry.name),
                     entry.full_name ?? "",
                     entry.category.abbr ?? "",
                     entry.category.name ?? "",
-                    entry.ccf.ccf.map { "ccf \($0)" } ?? "",
+                    domain?.shortName ?? "",
+                    domain?.name ?? "",
+                    entry.ccf.ccf.map { "ccf\($0)" } ?? "",
                 ].joined(separator: " ").lowercased()
-                return haystack.contains(query)
+                return terms.allSatisfy { haystack.contains($0) }
             }
             return true
         }
@@ -82,22 +81,13 @@ struct ConferenceCatalogView: View {
         }
     }
 
-    private func countForLevel(_ level: String?) -> Int {
-        catalogItems.filter { entry in
-            if let domain = selectedDomain, entry.category.abbr?.uppercased() != domain {
-                return false
-            }
-            guard let level = level else { return true }
-            if level == "NONE" { return entry.ccf.ccf == nil }
-            return entry.ccf.ccf?.uppercased() == level
-        }.count
-    }
-
     var body: some View {
         let deadlines = SharedDataStore.shared.catalogDeadlines(store.items, with: store.preferences, now: store.now)
-        let entries = matchingEntries(deadlines)
+        let matches = matchingEntries(deadlines)
+        let byRank = Dictionary(grouping: matches) { $0.ccf.ccf?.uppercased() ?? "NONE" }
+        let entries = selectedLevel.map { byRank[$0] ?? [] } ?? matches
         VStack(spacing: 0) {
-            topControlArea(entries)
+            topControlArea(entries, total: matches.count, counts: byRank.mapValues(\.count))
             catalogListArea(entries, deadlines: deadlines)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 14)).settingsSurface(14)
@@ -123,7 +113,7 @@ struct ConferenceCatalogView: View {
         }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private func topControlArea(_ filteredCatalog: [ConferenceCatalogEntry]) -> some View {
+    private func topControlArea(_ filteredCatalog: [ConferenceCatalogEntry], total: Int, counts: [String:Int]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             // 模式切换 + 批量操作
             HStack(spacing: 10) {
@@ -247,11 +237,11 @@ struct ConferenceCatalogView: View {
             }
 
             HStack(spacing: 10) {
-                levelFilter(nil, title: "全部")
+                levelFilter(nil, title: "全部", count: total)
                 ForEach(DataStore.allCCFLevels, id: \.self) { level in
-                    levelFilter(level, title: "CCF \(level)")
+                    levelFilter(level, title: "CCF \(level)", count: counts[level] ?? 0)
                 }
-                levelFilter("NONE", title: "未评级")
+                levelFilter("NONE", title: "未评级", count: counts["NONE"] ?? 0)
                 Spacer(minLength: 0)
                 Menu {
                     Button("全部领域") { selectedDomain = nil }
@@ -269,12 +259,12 @@ struct ConferenceCatalogView: View {
         .padding(.bottom, 0)
     }
 
-    private func levelFilter(_ level: String?, title: String) -> some View {
+    private func levelFilter(_ level: String?, title: String, count: Int) -> some View {
         let active = selectedLevel == level
         return Button { withAnimation(.easeInOut(duration: 0.18)) { selectedLevel = level } } label: {
             HStack(spacing: 4) {
                 Text(title).fontWeight(active ? .semibold : .regular)
-                Text("\(countForLevel(level))").font(.system(size: 10, weight: .medium, design: .rounded))
+                Text("\(count)").font(.system(size: 10, weight: .medium, design: .rounded))
                     .monospacedDigit().padding(.horizontal, 4).padding(.vertical, 1.5)
                     .background((active ? Color.pine : SettingsPalette.ink).opacity(active ? 0.11 : 0.055), in: Capsule())
             }
@@ -348,6 +338,8 @@ struct ConferenceCatalogView: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 6)
                 }
+                .id([searchText, selectedLevel ?? "", selectedDomain ?? "", String(excludeMode),
+                     String(onlySelected), String(onlyWithUpcoming), String(earliestFirst)])
             }
         }
     }

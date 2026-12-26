@@ -8,7 +8,7 @@
 
 [下载安装](https://github.com/lw1912190101/CCFDDLReminder/releases/latest) · [Windows 版说明](windows/README.md) · [版本记录](CHANGELOG.md)
 
-## 3.0.1 使用指南
+## 3.0.2 使用指南
 
 ### 让特刊自动加入日程
 
@@ -119,7 +119,7 @@ bash install.sh
 ### 维护与发布
 
 - `bash scripts/test.sh` 检查版本、Swift 和 Node 核心逻辑、模拟 Electron 通信，按内置会议库逐项对比两端山景，还会测试征稿解析、本机日历、快照恢复和跨平台共享文件。界面回归测试见 [Windows 说明](windows/README.md)。
-- `python3 scripts/version.py 3.0.2` 以主应用的 Info.plist 为基准，递增构建号并同步小组件与 Windows 版本。`python3 scripts/version.py --check` 可检查一致性。
+- `python3 scripts/version.py 3.0.3` 以主应用的 Info.plist 为基准，递增构建号并同步小组件与 Windows 版本。`python3 scripts/version.py --check` 可检查一致性。
 - `bash scripts/icons.sh` 从 Swift 绘制代码生成两端图标。修改工程资源清单后运行 `python3 scripts/generate_xcodeproj.py`。
 - 发布前可用以下命令从同一份 RSS 更新离线目录。快照只包含公开目录和来源，避免把用户配置和会过期的个人日程放入安装包。
 

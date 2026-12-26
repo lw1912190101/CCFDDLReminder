@@ -453,7 +453,11 @@ private var appIcon: some View {
 private struct PersonalScheduleView: View {
     @ObservedObject var store: DataStore
     @State private var editor: EditingTarget?
-    @State private var recordToRemove: String?
+    private struct Removal {
+        let id: String
+        let change: DeadlineOverride
+    }
+    @State private var recordToRemove: Removal?
 
     private struct EditingTarget: Identifiable {
         let item: ConferenceItem?
@@ -496,7 +500,9 @@ private struct PersonalScheduleView: View {
                                 }
                                 Spacer()
                                 Button("移除记录", role: .destructive) {
-                                    recordToRemove = id
+                                    if let change = store.preferences.deadline_overrides[id] {
+                                        recordToRemove = Removal(id: id, change: change)
+                                    }
                                 }
                             }
                         }
@@ -528,10 +534,11 @@ private struct PersonalScheduleView: View {
         .alert("移除本地改期和备注？", isPresented: Binding(
             get: { recordToRemove != nil },
             set: { if !$0 { recordToRemove = nil } }
-        ), presenting: recordToRemove) { id in
+        ), presenting: recordToRemove) { record in
             Button("取消", role: .cancel) {}
             Button("移除", role: .destructive) {
-                store.preferences.deadline_overrides.removeValue(forKey: id)
+                guard store.preferences.deadline_overrides[record.id] == record.change else { return }
+                store.preferences.deadline_overrides.removeValue(forKey: record.id)
             }
         } message: { _ in
             Text("删除后将无法恢复。若数据尚未同步，请先更新会议数据。")
@@ -574,11 +581,29 @@ private struct PersonalScheduleView: View {
     }
 }
 
+// 只比较正在编辑的记录，其他设置的同步不应影响草稿。
+extension Preferences {
+    func containsJournalVersion(_ journal: Journal) -> Bool {
+        !journal.isCustom || custom_journals.contains(journal)
+    }
+
+    func deadlineEditIsCurrent(_ item: ConferenceItem?, originalOverride: DeadlineOverride?,
+                               journal: Journal?) -> Bool {
+        if let journal, !containsJournalVersion(journal) { return false }
+        guard let item else { return true }
+        if item.isCustom {
+            return custom_deadlines.first { $0.id == item.id }?.item == item
+        }
+        return deadline_overrides[item.id] == originalOverride
+    }
+}
+
 /// 保存前只编辑本地副本，避免输入中途重排截止列表或重新调度通知。
 struct LocalDeadlineEditor: View {
     @ObservedObject var store: DataStore
-    let item: ConferenceItem?
-    let journal: Journal?
+    @State private var item: ConferenceItem?
+    @State private var journal: Journal?
+    @State private var originalOverride: DeadlineOverride?
     let onFinish: () -> Void
 
     @State private var title: String
@@ -589,16 +614,21 @@ struct LocalDeadlineEditor: View {
 
     init(store: DataStore, item: ConferenceItem?, journal: Journal? = nil, onFinish: @escaping () -> Void) {
         self.store = store
-        self.item = item
-        self.journal = journal
+        _item = State(initialValue: item)
+        _journal = State(initialValue: journal)
         self.onFinish = onFinish
         let change = item.flatMap { store.preferences.deadline_overrides[$0.id] }
+        _originalOverride = State(initialValue: change)
         _title = State(initialValue: item?.displayConference ?? "")
         _note = State(initialValue: item?.isCustom == true ? item?.note ?? "" : change?.note ?? "")
         _changeDate = State(initialValue: change?.deadline_ts != nil)
         let nextWeek = Calendar.current.date(byAdding: .day, value: 7, to: store.now) ?? store.now
         let suggestedDate = Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: nextWeek)
         _date = State(initialValue: item?.deadlineDate ?? suggestedDate ?? nextWeek)
+    }
+
+    private var isCurrent: Bool {
+        store.preferences.deadlineEditIsCurrent(item, originalOverride: originalOverride, journal: journal)
     }
 
     private var custom: Bool { item?.isCustom ?? true }
@@ -612,7 +642,7 @@ struct LocalDeadlineEditor: View {
                 if let journal {
                     Label("新增特刊截止", systemImage: "book.closed").font(.headline).foregroundStyle(Color.pine)
                     Text(journal.title).font(.system(size: 16, weight: .semibold, design: .serif))
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(3).help(journal.title)
                     TextField("特刊名称", text: $title)
                 } else {
                     Text(item?.journal_id != nil ? "编辑特刊截止" : item == nil ? "新增自定义截止" : "编辑自定义截止").font(.headline)
@@ -637,19 +667,25 @@ struct LocalDeadlineEditor: View {
             }
             TextField("个人备注（选填）", text: $note, axis: .vertical)
                 .lineLimit(2...4)
+            if !isCurrent {
+                Text("日程或期刊已在其他位置更改或删除。请复制需要保留的内容，取消后重新打开。")
+                    .font(.callout).foregroundStyle(Color.ember).fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
-                if let item {
+                if let item, isCurrent {
                     if custom {
                         Button("删除", role: .destructive) { confirmDeletion = true }
                             .alert("删除“\(item.displayConference)”？", isPresented: $confirmDeletion) {
                                 Button("取消", role: .cancel) {}
                                 Button("删除", role: .destructive) {
+                                    guard isCurrent else { return }
                                     store.deleteCustomDeadline(id: item.id)
                                     onFinish()
                                 }
                             }
                     } else if store.preferences.deadline_overrides[item.id] != nil {
                         Button("清除本地修改") {
+                            guard isCurrent else { return }
                             store.setOverride(for: item, date: nil, note: "")
                             onFinish()
                         }
@@ -658,6 +694,7 @@ struct LocalDeadlineEditor: View {
                 Spacer()
                 Button("取消", action: onFinish).keyboardShortcut(.cancelAction)
                 Button("保存") {
+                    guard isCurrent else { return }
                     if custom {
                         let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
                         let fullTitle = journal.map { $0.displayName + " · " + name } ?? name
@@ -670,7 +707,7 @@ struct LocalDeadlineEditor: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-                .disabled(invalid)
+                .disabled(invalid || !isCurrent)
             }
         }
         .textFieldStyle(.roundedBorder)

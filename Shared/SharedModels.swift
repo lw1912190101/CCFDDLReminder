@@ -84,8 +84,11 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
     public var isIssue: Bool { issue_day != nil && guid.hasPrefix("issue:") }
 
     public static func dayStart(_ day: String) -> Date? {
-        let parts = day.split(separator: "-").compactMap { Int($0) }
-        guard day.count == 10, parts.count == 3, (1900...9999).contains(parts[0]),
+        let fields = day.split(separator: "-", omittingEmptySubsequences: false)
+        guard fields.map({ $0.utf8.count }) == [4,2,2],
+              fields.allSatisfy({ $0.utf8.allSatisfy { (48...57).contains($0) } }) else { return nil }
+        let parts = fields.compactMap { Int($0) }
+        guard parts.count == 3, (1900...9999).contains(parts[0]),
               (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
         let cal = Calendar(identifier: .gregorian)
         let comp = DateComponents(year: parts[0], month: parts[1], day: parts[2])
@@ -323,6 +326,13 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 紧迫度分级
     public func urgency(now: Date = Date()) -> DeadlineUrgency {
+        if let days = issueDays(now) {
+            if days < 0 { return .expired }
+            if days < 3 { return .critical }
+            if days <= 7 { return .soon }
+            if days <= 30 { return .upcoming }
+            return .later
+        }
         guard let dl = deadlineDate else { return .later }
         let delta = dl.timeIntervalSince(now)
         if delta <= 0 { return .expired }
@@ -897,6 +907,13 @@ public final class SharedDataStore {
         return alerts.sorted { $0.date < $1.date }
     }
 
+    /// Suppress a duplicate only when a real notification slot has been reserved for the same issue.
+    static func dailyItems(_ items: [ConferenceItem], at fireDate: Date,
+                           reserved: [(item: ConferenceItem, hours: Int, date: Date)]) -> [ConferenceItem] {
+        let covered = Set(reserved.filter { $0.item.isIssue && $0.date == fireDate }.map { $0.item.id })
+        return items.filter { !covered.contains($0.id) }
+    }
+
     /// 按偏好过滤未来会议条目
     public func filter(
         _ items: [ConferenceItem],
@@ -971,7 +988,7 @@ public final class SharedDataStore {
     /// 已收藏的未来会议（不受筛选条件隐藏，但自动剔除已过期）
     public func starred(_ items: [ConferenceItem], with prefs: Preferences, now: Date = Date()) -> [ConferenceItem] {
         let nowTs = now.timeIntervalSince1970
-        let starredSet = Set(prefs.starred_ids)
+        let starredSet = Set(prefs.starred_ids).subtracting(prefs.hidden_ids)
         guard !starredSet.isEmpty else { return [] }
         return items.filter { item in
             guard let ts = item.deadline_ts, ts.isFinite, ts > nowTs else { return false }
@@ -979,16 +996,28 @@ public final class SharedDataStore {
         }.sorted { ($0.deadline_ts ?? 0) < ($1.deadline_ts ?? 0) }
     }
 
-    /// 供桌面小组件读取的展示条目（遵循收藏优先开关，否则返回全部符合筛选的未来截止）
-    public func widgetItems(now: Date = Date(), issuesOnly: Bool = false) -> [ConferenceItem] {
-        let prefs = loadPreferences()
-        var items = prefs.applyingLocalChanges(to: loadData()?.items ?? [])
-        if issuesOnly || prefs.widget_layout == "issues" { items.removeAll { $0.journal_id == nil } }
-        if prefs.widget_starred_only {
-            let favs = starred(items, with: prefs, now: now)
-            if !favs.isEmpty { return favs }
+    /// A timeline must retain the ordinary schedule after the last favorite expires.
+    struct WidgetSchedule {
+        let favorites: [ConferenceItem]
+        let ordinary: [ConferenceItem]
+
+        func visible(at date: Date) -> [ConferenceItem] {
+            let stamp = date.timeIntervalSince1970
+            let current = favorites.filter { ($0.deadline_ts ?? 0) > stamp }
+            return current.isEmpty ? ordinary.filter { ($0.deadline_ts ?? 0) > stamp } : current
         }
-        return filter(items, with: prefs, now: now)
+    }
+
+    func widgetSchedule(_ remote: [ConferenceItem], prefs: Preferences, now: Date, issuesOnly: Bool) -> WidgetSchedule {
+        var items = prefs.applyingLocalChanges(to: remote)
+        if issuesOnly || prefs.widget_layout == "issues" { items.removeAll { $0.journal_id == nil } }
+        return WidgetSchedule(favorites: prefs.widget_starred_only ? starred(items, with: prefs, now: now) : [],
+                              ordinary: filter(items, with: prefs, now: now))
+    }
+
+    public func widgetItems(now: Date = Date(), issuesOnly: Bool = false) -> [ConferenceItem] {
+        widgetSchedule(loadData()?.items ?? [], prefs: loadPreferences(), now: now, issuesOnly: issuesOnly)
+            .visible(at: now)
     }
 
     /// 兼容旧调用：返回桌面小组件条目

@@ -5,6 +5,7 @@ struct JournalProfileView: View {
     let journal: Journal
     @Environment(\.dismiss) private var dismiss
     @State private var editing = false
+    @State private var originalFields: [String: String] = [:]
     @State private var fields: [String: String] = [:]
 
     static let keys: [(String, String)] = [
@@ -22,6 +23,8 @@ struct JournalProfileView: View {
     }
 
     private var saved: [String: String] { store.preferences.journal_profiles[journal.id] ?? [:] }
+    private var journalIsCurrent: Bool { store.preferences.containsJournalVersion(journal) }
+    private var stale: Bool { !journalIsCurrent || (editing && originalFields != saved) }
     private var cleaned: [String: String] {
         fields.mapValues { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.value.isEmpty }
     }
@@ -43,12 +46,12 @@ struct JournalProfileView: View {
                 Spacer()
                 if !editing {
                     let followed = store.preferences.followed_journals.contains(journal.id)
-                    Button { store.toggleJournal(journal) } label: {
+                    Button { if journalIsCurrent { store.toggleJournal(journal) } } label: {
                         Label(followed ? "已关注" : "关注", systemImage: followed ? "bookmark.fill" : "bookmark")
                             .font(.system(size: 12, weight: .semibold)).foregroundStyle(followed ? Color.pine : .accentInk)
                             .padding(.horizontal, 12).frame(height: 28)
                             .background(Color.pine.opacity(followed ? 0.1 : 1), in: RoundedRectangle(cornerRadius: 8))
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).disabled(!journalIsCurrent)
                 }
             }
             Text(journal.title).font(.system(size: 20, weight: .semibold, design: .serif)).foregroundStyle(SettingsPalette.ink)
@@ -63,7 +66,10 @@ struct JournalProfileView: View {
                     if editing { form } else { profile }
                 }.padding(3).frame(maxWidth: .infinity, alignment: .leading)
             }
-            if editing, let error {
+            if stale {
+                Text(editing ? "期刊或个人资料已更改或删除。请复制需要保留的内容，取消后重新编辑。" : "期刊已更改或删除，请关闭后重新打开。")
+                    .font(.callout).foregroundStyle(Color.ember)
+            } else if editing, let error {
                 Text(error).font(.callout).foregroundStyle(Color.ember)
             }
             Divider()
@@ -72,11 +78,16 @@ struct JournalProfileView: View {
                     Button("取消") { fields = saved; editing = false }.keyboardShortcut(.cancelAction)
                     Spacer()
                     Button("保存个人资料") {
+                        guard !stale else { return }
                         store.saveJournalProfile(id: journal.id, fields: cleaned)
                         editing = false
-                    }.keyboardShortcut(.defaultAction).disabled(error != nil)
+                    }.keyboardShortcut(.defaultAction).disabled(stale || error != nil)
                 } else {
-                    Button("编辑个人资料…") { fields = saved; editing = true }
+                    Button("编辑个人资料…") {
+                        originalFields = saved
+                        fields = saved
+                        editing = true
+                    }.disabled(!journalIsCurrent)
                     Spacer()
                     Button("完成") { dismiss() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
                 }

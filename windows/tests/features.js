@@ -213,3 +213,53 @@ test('损坏的本机偏好暂停双向同步，修复前共享文件保持原�
   assert.equal(restored.preferences.theme,'dark');
   assert(fs.readdirSync(root).some(file => file.startsWith('preferences-invalid-')));
 });
+
+test('不完整的共享文件不能清空关注和日程', t => {
+  const dir = workspace(t);
+  const db = new DataStore(path.join(dir, 'app'));
+  db.savePreferences({theme:'dark',included_conferences:['CVPR'],followed_journals:['AI-pami']});
+  assert(db.continuity.reconcile(dir).ok);
+  const target = path.join(dir,'CCFDDLReminder-sync.json');
+  const before = fs.readFileSync(db.prefFile,'utf8');
+  const snapshot = JSON.parse(fs.readFileSync(target));
+  for (const key of ['followed_journals','included_conferences','starred_ids','custom_deadlines','deadline_overrides']) {
+    const broken = structuredClone(snapshot);
+    delete broken.preferences[key];
+    broken.preferences.theme = 'light';
+    const contents = JSON.stringify(broken);
+    fs.writeFileSync(target,contents);
+    assert.throws(() => db.continuity.reconcile(),/缺少必要/);
+    assert.equal(fs.readFileSync(db.prefFile,'utf8'),before);
+    assert.equal(fs.readFileSync(target,'utf8'),contents);
+  }
+});
+
+test('上次订阅端口已占用，手动重启可申请新端口',async t => {
+  const db = new DataStore(workspace(t));
+  const other = require('node:net').createServer();
+  t.after(() => {other.close(); db.calendar.stop()});
+  await new Promise((resolve,reject) => other.once('error',reject).listen(0,'127.0.0.1',resolve));
+  const port = other.address().port;
+  const token = '8'.repeat(48);
+  fs.writeFileSync(db.calendar.file,JSON.stringify({port,token}));
+  await assert.rejects(db.calendar.start(true),/端口被占用/);
+  await db.calendar.start(false);
+  assert.notEqual(+new URL(db.calendar.url).port,port);
+  assert(!db.calendar.url.includes(token));
+  assert.equal((await fetch(db.calendar.url)).status,200);
+});
+
+test('隐藏收藏从小组件消失，恢复后星标仍保留。日期型截止按自然日分组',t=>{
+  const db = new DataStore(workspace(t));
+  const first={id:'custom:hide',title:'已隐藏',note:'',deadline_ts:Date.now()/1000+7200};
+  const other={...first,id:'custom:show',title:'可见',deadline_ts:first.deadline_ts+3600};
+  db.savePreferences({custom_deadlines:[first,other],starred_ids:[first.id],widget_starred_only:true,hidden_ids:[first.id]});
+  assert.equal(db.getStarredItems().length,0);
+  assert.deepEqual(db.getSnapshot('3.0.2').widgetItems.map(i=>i.id),[other.id]);
+  db.savePreferences({hidden_ids:[]});
+  assert.deepEqual(db.getStarredItems().map(i=>i.id),[first.id]);
+  const {eventUrgency}=require('../src/renderer/format');
+  for (const [days,expected] of [[7,'soon'],[8,'upcoming'],[30,'upcoming'],[31,'later']]) {
+    assert.equal(eventUrgency({day:dateKey(local(1+days))},+local(1)),expected);
+  }
+});

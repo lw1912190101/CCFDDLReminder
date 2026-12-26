@@ -61,9 +61,8 @@ function renderIssues(body) {
     if (action === 'open') return window.ccfApi.openExternal(issue.url);
     const key = action === 'follow' ? 'followed_journals' : action === 'ignore' ? 'ignored_issues' : 'starred_ids';
     const id = action === 'follow' ? issue.journal_id : issue.id;
-    const set = new Set(state.preferences[key]);
-    if (set.has(id)) set.delete(id); else set.add(id);
-    try { await window.ccfApi.savePreferences({[key]:[...set]}); }
+    const enable = action === 'ignore' ? discovery.scope !== 'muted' : button.getAttribute('aria-pressed') !== 'true';
+    try { await setPreferenceMember(key,id,enable); }
     catch { if (button.isConnected) byId('issueSummary').textContent = '无法保存，请检查文件权限。'; }
   };
   updateIssues();

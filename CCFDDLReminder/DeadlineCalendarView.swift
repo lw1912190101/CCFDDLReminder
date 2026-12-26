@@ -154,7 +154,9 @@ struct DeadlineCalendarView: View {
                 ForEach(0..<(days + offset), id: \.self) { index in
                     if index < offset { Color.clear }
                     else if let date = calendar.date(byAdding: .day, value: index - offset, to: start) {
-                        dayButton(date, events: byDay[date] ?? [])
+                        // 首日若在夏令时切换时从 01:00 开始，后续日期仍须与当天起点对齐。
+                        let day = calendar.startOfDay(for: date)
+                        dayButton(day, events: byDay[day] ?? [])
                     }
                 }
             }

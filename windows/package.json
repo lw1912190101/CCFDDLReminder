@@ -1,12 +1,12 @@
 {
   "name": "ccfddl-reminder-windows",
   "productName": "CCFDDLReminder",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Windows 任务栏倒计时与 CCF 会议截止提醒工具，支持离线会议库、期刊库、特刊提醒与桌面悬浮小组件",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node tests/test.js && node tests/ipc.js",
+    "test": "node tests/test.js && node tests/ipc.js && node tests/issue-checks.js",
     "test:ui": "node tests/ui.js",
     "dist:win": "electron-builder --win",
     "dist:portable": "electron-builder --win portable"

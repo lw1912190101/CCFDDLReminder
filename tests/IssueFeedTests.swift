@@ -61,12 +61,93 @@ struct IssueFeedTests {
         await IssueFeed.refresh(input, now: now) { request in try fixture(request, mode: mode) }
     }
 
+    private static func cacheChecks(_ baseline: IssueFeed) {
+        let index = baseline.issues.firstIndex { $0.source == "jsac" }!
+        let sourceIndex = baseline.sources.firstIndex { $0.id == "jsac" }!
+        var cached = baseline
+        cached.issues[index].title = "Changed in cache"
+        cached.sources[sourceIndex].checked_at = "2091-01-12T09:00:00.123Z"
+        precondition(IssueFeed.withCache(baseline, cached).issues[index].title == "Changed in cache")
+        for date in ["2091-01-12T08:59:59Z", "2091-02-29T09:00:00Z", ""] {
+            var stale = cached
+            stale.sources[sourceIndex].checked_at = date
+            precondition(IssueFeed.withCache(baseline, stale) == baseline)
+        }
+        var invalid = cached
+        invalid.sources[sourceIndex].journal_id = "AI-pr"
+        precondition(IssueFeed.withCache(baseline, invalid) == baseline)
+        invalid = cached
+        invalid.issues[index].url += "-other"
+        precondition(IssueFeed.withCache(baseline, invalid) == baseline)
+        invalid = cached
+        invalid.issues[index].previous = "2091-02-29"
+        precondition(IssueFeed.withCache(baseline, invalid) == baseline)
+        invalid = cached
+        invalid.issues.append(invalid.issues[index])
+        precondition(IssueFeed.withCache(baseline, invalid) == baseline)
+        invalid = cached
+        invalid.issues.removeAll()
+        precondition(IssueFeed.withCache(baseline, invalid) == baseline)
+        var extra = baseline.issues[index]
+        extra.url += "-other"
+        extra.id += "-other"
+        var partial = cached
+        partial.issues.append(extra)
+        partial.issues.remove(at: index)
+        let combined = IssueFeed.withCache(baseline, partial)
+        precondition(combined.issues.contains(extra) && combined.issues.contains(baseline.issues[index]))
+    }
+
+    private static func parserChecks(_ baseline: IssueFeed) async {
+        let topic = baseline.issues.first { $0.source == "jsac" }!
+        for mismatch in [false, true] {
+            let updated = await IssueFeed.refresh(baseline, now: now) { request in
+                let original = try fixture(request, mode: .normal)
+                if request.url!.lastPathComponent == "test-topic" && mismatch { return original }
+                return original.replacingOccurrences(of: "7 May 2091", with: "4 January 2091")
+            }
+            let item = updated.issues.first { $0.id == topic.id }!
+            precondition(item.status == (mismatch ? "check" : "closed"))
+            precondition(item.deadline == (mismatch ? topic.deadline : "2091-01-04"))
+            precondition(item.previous == (mismatch ? "" : topic.deadline))
+        }
+        let duplicate = await IssueFeed.refresh(baseline, now: now) { request in
+            try fixture(request, mode: .normal).replacingOccurrences(of: "</table>", with: """
+                <tr><td><a href="/publications/journals/ieee-jsac/cfp/test-topic">Test &amp; sample</a></td>
+                <td>1 March 2092</td><td class="manuscript-submission-date">Closed</td></tr></table>
+                """)
+        }
+        precondition(duplicate.issues.first { $0.id == topic.id }?.status == "check")
+        let changed = await IssueFeed.refresh(baseline, now: now) { request in
+            switch request.url!.lastPathComponent {
+            case "news_search":
+                return #"{"rows":[{"id":123,"title":"专刊征文：样例（截稿时间延期至：2091年5月10日）"}]}"#
+            case "123":
+                return """
+                    <body><div class='notice news_title'>截稿时间：2091年5月7日</div>
+                    论文截稿时间延期至：<span style="text-decoration: line-through">2091年5月7日</span>2091 年 5 月 10 日</body>
+                    """
+            default: return try fixture(request, mode: .normal)
+            }
+        }
+        let changedItem = changed.issues.first { $0.id == "issue:jos:123" }!
+        precondition(changedItem.deadline == "2091-05-10" && changedItem.previous == day)
+        let noBody = await IssueFeed.refresh(baseline, now: now) { request in
+            if request.url!.lastPathComponent == "123" {
+                return "<body><div class='notice news_title'>截稿日期：2091年5月7日</div></body>"
+            }
+            return try fixture(request, mode: .normal)
+        }
+        precondition(noBody.issues.first { $0.source == "jos" }?.status == "check")
+    }
+
     static func main() async {
         let manual = Issue(id: "issue:curated:static", journal_id: "AI-pr", title: "Static", deadline: day,
                            url: "https://example.org/test", source: "curated", discovered_at: "2090-10-01",
                            previous: "", status: "open")
         let sources = (endpoints + [("curated", "AI-pr")]).map { key, journal in
-            IssueSource(id: key, journal_id: journal, name: key, url: "https://example.org",
+            let url = "https://www.comsoc.org/publications/journals/ieee-\(key)/cfp"
+            return IssueSource(id: key, journal_id: journal, name: key, url: url,
                         checked_at: "", message: "", ok: true, automatic: key != "curated")
         }
         let baseline = await run(IssueFeed(issues: [manual], sources: sources), .normal)
@@ -103,6 +184,8 @@ struct IssueFeedTests {
         precondition(deleted == baseline)
         let recovered = await run(conflict, .normal)
         precondition(recovered == baseline)
+        cacheChecks(baseline)
+        await parserChecks(baseline)
         print("✅ 特刊来源、改期、冲突、去重与离线缓存校验通过")
     }
 }

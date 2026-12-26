@@ -171,7 +171,7 @@
 .sync-controls { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .sync-controls select { flex:1; }
 #folderStatus { word-break:break-all; }
-#serviceStatus:empty, #transferStatus:empty { display:none; }
+#filterStatus:empty, #serviceStatus:empty, #transferStatus:empty { display:none; }
 #serviceStatus { padding:9px 13px; border-radius:9px; background:var(--accent-soft); }
 #serviceStatus.error { background:var(--red-soft); }
 
