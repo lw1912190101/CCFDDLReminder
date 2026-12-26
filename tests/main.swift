@@ -1,5 +1,12 @@
 import Foundation
 
+if CommandLine.arguments.count == 4, CommandLine.arguments[1] == "--roundtrip" {
+    let input = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
+    let prefs = try Preferences.imported(from: input)
+    try JSONEncoder().encode(prefs).write(to: URL(fileURLWithPath: CommandLine.arguments[3]))
+    exit(0)
+}
+
 func expect(_ condition: @autoclosure () -> Bool, _ message: String) {
     if !condition() {
         fputs("❌ Assertion failed: \(message)\n", stderr)
@@ -119,6 +126,8 @@ do {
     let icml = parsed.first { $0.conference == "ICML 2027" }
     expect(icml != nil, "ICML 2027 会议名应解析正确")
     expect(icml!.type == "Paper Submission", "主 Deadline 必须归类为 Paper Submission，实际为 \(icml!.type)")
+    expect(icml?.ccf.core == "A*", "CORE A* 不得截断")
+    expect(icml?.raw_timezone == "AoE" && icml?.raw_deadline == "2099-01-22 23:59:59", "原始时区和时间")
     expect(icml!.shortConferenceName == "ICML", "菜单栏简称应为 ICML")
 
     let icde = parsed.first { $0.conference == "ICDE 2027" }
@@ -238,4 +247,109 @@ do {
     expect(store.upcoming(items, with: prefs, now: now) == [unranked], "只通知提醒窗口内的会议")
 }
 
-print("✅ 全部单元测试通过（偏好迁移、多时区与 RSS 解析、主截稿分类、勾选倒计时与通知窗口、学科/收藏/隐藏筛选、ICS 导出、版本比较）")
+// 同名异会、完整时间线、跨端配置、本地修改及 HTTP 条件缓存。
+do {
+    let xml = Data("""
+    <rss><channel>
+    <item><title>FSE 2099 Deadline</title><guid>fse-se</guid><description>ACM FSE
+    Category: Software (SE)
+    CCF A, CORE A*
+    Deadline (AoE): 2099-01-02 23:59:59</description></item>
+    <item><title>FSE 2099 Abstract Deadline</title><guid>fse-abstract</guid><description>ACM FSE
+    Category: Software (SE)
+    Deadline (UTC): 2098-12-01 01:00:00</description></item>
+    <item><title>FSE 2099 Deadline</title><guid>fse-sc</guid><description>IACR FSE
+    Category: Security (SC)
+    CCF B, CORE B
+    Deadline (AoE): 2099-02-01 23:59:59</description></item>
+    <item><title>SEC 2099 Deadline</title><guid>sec-sc</guid><description>IFIP SEC
+    Category: Security (SC)
+    CCF C
+    Deadline (UTC): 2099-02-02 23:59:59</description></item>
+    <item><title>SEC 2099 Deadline</title><guid>sec-ds</guid><description>ACM SEC
+    Category: Systems (DS)
+    CCF C
+    Deadline (UTC): 2099-02-02 23:59:59</description></item>
+    </channel></rss>
+    """.utf8)
+    let source = CCFDDLParser.rssURL
+    let validator = ["ETag": "abc", "Last-Modified": "Mon, 01 Jan 2024 00:00:00 GMT"]
+    let ok = HTTPURLResponse(url: source, statusCode: 200, httpVersion: nil, headerFields: validator)!
+    let original = try FeedClient.read(xml, response: ok, url: source, previous: nil)
+    let cache = try JSONDecoder().decode(DataRoot.self, from: JSONEncoder().encode(original))
+    expect(Set(cache.catalog!.map(\.name)) == ["FSE (SE)", "FSE (SC)", "SEC (SC)", "SEC (DS)"], "同名会议须保留不同学科")
+    let conditional = FeedClient.request(for: source, previous: cache, version: "test")
+    expect(conditional.value(forHTTPHeaderField: "If-None-Match") == "abc", "应使用 ETag")
+    expect(conditional.value(forHTTPHeaderField: "If-Modified-Since") == validator["Last-Modified"], "应使用修改时间")
+    let fallback = FeedClient.request(for: FeedClient.mirror, previous: cache, version: "test")
+    expect(fallback.value(forHTTPHeaderField: "If-None-Match") == nil, "备用源不应复用主站 ETag")
+    let unchanged = HTTPURLResponse(url: source, statusCode: 304, httpVersion: nil, headerFields: nil)!
+    let hit = try FeedClient.read(Data(), response: unchanged, url: source, previous: cache)
+    expect(hit.items == cache.items && hit.etag == cache.etag, "304 必须保留缓存")
+    let miss = try? FeedClient.read(Data(), response: unchanged, url: source, previous: nil)
+    expect(miss == nil, "没有缓存时不能接受 304")
+    let store = SharedDataStore.shared
+    var prefs = Preferences()
+    let items = cache.items
+    prefs.included_conferences = ["FSE"]
+    expect(store.filter(items, with: prefs).count == 3, "旧版关注名单应匹配两个学科")
+    prefs.expandAmbiguousNames(in: cache.catalog!)
+    expect(Set(prefs.included_conferences) == ["FSE (SE)", "FSE (SC)"], "旧关注名单可独立修改")
+    prefs.included_conferences = ["FSE (SC)"]
+    expect(store.filter(items, with: prefs).map(\.id) == ["fse-sc"], "新关注不应跨学科")
+    prefs.included_conferences = []
+    prefs.excluded_conferences = ["FSE (SE)"]
+    expect(store.filter(items, with: prefs).map(\.id) == ["fse-sc"], "只排除一个学科")
+    prefs.excluded_conferences = ["FSE"]
+    expect(store.filter(items, with: prefs).isEmpty, "旧版排除名单仍生效")
+    expect(SharedDataStore.timeline(for: items[0], in: items).map(\.id) == ["fse-abstract", "fse-se"], "时间线要保留早期节点，隔离异会")
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let end = now.addingTimeInterval(73 * 3600)
+    prefs.custom_deadlines = [CustomDeadline(id: "custom:test", title: "研究计划", deadline_ts: now.timeIntervalSince1970 + 60,
+                                            note: "换行\n\\,;" + String(repeating: "汉字", count: 50))]
+    prefs.deadline_overrides = ["fse-se": .init(deadline_ts: end.timeIntervalSince1970, note: "延期")]
+    prefs.notify_starred = true
+    prefs.starred_ids = ["fse-se"]
+    let adjusted = prefs.applyingLocalChanges(to: items)
+    expect(adjusted[0].deadlineDate == end && adjusted[0].note == "延期", "本地修改有效")
+    expect(items[0].deadlineDate != end && items[0].note == nil, "原始数据不能被覆盖")
+    expect(store.filter(adjusted, with: prefs, now: now).map(\.id) == ["custom:test"], "个人截止不受自动筛选限制")
+    let alerts = SharedDataStore.starredAlerts(adjusted, prefs: prefs, now: now)
+    expect(alerts.map(\.hours) == [72,24,6,1] && alerts.first?.date == now.addingTimeInterval(3600), "收藏按改期后时间排期")
+    prefs.hidden_ids = ["fse-se"]
+    expect(SharedDataStore.starredAlerts(adjusted, prefs: prefs, now: now).isEmpty, "隐藏后取消收藏提醒")
+    let ics = ConferenceItem.calendarICS(for: adjusted + [adjusted[0]], now: now)!
+    let unfolded = ics.replacingOccurrences(of: "\r\n ", with: "")
+    expect(ics.components(separatedBy: "BEGIN:VEVENT").count == 7 && ics.components(separatedBy: "BEGIN:VCALENDAR").count == 2, "批量导出应去重")
+    expect(unfolded.contains("原始截止时间：AoE 2099-01-02 23:59:59") && unfolded.contains("本地截止时间"), "ICS 原时区及本地时间")
+    expect(ics.components(separatedBy: "\r\n").allSatisfy { $0.utf8.count <= 75 }, "按 UTF-8 字节折行")
+    let json = try JSONEncoder().encode(prefs)
+    let imported = try Preferences.imported(from: json)
+    expect(imported == prefs, "导入导出包含个人截止和延期")
+    for invalid in ["{}", #"{"notify_hour":25}"#, #"{"custom_deadlines":[{"id":"x","deadline_ts":-1,"note":"","title":"x"}]}"#] {
+        let invalidImport = try? Preferences.imported(from: Data(invalid.utf8))
+        expect(invalidImport == nil, "不能覆盖为无效配置")
+    }
+}
+
+// 使用 Node 实际计算的 391 个会议及额外 Unicode 样例核对双端取图。
+if let file = ProcessInfo.processInfo.environment["SCENERY_FIXTURE"] {
+    struct Sample: Decodable {
+        let name: String
+        let scene: String
+        let hue: Int
+        let zoom: Double
+        let anchor: Double
+    }
+    let data = try Data(contentsOf: URL(fileURLWithPath: file))
+    let samples = try JSONDecoder().decode([Sample].self, from: data)
+    expect(samples.count > 200, "缺少完整会议库")
+    for expected in samples {
+        let art = ConferenceScenery(expected.name)
+        expect(art.scene == expected.scene && art.hue == expected.hue && art.zoom == expected.zoom &&
+               art.anchor == expected.anchor && abs(art.hue) <= 14, "双端山景不一致 \(expected.name)")
+    }
+    print("✅ 双端山景一致 \(samples.count) 项")
+}
+
+print("✅ Swift 单元测试通过，已覆盖 RSS、筛选、原时区、时间线、收藏提醒、批量日历、配置迁移与缓存")

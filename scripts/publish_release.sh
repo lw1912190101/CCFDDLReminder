@@ -10,11 +10,7 @@ VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' CCFDDLRe
 REPO=$(/usr/libexec/PlistBuddy -c 'Print GitHubRepository' CCFDDLReminder/Info.plist)
 TAG="v${VERSION}"
 gh auth status
-swiftc Shared/SharedModels.swift Shared/CCFDDLParser.swift tests/main.swift -o /tmp/ccfddl-tests
-/tmp/ccfddl-tests
-if command -v node >/dev/null 2>&1; then
-    node windows/tests/test.js
-fi
+bash scripts/test.sh
 bash scripts/make_app.sh
 python3 scripts/package_release.py
 # Explicitly push only the version being released.

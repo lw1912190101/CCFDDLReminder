@@ -4,19 +4,26 @@
 
 # CCFDDLReminder
 
-跨平台（**macOS 原生 Swift + Windows 桌面版**）CCF 会议截止提醒工具，支持菜单栏/任务栏常驻倒计时、**385 个 CCF 会议可视化勾选**与桌面小组件。会议数据来自 [ccfddl.com](https://ccfddl.com)。
+跨平台（**macOS 原生 Swift + Windows 桌面版**）CCF 会议截止提醒工具，支持菜单栏/任务栏常驻倒计时、**可离线浏览的会议库**与桌面小组件。会议数据来自 [ccfddl.com](https://ccfddl.com)。
 
 [下载安装](https://github.com/lw1912190101/CCFDDLReminder/releases/latest) · [Windows 版说明](windows/README.md) · [版本记录](CHANGELOG.md)
 
-## 功能亮点
+## 2.5.0 使用指南
 
-- **385 个 CCF 会议可视化库（选会议）**：不用记会议缩写——按 CCF A/B/C 级别、10 大官方学科与搜索浏览全部约 385 个 CCF 会议，直观查看近期截稿并一键勾选加入白名单或黑名单，支持批量勾选。
-- **会议山景**　焦点卡片、展开的日程和全彩桌面小组件共用 12 幅离线山景。NeurIPS 对应极光，ICML 对应漓江，CVPR 对应雪峰与缆车。其他会议按简称固定选择画面、色调和取景，同一会议跨年份、投稿轮次与平台保持一致。
-- **倒计时与日程**　菜单栏显示最近一项截止。打开面板可以查看投稿阶段、本地截止时间和最后 30 天的进度，下方按日期排列其他日程。macOS 支持浅色和深色外观，按 ⌘F 搜索。展开日程可以查看完整备注、收藏或导出日历文件。
-- **精准无漏报解析**：原生抓取解析 `ccfddl.com` RSS，完整支持 `AoE`、`PT`、`ET`、`UTC±H:MM` 等时区与夏令时，自动提取轮次/赛道备注，不再遗漏主截稿日。
-- **原生桌面小组件**：macOS 提供 WidgetKit 原生小/中/大三种尺寸，适配透明与着色模式，支持紧迫度进度条、左侧色条、点击直达官网及“仅展示收藏”模式。
-- **Windows 完整桌面版（`windows/`）**：内置**任务栏嵌入式倒计时胶囊条**（贴合 Windows 任务栏右下角常驻显示 `ACL 38天`）、**动态数字托盘图标**、385 会议库选择器、桌面悬浮小组件、Windows 通知与开机自启，支持本地 `build_windows.bat` 一键打包 `.exe` 及 GitHub Actions 云端自动构建。
-- **原生系统通知与开机自启**：macOS 使用 `UNUserNotificationCenter` 预排未来 7 天每日提醒与 `SMAppService` 登录启动；网络恢复与休眠唤醒后自动重试刷新。
+| 想做的事 | 操作 |
+| --- | --- |
+| 查一场会议的完整日程 | 点击日程行或焦点卡片的「详情」。时间线按届次和学科聚合，包含已过节点、不同投稿轮次和未勾选的截止类型。只有数据源给出时间的节点才显示，开会日期保留来源原文。 |
+| 了解 AoE 截止 | 焦点卡片和详情同时显示本地与原始时间。复制和日历导出也保留来源时区。 |
+| 添加基金、特刊或答辩 | 在 macOS 的「个人日程」或 Windows 的「个人截止」添加名称、本地时间和备注。个人截止绕过会议级别与关注名单筛选，仍可收藏、隐藏和编辑。 |
+| 记录会议延期 | 展开日程后修改时间或备注。个人记录独立保存在本机，刷新不会清空。清除本地修改可恢复为官方时间。 |
+| 提醒重点投稿 | 收藏相应节点，在提醒设置中单独开启收藏提醒。按实际截止前 72、24、6 和 1 小时提醒，手动隐藏后取消该项分级提醒。 |
+| 迁移配置或导出日历 | 在 macOS 的「个人日程」或 Windows 的「导入与导出」交换 `preferences.json`，或将当前筛选、收藏中的未来日期批量保存为一个 `.ics`。导入前请备份，文件含个人备注。开机启动和窗口位置留在原设备。 |
+| 查找会议 | 用方向预设批量关注，按最近可投时间排序，或搜索 NIPS、Oakland、WebConf 等别名。面板搜索快捷键为 ⌘F 或 Ctrl+F，Esc 收起。 |
+
+- **提醒机制**　分级提醒默认关闭，每日摘要可独立开关。macOS 调用系统通知中心，预排最近 56 个收藏提醒和未来 7 天的每日摘要。Windows 需应用在托盘运行，每分钟检查，唤醒后补发最近一个已到达的档位。实际送达受系统通知权限与专注模式影响。
+- **会议数据**　首次离线可浏览内置目录，首次联网后才有官方截止。主源不可用时尝试 [GitHub 上的同源 RSS](https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/conference/deadlines/deadlines_en.xml)，失败时保留原缓存。旧版 FSE、SEC 选择会展开为不同学科的同名会议。若上游更换某条记录的 GUID，请核对该项的本地修改和收藏。
+- **界面与小组件**　浅色、深色和跟随系统三种外观，可切换山景日期卡或极简日期块。两个平台共用 12 幅离线山景，按会议简称固定取景。macOS 提供原生 WidgetKit 小组件，Windows 提供托盘、任务栏倒计时条和可拖动的桌面小组件。
+- **日历文件**　每项事件从截止前一小时开始，结束于截止时刻。导出的日历是快照，之后官网改期时需重新核对日期。
 
 ## 勾选后如何查看倒计时
 
@@ -50,7 +57,7 @@
 
 桌面右键 → **编辑小组件** → 搜索 **CCF** → 选择 **CCF 会议截止提醒** → 添加小、中、大任意尺寸。
 
-小组件默认跟随主应用筛选条件，也可以在 **偏好设置 → 提醒与显示** 中开启“小组件仅展示已收藏会议”。点击小组件中的任意会议即可直达官网。
+小组件默认跟随主应用筛选条件，也可以在 **偏好设置 → 提醒与显示** 中开启“小组件仅展示已收藏会议”。点按带链接的会议可以打开官网，空态可直接打开主面板。
 
 ## 本地数据位置
 
@@ -61,20 +68,34 @@
 
 ## 从源码构建与测试
 
-需要 Xcode：
+构建 macOS 应用需 Xcode 或提供兼容 SwiftUI SDK 的 Command Line Tools。运行完整测试还需 Node.js 22 和 Python 3。
 
 ```sh
 git clone https://github.com/lw1912190101/CCFDDLReminder.git
 cd CCFDDLReminder
-swiftc Shared/SharedModels.swift Shared/CCFDDLParser.swift tests/main.swift -o /tmp/ccfddl-tests && /tmp/ccfddl-tests
+bash scripts/test.sh
 bash scripts/make_app.sh
 bash install.sh
+```
+
+### 维护与发布
+
+- `bash scripts/test.sh` 检查版本、Swift 和 Node 核心逻辑、模拟 Electron 通信，按内置会议库逐项对比两端山景。界面回归测试见 [Windows 说明](windows/README.md)。
+- `python3 scripts/version.py 2.5.1` 以主应用的 Info.plist 为基准，递增构建号并同步小组件与 Windows 版本。`python3 scripts/version.py --check` 可检查一致性。
+- `bash scripts/icons.sh` 从 Swift 绘制代码生成两端图标。修改工程资源清单后运行 `python3 scripts/generate_xcodeproj.py`。
+- 发布前可用以下命令从同一份 RSS 更新离线目录。快照只包含公开目录和来源，避免把用户配置和会过期的个人日程放入安装包。
+
+```sh
+tmp="$(mktemp -d)"
+curl -fsSL --compressed https://ccfddl.com/conference/deadlines/deadlines_en.xml -o "$tmp/feed.xml"
+swiftc -parse-as-library Shared/SharedModels.swift Shared/CCFDDLParser.swift scripts/baseline.swift -o "$tmp/baseline"
+"$tmp/baseline" "$tmp/feed.xml" windows/assets/baseline.json
 ```
 
 ## 项目结构
 
 ```text
-CCFDDLReminder/       macOS 菜单栏应用、Popover 面板、385 会议库选择器与设置
+CCFDDLReminder/       macOS 菜单栏应用、Popover 面板、会议库选择器与设置
 CCFDDLWidget/         macOS WidgetKit 原生桌面小组件
 Shared/               macOS 共享数据模型、筛选、ICS 导出与纯 Swift RSS 解析引擎
 windows/              Windows 桌面版（任务栏倒计时条、托盘面板、会议库、悬浮小组件）
@@ -82,7 +103,7 @@ scripts/              macOS Xcode 工程生成、构建、图标与发布打包�
 assets/               应用图标
 windows/assets/Landscapes/  两个平台共用的会议山景插图
 tests/                macOS Swift 自动化回归测试
-.github/workflows/    Windows 自动构建 .exe 工作流
+.github/workflows/    双端测试、macOS 编译校验与 Windows 发布构建
 ```
 
 ## 数据来源

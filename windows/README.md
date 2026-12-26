@@ -1,22 +1,24 @@
 # CCFDDLReminder for Windows
 
-Windows 10 / 11 桌面 CCF 会议截止提醒工具，与 macOS 原生版保持完整功能对齐。
+适用于 Windows 10 / 11 x64。使用安装版或便携版即可启动，无需额外安装 Node.js。主要操作见 [使用指南](../README.md)。
 
-## 核心特性
+## 桌面操作
 
-- **Windows 任务栏倒计时胶囊条（默认开启）**：贴合 Windows 任务栏右下角常驻显示「会议简称 + 倒计时」（如 `ACL 38天`），自动适配深浅色任务栏，支持拖动调整位置，左键直接展开会议面板。
-- **动态数字系统托盘图标**：托盘图标实时绘制临近剩余天数/小时数字与红/橙/蓝紧迫度徽章，悬停显示前 3 场会议详情。
-- **385 个 CCF 会议可视化选择界面**：无需记忆会议缩写，按 CCF A/B/C 级别、10 大官方学科和搜索浏览全部约 385 个 CCF 会议，一键勾选加入白名单或黑名单。
-- **现代焦点面板 & 桌面悬浮小组件**：首屏焦点倒计时大卡片（带进度条）、时间分组、可展开详情、收藏置顶、一键导出 `.ics` 加入 Outlook / Windows 日历，以及小/中/大三种尺寸的可选桌面悬浮小组件。
-- **Windows 原生通知与开机自启**：每日定时弹出 Windows 系统通知（点击直达会议官网），支持开机自启与 GitHub 版本更新检查。
+- 任务栏倒计时条默认开启。点击可打开面板，悬停后拖动左侧手柄调整位置。断开外接显示器后，窗口会回到可见屏幕。设置中可分别重置任务栏条和桌面小组件位置。
+- 在托盘面板按 Ctrl+F 搜索，按 Esc 收起搜索或关闭面板。点击日程展开时间线和本地修改，点官网按钮访问会议网站。
+- 设置中的「个人截止」用于添加与管理个人事项。「导入与导出」支持跨平台偏好和批量日历。配置与缓存位于 Electron 用户数据目录，默认在 `%APPDATA%\CCFDDLReminder` 下。
+- 收藏提醒需要程序常驻托盘，并在 Windows 系统设置中允许通知。睡眠后会补发最近一档提醒。
 
 ## 运行与打包
 
-需要 Windows 上安装 [Node.js 18+](https://nodejs.org/)：
+开发环境使用 [Node.js 22](https://nodejs.org/)。下面的测试使用临时目录和固定样例，不会更改日常设置。
 
 ```bat
 cd windows
-npm install
+npm ci
+npm test
+npx playwright install --only-shell chromium
+npm run test:ui
 npm start
 ```
 
@@ -29,4 +31,4 @@ cd windows
 build_windows.bat
 ```
 
-打包产物位于 `windows/dist/`（包含 NSIS 安装程序与单文件绿色便携版）。仓库同时配置了 GitHub Actions（`.github/workflows/build-windows.yml`），推送到 GitHub 后可自动在云端 Windows 环境中构建 `.exe` 成品供直接下载。
+打包产物位于 `windows/dist/`（包含 NSIS 安装程序与单文件绿色便携版）。仓库同时配置了 GitHub Actions（`.github/workflows/build-windows.yml`），发布 Release 或手动触发时会在 Windows 环境生成两种 `.exe`。日常 push 和 PR 触发独立的编译与回归测试。

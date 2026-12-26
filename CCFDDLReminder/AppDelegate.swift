@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     private var backgroundFetchTimer: Timer?
     private var softwareUpdateTimer: Timer?
     private var outsideClickMonitor: Any?
+    private var openOnLaunch = false
 
     private let store = DataStore.shared
 
@@ -23,10 +24,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             store.requestNotificationPermissionIfNeeded()
         }
 
+        applyTheme()
         setupPopover()
         setupStatusItem()
         updateStatusBarButton()
 
+        if openOnLaunch, let button = statusItem.button { togglePopover(button) }
         if CommandLine.arguments.contains("--show-settings") {
             openSettings()
         }
@@ -100,14 +103,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         popover = pop
     }
 
+    private func applyTheme() {
+        switch store.preferences.theme {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: NSApp.appearance = nil
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard urls.contains(where: { $0.scheme?.lowercased() == "ccfddl" && $0.host == "open" }) else { return }
+        // 冷启动时系统可能在 applicationDidFinishLaunching 之前交付链接。
+        if let button = statusItem?.button {
+            if !popover.isShown { togglePopover(button) }
+        } else {
+            openOnLaunch = true
+        }
+    }
+
+    private static func summitTemplate() -> NSImage {
+        let image = NSImage(size: NSSize(width: 20, height: 18), flipped: false) { _ in
+            NSColor.black.set()
+            NSBezierPath(ovalIn: NSRect(x: 2.5, y: 11.5, width: 4.2, height: 4.2)).fill()
+            let path = NSBezierPath()
+            path.lineWidth = 1.55
+            path.lineCapStyle = .round
+            path.lineJoinStyle = .round
+            path.move(to: NSPoint(x: 1.5, y: 3.2))
+            path.line(to: NSPoint(x: 6.9, y: 9))
+            path.line(to: NSPoint(x: 10.5, y: 5.5))
+            path.move(to: NSPoint(x: 8.6, y: 7.4))
+            path.line(to: NSPoint(x: 12.4, y: 13.6))
+            path.line(to: NSPoint(x: 18.6, y: 3.2))
+            path.line(to: NSPoint(x: 1.5, y: 3.2))
+            path.stroke()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "CCF 会议截止提醒"
+        return image
+    }
+
     private func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
-            button.image = NSImage(
-                systemSymbolName: "calendar.badge.clock",
-                accessibilityDescription: "CCF 会议 DDL 提醒"
-            )
-            button.image?.isTemplate = true
+            button.image = Self.summitTemplate()
             button.imagePosition = .imageLeading
             button.target = self
             button.action = #selector(statusItemClicked(_:))
@@ -144,7 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         } else {
             let lines = topItems.map { item -> String in
                 let tag = item.ccf.ccf.map { "[\($0)] " } ?? ""
-                return "\(tag)\(item.conference) (\(item.displayType)) · 剩余 \(item.remaining(now: now))"
+                return "\(tag)\(item.displayConference) (\(item.displayType)) · 剩余 \(item.remaining(now: now))"
             }
             button.toolTip = lines.joined(separator: "\n")
         }
@@ -248,6 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 
     @objc private func handleStateChanged() {
+        applyTheme()
         updateStatusBarButton()
     }
 
@@ -395,7 +436,10 @@ extension AppDelegate {
                 if SoftwareRelease.isNewer(release.tag_name, than: current) {
                     SoftwareUpdateStatus.shared.message = "新版本 \(release.tag_name) 已发布，可以下载安装。"
                     let isSkipped = !manual && self.store.preferences.skipped_release_version == release.tag_name
-                    if !isSkipped {
+                    if isSkipped {
+                        SoftwareUpdateStatus.shared.message = "已跳过 \(release.tag_name)"
+                    }
+                    if manual {
                         let notes = String((release.body ?? "新版本已发布。").prefix(1600))
                         self.showSoftwareUpdateMessage(
                             "发现新版本 \(release.tag_name)",
@@ -456,7 +500,8 @@ final class SoftwareUpdateStatus: ObservableObject {
     }
 
     var hasUpdate: Bool {
-        latestVersion.map { SoftwareRelease.isNewer($0, than: currentVersion) } ?? false
+        guard let latestVersion, latestVersion != DataStore.shared.preferences.skipped_release_version else { return false }
+        return SoftwareRelease.isNewer(latestVersion, than: currentVersion)
     }
 
     var downloadPage: URL? {

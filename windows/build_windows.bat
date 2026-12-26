@@ -4,11 +4,11 @@ setlocal
 cd /d "%~dp0"
 
 echo [1/3] 运行 Windows 核心单元测试...
-node tests\test.js
+call npm test
 if errorlevel 1 exit /b 1
 
 echo [2/3] 安装依赖（Electron 与 electron-builder）...
-call npm install
+call npm ci
 if errorlevel 1 exit /b 1
 
 echo [3/3] 打包 Windows 安装程序 (.exe) 与绿色便携版...

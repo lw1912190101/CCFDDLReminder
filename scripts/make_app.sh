@@ -26,13 +26,27 @@ if [[ "$(xcode-select -p)" == */Contents/Developer ]]; then
 else
     # Command Line Tools 的部分 SDK 缺少 SwiftUI 宏插件，可用 SDKROOT 指定完整 SDK。
     SDK="${SDKROOT:-$(xcrun --show-sdk-path)}"
+    # 部分新 SDK 将 @State 改为外部宏。仅当默认工具链无法编译时尝试同机兼容 SDK。
+    check_swiftui_sdk() {
+        printf 'import SwiftUI\nstruct Probe { @State var count = 0 }\n' |
+            swiftc -sdk "$1" -swift-version 5 -typecheck - >/dev/null 2>&1
+    }
+    if [[ -z "${SDKROOT:-}" ]] && ! check_swiftui_sdk "$SDK"; then
+        for candidate in "$(dirname "$SDK")"/MacOSX[0-9]*.sdk; do
+            if check_swiftui_sdk "$candidate"; then
+                SDK="$candidate"
+                break
+            fi
+        done
+    fi
+    echo "Swift SDK $SDK"
     FLAGS=(-sdk "$SDK" -target arm64-apple-macosx14.0 -swift-version 5 -O -whole-module-optimization)
     mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources" "$WIDGET/Contents/MacOS"
     cp CCFDDLReminder/Info.plist "$BUNDLE/Contents/"
     mkdir -p "$WIDGET/Contents/Resources"
     cp -R windows/assets/Landscapes "$BUNDLE/Contents/Resources/"
     cp -R windows/assets/Landscapes "$WIDGET/Contents/Resources/"
-    cp windows/assets/Summit.png "$BUNDLE/Contents/Resources/"
+    cp windows/assets/baseline.json windows/assets/Summit.png "$BUNDLE/Contents/Resources/"
     PLIST="$WIDGET/Contents/Info.plist"
     cp CCFDDLWidget/Info.plist "$PLIST"
     plutil -replace CFBundleExecutable -string CCFDDLWidget "$PLIST"
@@ -48,6 +62,7 @@ else
     swiftc "${FLAGS[@]}" Shared/*.swift CCFDDLReminder/*.swift -o "$BUNDLE/Contents/MacOS/CCFDDLReminder"
 fi
 
+cmp windows/assets/baseline.json "$BUNDLE/Contents/Resources/baseline.json"
 for asset in windows/assets/Landscapes/*.jpg; do
     for target in "$BUNDLE" "$WIDGET"; do
         cmp "$asset" "$target/Contents/Resources/Landscapes/${asset##*/}"

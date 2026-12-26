@@ -1,7 +1,6 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const {
   app,
@@ -15,9 +14,13 @@ const {
   screen,
   shell,
   clipboard,
+  dialog,
+  net,
+  powerMonitor,
 } = require('electron');
 
 const parser = require('./parser');
+const { displayName } = require('./renderer/format');
 const { DataStore } = require('./store');
 
 const gotLock = app.requestSingleInstanceLock();
@@ -40,15 +43,24 @@ const WIDGET_SIZES = {
 };
 
 function appVersion() {
-  return app.getVersion() || '2.3.0';
+  return app.getVersion() || require('../package.json').version;
+}
+
+// 桌面小组件与任务栏只需当前摘要，不重复传送完整会议库和历史时间线。
+function stateFor(win, snap) {
+  if (win === taskbarBarWin || win === widgetWin) {
+    const { primary, nowMs, isUpdating, preferences, deadlineTypeLabels, widgetItems } = snap;
+    return { primary, nowMs, isUpdating, preferences, deadlineTypeLabels, widgetItems: win === widgetWin ? widgetItems : [] };
+  }
+  return snap;
 }
 
 function broadcastState() {
   if (!store) return;
   const snap = store.getSnapshot(appVersion());
   for (const win of [popoverWin, settingsWin, taskbarBarWin, widgetWin]) {
-    if (win && !win.isDestroyed()) {
-      win.webContents.send('ccf:stateUpdated', snap);
+    if (win && !win.isDestroyed() && (win !== popoverWin || win.isVisible())) {
+      win.webContents.send('ccf:stateUpdated', stateFor(win, snap));
     }
   }
   updateTrayPresentation(snap);
@@ -57,6 +69,8 @@ function broadcastState() {
 // MARK: - 动态托盘图标（含倒计时数字徽章）与悬停提示
 
 let trayRevision = 0;
+let trayBadgeKey = null;
+let defaultTrayIcon = null;
 async function updateTrayPresentation(snap) {
   const revision = ++trayRevision;
   if (!tray || tray.isDestroyed()) return;
@@ -66,7 +80,7 @@ async function updateTrayPresentation(snap) {
     const lines = topList.map((it) => {
       const tag = it.ccf && it.ccf.ccf ? `[${it.ccf.ccf}] ` : '';
       const tLabel = parser.DEADLINE_TYPE_LABELS[it.type] || it.type;
-      return `${tag}${it.conference} (${tLabel}) · ${parser.formatRemaining(it.deadline_ts, snap.nowMs)}`;
+      return `${tag}${displayName(it)} (${tLabel}) · ${parser.formatRemaining(it.deadline_ts, snap.nowMs)}`;
     });
     tray.setToolTip(`CCF 会议截止提醒\n${lines.join('\n')}`);
   } else {
@@ -80,9 +94,9 @@ async function updateTrayPresentation(snap) {
 
   const mode = snap.preferences.menubar_display_mode || 'nameAndCountdown';
   if (!primary || !hostWin || mode === 'iconOnly') {
-    const fallbackPath = path.join(__dirname, '..', 'assets', 'icon.png');
-    if (fs.existsSync(fallbackPath)) {
-      tray.setImage(nativeImage.createFromPath(fallbackPath).resize({ width: 20, height: 20 }));
+    if (trayBadgeKey !== null && defaultTrayIcon) {
+      tray.setImage(defaultTrayIcon);
+      trayBadgeKey = null;
     }
     return;
   }
@@ -93,8 +107,10 @@ async function updateTrayPresentation(snap) {
   const badgeText = hours < 1 ? (sec < 60 ? '<1m' : Math.floor(sec / 60) + 'm') : days >= 1 ? (days > 99 ? '99+' : `${days}`) : `${Math.max(1, hours)}h`;
   const urgency = parser.getUrgency(primary.deadline_ts, snap.nowMs);
   const bg = urgency === 'critical' || urgency === 'expired'
-    ? '#E53935'
-    : (urgency === 'soon' ? '#F57C00' : '#2563EB');
+    ? '#b83b24'
+    : (urgency === 'soon' ? '#b55211' : '#095f55');
+  const key = badgeText + bg;
+  if (trayBadgeKey === key) return;
 
   try {
     const dataUrl = await hostWin.webContents.executeJavaScript(`(() => {
@@ -118,6 +134,7 @@ async function updateTrayPresentation(snap) {
     })()`, true);
     if (revision === trayRevision && dataUrl && tray && !tray.isDestroyed()) {
       tray.setImage(nativeImage.createFromDataURL(dataUrl).resize({ width: 20, height: 20 }));
+      trayBadgeKey = key;
     }
   } catch {
     // 忽略渲染窗口尚未就绪时的偶发异常
@@ -154,6 +171,60 @@ function computeDefaultTaskbarBarBounds(width = 168, height = 32) {
   };
 }
 
+function fitToDisplay(rect, fallback, area) {
+  const displays = screen.getAllDisplays();
+  const { x, y, width, height } = rect;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return fallback;
+  const display = displays.find(({ bounds }) =>
+    x + width / 2 >= bounds.x && x + width / 2 < bounds.x + bounds.width &&
+    y + height / 2 >= bounds.y && y + height / 2 < bounds.y + bounds.height);
+  if (!display) return fallback;
+  const region = display[area];
+  return {
+    x: Math.round(Math.max(region.x, Math.min(x, region.x + region.width - width))),
+    y: Math.round(Math.max(region.y, Math.min(y, region.y + region.height - height))),
+    width, height,
+  };
+}
+
+function barBounds(width) {
+  const initial = computeDefaultTaskbarBarBounds(width);
+  const { taskbar_bar_x: x, taskbar_bar_y: y } = store.preferences;
+  return fitToDisplay({ ...initial, x, y }, initial, 'bounds');
+}
+
+function widgetBounds(dim) {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const initial = { ...dim, x: wa.x + wa.width - dim.width - 24, y: wa.y + 24 };
+  const { desktop_widget_x: x, desktop_widget_y: y } = store.preferences;
+  return fitToDisplay({ ...dim, x, y }, initial, 'workArea');
+}
+
+// 仅记录手动拖动，程序设置宽度和屏幕变化不能将默认位置变成自定义坐标。
+function rememberMovedPosition(win, key) {
+  let dragging = false;
+  win.on('will-move', () => { dragging = true; });
+  win.on('moved', () => {
+    if (!dragging || win.isDestroyed()) return;
+    dragging = false;
+    const [x, y] = win.getPosition();
+    try {
+      store.savePreferences({ [key + '_x']: x, [key + '_y']: y });
+    } catch (error) {
+      console.warn('无法保存窗口位置', error.message);
+    }
+  });
+}
+
+function repositionWindows() {
+  if (taskbarBarWin && !taskbarBarWin.isDestroyed()) {
+    taskbarBarWin.setBounds(barBounds(taskbarBarWin.getSize()[0]));
+  }
+  if (widgetWin && !widgetWin.isDestroyed()) {
+    widgetWin.setBounds(widgetBounds(WIDGET_SIZES[store.preferences.desktop_widget_size]));
+  }
+}
+
 function ensureTaskbarBarWindow() {
   const enabled = Boolean(store.preferences.taskbar_bar_enabled);
   if (!enabled) {
@@ -169,15 +240,8 @@ function ensureTaskbarBarWindow() {
     return;
   }
 
-  const def = computeDefaultTaskbarBarBounds();
-  const x = typeof store.preferences.taskbar_bar_x === 'number' ? store.preferences.taskbar_bar_x : def.x;
-  const y = typeof store.preferences.taskbar_bar_y === 'number' ? store.preferences.taskbar_bar_y : def.y;
-
   taskbarBarWin = new BrowserWindow({
-    x,
-    y,
-    width: def.width,
-    height: def.height,
+    ...barBounds(),
     frame: false,
     transparent: true,
     resizable: false,
@@ -193,20 +257,12 @@ function ensureTaskbarBarWindow() {
     },
   });
 
-  // 在 Windows 任务栏上层稳定常驻，不抢占焦点
-  taskbarBarWin.setAlwaysOnTop(true, 'screen-saver');
+  // 普通浮窗层级，避免强行覆盖全屏演示或视频。
+  taskbarBarWin.setAlwaysOnTop(true, 'floating');
   taskbarBarWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
   taskbarBarWin.loadFile(path.join(__dirname, 'renderer', 'taskbar.html'));
 
-  let saveTimer = null;
-  taskbarBarWin.on('moved', () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      if (!taskbarBarWin || taskbarBarWin.isDestroyed()) return;
-      const [nx, ny] = taskbarBarWin.getPosition();
-      store.savePreferences({ taskbar_bar_x: nx, taskbar_bar_y: ny });
-    }, 300);
-  });
+  rememberMovedPosition(taskbarBarWin, 'taskbar_bar');
 
   taskbarBarWin.webContents.on('did-finish-load', () => {
     broadcastState();
@@ -218,11 +274,8 @@ function ensureTaskbarBarWindow() {
 }
 
 function resetTaskbarBarPosition() {
-  const def = computeDefaultTaskbarBarBounds();
   store.savePreferences({ taskbar_bar_x: null, taskbar_bar_y: null });
-  if (taskbarBarWin && !taskbarBarWin.isDestroyed()) {
-    taskbarBarWin.setPosition(def.x, def.y);
-  }
+  repositionWindows();
 }
 
 // MARK: - 托盘弹出面板（与 macOS MenuBarPopoverView 对齐）
@@ -230,8 +283,8 @@ function resetTaskbarBarPosition() {
 function createPopoverWindow() {
   if (popoverWin && !popoverWin.isDestroyed()) return popoverWin;
   popoverWin = new BrowserWindow({
-    width: 430,
-    height: 590,
+    width: 450,
+    height: 610,
     show: false,
     frame: false,
     resizable: false,
@@ -289,12 +342,12 @@ function togglePopover(anchorRect) {
   y = Math.max(wa.y + 8, Math.min(y, wa.y + wa.height - popH - 8));
 
   win.setPosition(x, y, false);
-  broadcastState();
   win.show();
+  broadcastState();
   win.focus();
 }
 
-// MARK: - 设置与 385 会议可视化选择窗口
+// MARK: - 设置与会议可视化选择窗口
 
 function openSettingsWindow(initialPane = 'catalog') {
   if (popoverWin && !popoverWin.isDestroyed()) popoverWin.hide();
@@ -347,26 +400,15 @@ function ensureWidgetWindow() {
   const dim = WIDGET_SIZES[sizeKey] || WIDGET_SIZES.medium;
 
   if (widgetWin && !widgetWin.isDestroyed()) {
-    widgetWin.setSize(dim.width, dim.height);
+    widgetWin.setBounds(widgetBounds(dim));
     widgetWin.setAlwaysOnTop(Boolean(store.preferences.desktop_widget_always_on_top));
     widgetWin.showInactive();
     broadcastState();
     return;
   }
 
-  const wa = screen.getPrimaryDisplay().workArea;
-  const x = typeof store.preferences.desktop_widget_x === 'number'
-    ? store.preferences.desktop_widget_x
-    : wa.x + wa.width - dim.width - 24;
-  const y = typeof store.preferences.desktop_widget_y === 'number'
-    ? store.preferences.desktop_widget_y
-    : wa.y + 24;
-
   widgetWin = new BrowserWindow({
-    x,
-    y,
-    width: dim.width,
-    height: dim.height,
+    ...widgetBounds(dim),
     frame: false,
     transparent: true,
     resizable: false,
@@ -381,15 +423,7 @@ function ensureWidgetWindow() {
 
   widgetWin.loadFile(path.join(__dirname, 'renderer', 'widget.html'));
 
-  let saveTimer = null;
-  widgetWin.on('moved', () => {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      if (!widgetWin || widgetWin.isDestroyed()) return;
-      const [nx, ny] = widgetWin.getPosition();
-      store.savePreferences({ desktop_widget_x: nx, desktop_widget_y: ny });
-    }, 300);
-  });
+  rememberMovedPosition(widgetWin, 'desktop_widget');
 
   widgetWin.webContents.on('did-finish-load', () => {
     broadcastState();
@@ -404,7 +438,7 @@ function ensureWidgetWindow() {
 function buildQuickContextMenu() {
   return Menu.buildFromTemplate([
     { label: '打开会议面板', click: () => togglePopover(tray ? tray.getBounds() : null) },
-    { label: '浏览 385 个 CCF 会议库…', click: () => openSettingsWindow('catalog') },
+    { label: '浏览 CCF 会议库…', click: () => openSettingsWindow('catalog') },
     { type: 'separator' },
     {
       label: store.preferences.taskbar_bar_enabled ? '隐藏任务栏倒计时条' : '显示任务栏倒计时条',
@@ -445,6 +479,7 @@ function setupTray() {
     ? nativeImage.createFromPath(iconPath).resize({ width: 20, height: 20 })
     : nativeImage.createEmpty();
 
+  defaultTrayIcon = baseImg;
   tray = new Tray(baseImg);
   tray.setToolTip('CCF 会议截止提醒');
 
@@ -457,7 +492,7 @@ function setupTray() {
 }
 
 function sendDeadlineNotification(title, body, clickUrl) {
-  if (!Notification.isSupported()) return;
+  if (!Notification.isSupported()) return false;
   const n = new Notification({
     title,
     body,
@@ -469,6 +504,18 @@ function sendDeadlineNotification(title, body, clickUrl) {
     n.on('click', () => togglePopover(tray ? tray.getBounds() : null));
   }
   n.show();
+  return true;
+}
+
+function checkStarredNotifications() {
+  store.notifyStarred((item, hours) => {
+    const label = parser.DEADLINE_TYPE_LABELS[item.type] || item.type;
+    return sendDeadlineNotification(
+      '收藏提醒 · ' + displayName(item) + ' 将在 ' + hours + ' 小时内截止',
+      label + ' · 剩余 ' + parser.formatRemaining(item.deadline_ts),
+      item.website || item.link
+    );
+  });
 }
 
 function checkDailyNotificationTick() {
@@ -493,7 +540,7 @@ function checkDailyNotificationTick() {
   const lines = upcoming.slice(0, 4).map((it) => {
     const tag = it.ccf && it.ccf.ccf ? `[CCF-${it.ccf.ccf}] ` : '';
     const tLabel = parser.DEADLINE_TYPE_LABELS[it.type] || it.type;
-    return `${tag}${it.conference} · ${tLabel} · ${parser.formatRemaining(it.deadline_ts, now.getTime())}`;
+    return `${tag}${displayName(it)} · ${tLabel} · ${parser.formatRemaining(it.deadline_ts, now.getTime())}`;
   });
   if (upcoming.length > 4) lines.push(`以及其余 ${upcoming.length - 4} 项临近截止`);
 
@@ -505,9 +552,12 @@ function checkDailyNotificationTick() {
 }
 
 async function triggerDataRefresh() {
+  if (store.isUpdating) return;
+  const request = store.refreshData(appVersion(), 2);
   broadcastState();
-  await store.refreshData(appVersion(), 2);
+  const result = await request;
   broadcastState();
+  if (result.ok) checkStarredNotifications();
 }
 
 function applyLaunchAtLogin(enabled) {
@@ -518,10 +568,58 @@ function applyLaunchAtLogin(enabled) {
   }
 }
 
+async function importPreferences() {
+  try {
+    const { canceled, filePaths } = await dialog.showOpenDialog(settingsWin, {
+      title: '导入偏好设置', filters: [{ name: '偏好设置', extensions: ['json'] }], properties: ['openFile'],
+    });
+    if (canceled) return { ok: false, canceled };
+    const stat = await fs.promises.stat(filePaths[0]);
+    if (!stat.isFile() || stat.size > 5 * 1024 * 1024) throw new Error('请选择小于 5 MB 的偏好设置文件');
+    const raw = await fs.promises.readFile(filePaths[0], 'utf8');
+    const prefs = parser.portablePreferences(JSON.parse(raw.replace(/^\uFEFF/, '')));
+    const confirmation = await dialog.showMessageBox(settingsWin, {
+      type: 'question', message: '导入偏好设置？',
+      detail: '文件中的同名设置将替换现有值，包括收藏、个人截止和备注。开机启动和窗口位置会保留。',
+      buttons: ['取消', '导入'], defaultId: 0, cancelId: 0,
+    });
+    if (confirmation.response !== 1) return { ok: false, canceled: true };
+    store.savePreferences(prefs);
+    nativeTheme.themeSource = store.preferences.theme;
+    broadcastState();
+    checkStarredNotifications();
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: '导入失败，' + error.message };
+  }
+}
+
+async function exportFile(defaultPath, name, content, count) {
+  try {
+    if (!content) return { ok: false, error: '没有可导出的未来截止' };
+    const { canceled, filePath } = await dialog.showSaveDialog(settingsWin, {
+      defaultPath, filters: [{ name, extensions: [path.extname(defaultPath).slice(1)] }],
+    });
+    if (canceled) return { ok: false, canceled };
+    await fs.promises.writeFile(filePath, content, 'utf8');
+    return { ok: true, count };
+  } catch (error) {
+    return { ok: false, error: '导出失败，' + error.message };
+  }
+}
+
 // MARK: - IPC Handlers
 
 function setupIPC() {
-  ipcMain.handle('ccf:getState', () => store.getSnapshot(appVersion()));
+  ipcMain.handle('ccf:getState', event => stateFor(BrowserWindow.fromWebContents(event.sender), store.getSnapshot(appVersion())));
+  ipcMain.handle('ccf:importPreferences', importPreferences);
+  ipcMain.handle('ccf:exportPreferences', () => exportFile('preferences.json', '偏好设置',
+    JSON.stringify(parser.portablePreferences(store.preferences), null, 2)));
+  ipcMain.handle('ccf:exportBatchICS', (_, scope) => {
+    const items = scope === 'starred' ? store.getStarredItems() : store.getFilteredItems();
+    const filename = scope === 'starred' ? 'CCFDDL-Starred.ics' : 'CCFDDL.ics';
+    return exportFile(filename, 'iCalendar', parser.buildICS(items), items.length);
+  });
 
   ipcMain.handle('ccf:refreshData', async () => {
     await triggerDataRefresh();
@@ -530,6 +628,10 @@ function setupIPC() {
 
   ipcMain.handle('ccf:savePreferences', (_, partial) => {
     store.savePreferences(partial);
+    if (partial?.theme) nativeTheme.themeSource = store.preferences.theme;
+    if (['notify_starred', 'starred_ids', 'deadline_overrides', 'custom_deadlines'].some(key => Object.hasOwn(partial, key))) {
+      checkStarredNotifications();
+    }
     if (partial && Object.prototype.hasOwnProperty.call(partial, 'launch_at_login')) {
       applyLaunchAtLogin(partial.launch_at_login);
     }
@@ -552,6 +654,7 @@ function setupIPC() {
 
   ipcMain.handle('ccf:toggleStar', (_, itemId) => {
     store.toggleStar(itemId);
+    checkStarredNotifications();
     broadcastState();
     return store.getSnapshot(appVersion());
   });
@@ -592,25 +695,32 @@ function setupIPC() {
     }
   });
 
-  ipcMain.handle('ccf:exportICS', (_, item) => {
-    const ics = parser.buildICS(item);
-    if (!ics) return false;
-    const safe = String(item.conference || 'conference').replace(/[^A-Za-z0-9_-]+/g, '-');
-    const file = path.join(os.tmpdir(), `${safe}-deadline.ics`);
-    fs.writeFileSync(file, ics, 'utf8');
-    shell.openPath(file);
-    return true;
+  ipcMain.handle('ccf:exportICS', async (_, item) => {
+    try {
+      const ics = parser.buildICS(item);
+      if (!ics) return false;
+      const folder = await fs.promises.mkdtemp(path.join(app.getPath('temp'), 'CCFDDL-'));
+      const file = path.join(folder, 'deadline.ics');
+      await fs.promises.writeFile(file, ics, 'utf8');
+      const errorMessage = await shell.openPath(file);
+      if (errorMessage) throw new Error(errorMessage);
+      return true;
+    } catch (error) {
+      console.warn('无法打开日历文件', error.message);
+      return false;
+    }
   });
 
   ipcMain.handle('ccf:copySummary', (_, item) => {
     const tag = item.ccf && item.ccf.ccf ? `[CCF-${item.ccf.ccf}] ` : '';
     const tLabel = parser.DEADLINE_TYPE_LABELS[item.type] || item.type;
-    const parts = [`${tag}${item.conference} · ${tLabel}`];
+    const parts = [`${tag}${displayName(item)} · ${tLabel}`];
     if (item.note) parts.push(`备注：${item.note}`);
     if (item.deadline_ts) {
       const d = new Date(item.deadline_ts * 1000);
       parts.push(`本地截止：${d.toLocaleString()}（剩余 ${parser.formatRemaining(item.deadline_ts)}）`);
     }
+    if (item.raw_deadline) parts.push('原始截止：' + [item.raw_timezone, item.raw_deadline].filter(Boolean).join(' '));
     if (item.website || item.link) parts.push(item.website || item.link);
     clipboard.writeText(parts.join('\n'));
     return true;
@@ -635,6 +745,19 @@ function setupIPC() {
     resetTaskbarBarPosition();
   });
 
+  ipcMain.handle('ccf:resetWidgetPosition', () => {
+    store.savePreferences({ desktop_widget_x: null, desktop_widget_y: null });
+    repositionWindows();
+  });
+
+  ipcMain.handle('ccf:resizeTaskbar', (event, width) => {
+    if (!taskbarBarWin || event.sender !== taskbarBarWin.webContents || !Number.isFinite(width)) return;
+    const target = Math.min(400, Math.max(58, Math.ceil(width)));
+    if (taskbarBarWin.getSize()[0] !== target) taskbarBarWin.setBounds(barBounds(target));
+  });
+
+  ipcMain.handle('ccf:hidePopover', () => popoverWin?.hide());
+
   ipcMain.handle('ccf:sendTestNotification', () => {
     const next = store.getPrimaryStatusItem();
     if (next) {
@@ -656,8 +779,9 @@ function setupIPC() {
   });
 
   ipcMain.handle('ccf:checkSoftwareUpdate', async () => {
+    const request = store.checkSoftwareUpdates(appVersion(), true);
     broadcastState();
-    const res = await store.checkSoftwareUpdates(appVersion(), true);
+    const res = await request;
     broadcastState();
     return res;
   });
@@ -673,6 +797,7 @@ function setupIPC() {
 app.whenReady().then(() => {
   app.setAppUserModelId('com.ccfddl.reminder.windows');
   store = new DataStore(path.join(app.getPath('userData')));
+  nativeTheme.themeSource = store.preferences.theme;
 
   setupIPC();
   setupTray();
@@ -680,23 +805,25 @@ app.whenReady().then(() => {
   ensureTaskbarBarWindow();
   ensureWidgetWindow();
 
-  // 启动时若无数据或缓存过期则自动拉取
-  if (store.isDataStale()) {
+  // 每分钟更新倒计时。失败后每 10 分钟重试，休眠唤醒、网络恢复时立即重试。
+  let retryAfter = 0;
+  function refreshIfNeeded(forceRetry = false) {
+    if (store.isUpdating || !net.isOnline() || (!store.lastUpdateFailed && !store.isDataStale())) return;
+    if (!forceRetry && Date.now() < retryAfter) return;
+    retryAfter = Date.now() + 10 * 60 * 1000;
     triggerDataRefresh();
-  } else {
-    broadcastState();
+  }
+  function tick(forceRetry = false) {
+    refreshIfNeeded(forceRetry);
+    if (!store.isUpdating) broadcastState();
+    checkDailyNotificationTick();
+    checkStarredNotifications();
   }
 
-  // 每分钟刷新倒计时与每日通知判定
-  setInterval(() => {
-    broadcastState();
-    checkDailyNotificationTick();
-  }, 60 * 1000);
-
-  // 每 6 小时后台静默刷新会议数据
-  setInterval(() => {
-    if (store.isDataStale()) triggerDataRefresh();
-  }, 6 * 3600 * 1000);
+  tick();
+  setInterval(tick, 60 * 1000);
+  powerMonitor.on('resume', () => tick(true));
+  ipcMain.on('ccf:online', () => refreshIfNeeded(true));
 
   // 启动 10 秒后检查一次软件更新
   setTimeout(async () => {
@@ -711,11 +838,9 @@ app.whenReady().then(() => {
     }
   }, 10 * 1000);
 
-  screen.on('display-metrics-changed', () => {
-    if (store.preferences.taskbar_bar_x === null && store.preferences.taskbar_bar_y === null) {
-      resetTaskbarBarPosition();
-    }
-  });
+  for (const event of ['display-metrics-changed', 'display-added', 'display-removed']) {
+    screen.on(event, repositionWindows);
+  }
 
   nativeTheme.on('updated', () => {
     broadcastState();

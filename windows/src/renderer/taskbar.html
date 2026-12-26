@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>CCFDDL Taskbar Countdown</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
@@ -12,14 +13,14 @@
       overflow: hidden;
     }
     .bar {
-      width: 100%;
+      width:max-content; min-width:58px; max-width:340px;
       height: 100%;
       display: flex;
       align-items: center;
       gap: 6px;
       padding: 0 9px;
       border-radius: 8px;
-      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 80%, transparent);
       border: 1px solid var(--border-strong);
       backdrop-filter: blur(18px);
       cursor: pointer;
@@ -29,9 +30,13 @@
       background: var(--card-hover);
       border-color: var(--accent);
     }
+    .bar:hover .drag-grip { opacity:1; }
+    .bar { position:relative; padding-left:15px; }
     .drag-grip {
+      opacity:0;
+      transition:opacity .15s ease;
       -webkit-app-region: drag;
-      width: 10px;
+      position:absolute; left:2px; width:12px;
       height: 18px;
       display: flex;
       align-items: center;
@@ -52,7 +57,7 @@
     .dot.upcoming { background: var(--accent); }
     .dot.later { background: var(--text-tertiary); }
     .label {
-      flex: 1;
+      flex: 0 1 auto;
       min-width: 0;
       display: flex;
       align-items: baseline;
@@ -67,6 +72,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .remain:empty, .conf:empty { display:none; }
     .remain {
       font-size: 11.5px;
       font-weight: 700;
@@ -76,7 +82,7 @@
   </style>
 </head>
 <body>
-  <div id="bar" class="bar" title="左键打开会议倒计时面板 · 拖动左侧圆点调整位置 · 右键菜单">
+  <div id="bar" class="bar" title="左键打开会议倒计时面板 · 拖动左侧手柄调整位置 · 右键菜单">
     <div class="drag-grip" title="拖动调整在任务栏的位置">⋮</div>
     <span id="dot" class="dot upcoming"></span>
     <div class="label">
@@ -84,83 +90,7 @@
       <span id="remain" class="remain mono urgency-upcoming"></span>
     </div>
   </div>
-  <script>
-    function shortName(conference) {
-      let text = String(conference || '').trim().replace(/\s+20\d{2}$/, '').trim();
-      for (const p of ['ACM/IEEE ', 'IEEE/ACM ', 'IEEE/CVF ', 'ACM ', 'IEEE ', 'USENIX ']) {
-        if (text.startsWith(p) && text.length > p.length + 2) {
-          text = text.slice(p.length);
-          break;
-        }
-      }
-      return text.length > 10 ? text.slice(0, 9) + '…' : text;
-    }
-
-    function compactRemaining(ts, nowMs) {
-      if (!Number.isFinite(ts)) return '';
-      const delta = ts - nowMs / 1000;
-      if (delta <= 0) return '已截止';
-      if (delta < 60) return '<1分';
-      const sec = Math.floor(delta);
-      const d = Math.floor(sec / 86400);
-      if (d >= 1) return d + '天';
-      const h = Math.floor(sec / 3600);
-      if (h >= 1) return h + '时';
-      return Math.max(1, Math.floor(sec / 60)) + '分';
-    }
-
-    function urgencyOf(ts, nowMs) {
-      if (!Number.isFinite(ts)) return 'later';
-      const d = ts - nowMs / 1000;
-      if (d <= 0) return 'expired';
-      if (d < 3 * 86400) return 'critical';
-      if (d < 7 * 86400) return 'soon';
-      if (d < 30 * 86400) return 'upcoming';
-      return 'later';
-    }
-
-    function render(state) {
-      const confEl = document.getElementById('conf');
-      const remainEl = document.getElementById('remain');
-      const dotEl = document.getElementById('dot');
-      const item = state && state.primary;
-      const mode = (state && state.preferences && state.preferences.menubar_display_mode) || 'nameAndCountdown';
-
-      if (!item) {
-        confEl.textContent = state && state.isUpdating ? '同步中…' : 'CCF DDL';
-        remainEl.textContent = '';
-        dotEl.className = 'dot later';
-        return;
-      }
-
-      const urg = urgencyOf(item.deadline_ts, state.nowMs);
-      dotEl.className = 'dot ' + urg;
-      remainEl.className = 'remain mono urgency-' + urg;
-
-      if (mode === 'iconOnly') {
-        confEl.textContent = 'CCF DDL';
-        remainEl.textContent = '';
-      } else if (mode === 'countdownOnly') {
-        confEl.textContent = '截止';
-        remainEl.textContent = compactRemaining(item.deadline_ts, state.nowMs);
-      } else {
-        confEl.textContent = shortName(item.conference);
-        remainEl.textContent = compactRemaining(item.deadline_ts, state.nowMs);
-      }
-    }
-
-    const bar = document.getElementById('bar');
-    bar.addEventListener('click', (e) => {
-      if (e.target.classList.contains('drag-grip')) return;
-      window.ccfApi.togglePopoverFromBar();
-    });
-    bar.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      window.ccfApi.showBarContextMenu();
-    });
-
-    window.ccfApi.onStateUpdated(render);
-    window.ccfApi.getState().then(render);
-  </script>
+  <script src="format.js"></script>
+  <script src="taskbar.js"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>CCF 会议截止提醒 · 会议库与偏好设置</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
@@ -24,7 +25,7 @@
       display: flex;
       flex-direction: column;
       padding: 23px 12px 0;
-      gap: 14px;
+      gap: 12px;
     }
     .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px; }
     .nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
@@ -43,14 +44,14 @@
       background: var(--input-bg); color: inherit;
     }
     .version-foot {
-      margin: 0 -12px; min-height: 220px; height: 34%; padding: 22px;
+      margin: 0 -12px; min-height: 150px; height: 34%; padding: 22px;
       position:relative; isolation:isolate; background:#042429 url("../../assets/Summit.png") center / cover;
       mask-image:linear-gradient(transparent,black 35%); color:white; font-size:11.5px;
       display:flex; flex-direction:column; justify-content:flex-end; gap:5px;
       text-shadow:0 1px 4px #000a;
     }
     .version-foot .landscape img { object-position:right center; }
-    .version-foot strong { font:bold 20px Georgia,serif; overflow-wrap:anywhere; }
+    .version-foot strong { font:bold 20px var(--serif); overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
     .version-foot span { color:#ffe1ab; }
     .nav-item svg { width:17px; height:17px; flex:none; }
     .main {
@@ -87,9 +88,21 @@
     }
     .page-body:has(.catalog-controls) { padding-top: 12px; gap:8px; }
     .page-body .catalog-controls { padding:0 0 10px; border:none; background:none; border-radius:0; border-bottom:1px solid var(--border); }
-    .catalog-controls .chip-bar { flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px; white-space:nowrap; }
-    .catalog-controls .chip { flex:none; border-radius:8px; padding:3px 8px 3px 3px; gap:6px; }
-    .chip-art { position:relative; isolation:isolate; width:25px; height:20px; overflow:hidden; border-radius:5px; }
+    #selection { display:flex; gap:6px; align-items:center; flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px; white-space:nowrap; }
+    .catalog-controls .chip { flex:none; border-radius:8px; padding:4px 9px; gap:6px; }
+    .chip-art { width:10px; height:10px; border-radius:50%; background:linear-gradient(140deg,var(--sky),var(--ridge)); }
+    .glacier { --sky:#a1e5fa; --ridge:#236885; }
+    .karst { --sky:#ade4cc; --ridge:#184c47; }
+    .alpine { --sky:#c6daba; --ridge:#306356; }
+    .canyon { --sky:#ffd4a2; --ridge:#9e432a; }
+    .sakura { --sky:#f9cbdb; --ridge:#a34a79; }
+    .falls { --sky:#8bdec8; --ridge:#18634d; }
+    .volcano { --sky:#f69056; --ridge:#882b28; }
+    .autumn { --sky:#f7cb77; --ridge:#9f482e; }
+    .coast { --sky:#8ce6da; --ridge:#0e6491; }
+    .dunes { --sky:#ffdfa3; --ridge:#b96426; }
+    .winter { --sky:#c6ddff; --ridge:#465693; }
+    .cloudsea { --sky:#c7b8e5; --ridge:#464571; }
     .catalog-controls select { font:inherit; font-size:12px; background:var(--surface); color:var(--accent); margin-left:auto; border:1px solid var(--border); padding:5px; border-radius:7px; max-width:149px; }
     .cat-top .badge { border-radius:5px; font-weight:500; background:var(--input-bg); color:var(--text-secondary); }
     .cat-top .badge-a { background:var(--accent-soft); color:var(--accent); }
@@ -103,7 +116,8 @@
       background: var(--input-bg);
       display: flex; flex-direction: column; gap: 3px;
     }
-    .stat-val { font-size: 22px; font-weight: 800; }
+    .stat-val { font: bold 26px var(--serif); font-variant-numeric:lining-nums tabular-nums; color:var(--accent); }
+    .stat-card:nth-child(3) .stat-val { color:var(--red); }
     .stat-lbl { font-size: 11px; color: var(--text-secondary); }
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px 16px; }
@@ -145,8 +159,9 @@
     .chip button { border: none; background: transparent; cursor: pointer; color: var(--text-secondary); font-size: 10px; }
 
     .pill-scroll { display: flex; flex-wrap: wrap; gap: 6px; }
-    .cat-list { display: flex; flex-direction: column; gap: 1px; }
+    .cat-list { overflow:auto; min-height:0; display: flex; flex-direction: column; gap: 1px; }
     .cat-row {
+      flex:none;
       display: flex; align-items: center; gap: 12px;
       padding: 9px 12px; border-radius: 10px;
       background: transparent; border-bottom: 1px solid var(--border); border-radius: 0;
@@ -163,6 +178,25 @@
     .cat-right { text-align: right; flex-shrink: 0; }
     .cat-dl { font-size: 11.5px; font-weight: 700; }
     .cat-dl-type { font-size: 10px; color: var(--text-secondary); }
+    .catalog-controls { flex:none; }
+    .button-group { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .form-row { flex-wrap:wrap; }
+    .form-row .hint { flex:1; }
+    .form-input { min-width:0; }
+    textarea { resize:vertical; }
+    .edit-fields { display:grid; gap:10px; }
+    .edit-fields label { display:grid; gap:5px; }
+    .local-entry { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--border); }
+    .local-entry:first-child { border:0; }
+    .local-details { flex:1; min-width:0; overflow-wrap:anywhere; }
+    .local-details .hint { text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+    .notice { color:var(--accent); font-size:12px; }
+    .notice.error { color:var(--red); }
+    @media (max-width:900px) {
+      .sidebar { width:186px; }
+      .page-body { padding-inline:18px; }
+      .pill-scroll .pill { padding-inline:7px; }
+    }
   </style>
 </head>
 <body>
@@ -177,12 +211,14 @@
       </div>
       <nav class="nav" id="sidebarNav">
         <button class="nav-item active" data-pane="catalog"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l2 2 3-4M10 5h11M2 12l2 2 3-4m3 2h11M2 19l2 2 3-4m3 2h11"/></svg>会议库 <span id="navCatalogBadge" class="nav-badge" style="display:none;">0</span></button>
+        <button class="nav-item" data-pane="deadlines"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></svg>个人截止</button>
         <button class="nav-item" data-pane="filters"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h20M5 12h14M9 18h6"/></svg>筛选规则</button>
         <button class="nav-item" data-pane="reminders"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 1 1 14 0v4l2 4H3l2-4ZM10 21h4"/></svg>提醒与任务栏</button>
+        <button class="nav-item" data-pane="transfer"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V3m-4 4 4-4 4 4m8 1v13m-4-4 4 4 4-4"/></svg>导入与导出</button>
         <button class="nav-item" data-pane="updates"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11a9 9 0 0 0-16-5l-2 3m0-6v6h6M3 13a9 9 0 0 0 16 5l2-3m0 6v-6h-6"/></svg>软件更新 <span id="navUpdateDot" style="display:none;width:7px;height:7px;border-radius:50%;background:var(--orange);margin-left:auto;"></span></button>
         <button class="nav-item" data-pane="about"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 16v-5m0-4v.5"/></svg>关于</button>
       </nav>
-      <div id="verFoot" class="version-foot">v2.3.0</div>
+      <div id="verFoot" class="version-foot">CCF DDL</div>
     </aside>
 
     <main class="main">
@@ -193,6 +229,7 @@
       <div id="pageBody" class="page-body"></div>
     </main>
   </div>
+  <script src="format.js"></script>
   <script src="scenery.js"></script>
   <script src="settings.js"></script>
 </body>

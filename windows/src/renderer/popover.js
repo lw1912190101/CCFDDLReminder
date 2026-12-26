@@ -7,44 +7,8 @@ let quickLevel = '';
 let searchAllCached = false;
 let expandedId = null;
 
-function esc(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function fmtLocal(ts) {
-  if (!Number.isFinite(ts)) return '';
-  const d = new Date(ts * 1000);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function fmtShortDate(iso) {
-  if (!iso) return '未同步';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '未同步';
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function fmtRemaining(ts, nowMs) {
-  if (!Number.isFinite(ts)) return '未知';
-  const delta = ts - nowMs / 1000;
-  if (delta <= 0) return '已截止';
-  if (delta < 60) return '不足 1 分钟';
-  const sec = Math.floor(delta);
-  const days = Math.floor(sec / 86400);
-  const hours = Math.floor((sec % 86400) / 3600);
-  if (days > 0) return hours > 0 ? `${days} 天 ${hours} 时` : `${days} 天`;
-  if (hours > 0) {
-    const mins = Math.floor((sec % 3600) / 60);
-    return mins > 0 && hours < 6 ? `${hours} 时 ${mins} 分` : `${hours} 小时`;
-  }
-  return `${Math.floor(sec / 60)} 分钟`;
-}
+const element = id => document.getElementById(id);
+let animatedStar = null;
 
 function heroParts(ts, nowMs) {
   if (!Number.isFinite(ts)) return { num: '—', tail: '' };
@@ -56,16 +20,6 @@ function heroParts(ts, nowMs) {
   if (days) return { num: String(days), tail: '天', next: hours, unit: '时' };
   if (hours) return { num: String(hours), tail: '时', next: mins, unit: '分' };
   return { num: String(mins), tail: '分' };
-}
-
-function urgencyOf(ts, nowMs) {
-  if (!Number.isFinite(ts)) return 'later';
-  const d = ts - nowMs / 1000;
-  if (d <= 0) return 'expired';
-  if (d < 3 * 86400) return 'critical';
-  if (d < 7 * 86400) return 'soon';
-  if (d < 30 * 86400) return 'upcoming';
-  return 'later';
 }
 
 function ccfBadge(ccf) {
@@ -81,7 +35,7 @@ function typeLabel(type) {
 function matchesSearch(item, q) {
   if (!q) return true;
   const hay = [
-    item.conference, item.full_name,
+    displayName(item), searchAliases(item.conference), item.full_name,
     item.category && item.category.abbr,
     item.category && item.category.name,
     typeLabel(item.type), item.type, item.note, item.location,
@@ -103,17 +57,17 @@ function render() {
   const nowMs = state.nowMs || Date.now();
   const q = searchText.trim().toLowerCase();
 
-  document.getElementById('windowPill').textContent = selectedTab !== 'upcoming' ? '全部日期' : `未来 ${prefs.remind_days_ahead} 天`;
+  element('windowPill').textContent = selectedTab !== 'upcoming' ? '全部日期' : `未来 ${prefs.remind_days_ahead} 天`;
   const wlHint = prefs.included_conferences.length ? ` · 已关注 ${prefs.included_conferences.length} 场` : '';
-  document.getElementById('headerSub').textContent = state.isUpdating
+  element('headerSub').textContent = state.isUpdating
     ? '正在同步 ccfddl.com 最新数据…'
     : (state.items.length ? `${state.upcoming.length} 项临近 · ${state.filtered.length} 项待投${wlHint}` : '尚未获取会议数据');
 
-  const btnRefresh = document.getElementById('btnRefresh');
+  const btnRefresh = element('btnRefresh');
   btnRefresh.disabled = state.isUpdating;
   btnRefresh.textContent = state.isUpdating ? '…' : '↻';
 
-  const banner = document.getElementById('updateBanner');
+  const banner = element('updateBanner');
   if (state.softwareUpdate && state.softwareUpdate.hasUpdate) {
     banner.style.display = 'flex';
     banner.innerHTML = `<span>⬇ 发现新版本 ${esc(state.softwareUpdate.latestVersion)}</span><span>前往下载 ›</span>`;
@@ -122,37 +76,43 @@ function render() {
     banner.style.display = 'none';
   }
 
-  document.getElementById('tabUpcoming').textContent = `临近 ${state.upcoming.length}`;
-  document.getElementById('tabAll').textContent = `全部 ${state.filtered.length}`;
-  document.getElementById('tabStarred').textContent = `收藏 ${state.starred.length}`;
+  element('tabUpcoming').textContent = `临近 ${state.upcoming.length}`;
+  element('tabAll').textContent = `全部 ${state.filtered.length}`;
+  element('tabStarred').textContent = `收藏 ${state.starred.length}`;
   document.querySelectorAll('[data-tab]').forEach((el) => {
     el.classList.toggle('active', !searchAllCached && el.dataset.tab === selectedTab);
   });
 
-  document.querySelectorAll('[data-level]').forEach((el) => {
-    const lv = el.dataset.level;
-    el.className = 'level-btn' + (quickLevel === lv ? (lv ? ` active-${lv}` : ' active') : '');
-  });
-
-  document.getElementById('btnClearSearch').style.display = searchText ? 'inline-block' : 'none';
-  document.getElementById('globalSearchHint').style.display = (q && searchAllCached) ? 'flex' : 'none';
+  const active = document.querySelector('[data-tab].active');
+  const line = element('tabLine');
+  line.hidden = !active;
+  if (active) {
+    if (!line.style.width) requestAnimationFrame(() => line.classList.add('ready'));
+    line.style.transform = `translateX(${active.offsetLeft}px)`;
+    line.style.width = active.offsetWidth + 'px';
+  }
+  if (element('level').value !== quickLevel) element('level').value = quickLevel;
+  element('btnClearSearch').style.display = searchText ? 'inline-block' : 'none';
+  element('globalSearchHint').style.display = (q && searchAllCached) ? 'flex' : 'none';
 
   // Footer
-  const dot = document.getElementById('statusDot');
+  const dot = element('statusDot');
   dot.style.background = state.isUpdating ? 'var(--accent)' : (state.lastUpdateFailed ? 'var(--red)' : (state.isDataStale ? 'var(--orange)' : 'var(--green)'));
-  document.getElementById('footerStatus').textContent = state.isUpdating
+  element('footerStatus').title = state.updateMessage || '';
+  element('footerStatus').textContent = state.isUpdating
     ? '正在同步…'
+    : state.usingBaseline ? '离线会议库 · 请联网同步'
     : (state.lastUpdateFailed ? '上次更新失败（使用缓存）' : `${state.lastFetchedAt ? '更新于 ' + fmtShortDate(state.lastFetchedAt) : '尚未同步'} · 会议库 ${state.catalog.length}`);
 
-  const listWrap = document.getElementById('listWrap');
+  const listWrap = element('listWrap');
   if (!state.items.length) {
     listWrap.innerHTML = `<div class="empty">
       ${selectedArtwork(prefs)}
       <div class="empty-title">${state.isUpdating ? '正在获取会议数据…' : '暂无本地会议数据'}</div>
-      <div class="empty-desc">从 ccfddl.com 同步最新截止日期与 385 个 CCF 会议库</div>
+      <div class="empty-desc">从 ccfddl.com 同步最新会议和截止日期</div>
       <div class="empty-btns"><button class="btn btn-primary" id="emptyFetch">立即获取数据</button></div>
     </div>`;
-    const b = document.getElementById('emptyFetch');
+    const b = element('emptyFetch');
     if (b) b.onclick = () => window.ccfApi.refreshData();
     return;
   }
@@ -173,6 +133,7 @@ function render() {
     return matchesSearch(it, q);
   });
 
+  const totalMatches = items.length;
   const isFiltering = Boolean(q || quickLevel || searchAllCached);
   if (selectedTab === 'upcoming' && !isFiltering) {
     items = items.slice(0, Math.max(1, prefs.max_menu_items || 10));
@@ -191,22 +152,22 @@ function render() {
             <button class="btn" id="btnGoCat">去会议库勾选</button>
           </div>
         </div>`;
-        document.getElementById('btnGlobalSearch').onclick = () => { searchAllCached = true; render(); };
-        document.getElementById('btnGoCat').onclick = () => window.ccfApi.openSettings('catalog');
+        element('btnGlobalSearch').onclick = () => { searchAllCached = true; quickLevel = ''; render(); };
+        element('btnGoCat').onclick = () => window.ccfApi.openSettings('catalog');
         return;
       }
     }
     if (!isFiltering && selectedTab !== 'starred' && state.selectionHint) {
       const { other, hasDates } = state.selectionHint;
       const detail = other
-        ? other.conference + ' · ' + typeLabel(other.type) + ' 还剩 ' + fmtRemaining(other.deadline_ts, nowMs) + '。可在筛选规则中开启此类型。'
+        ? displayName(other) + ' · ' + typeLabel(other.type) + ' 还剩 ' + formatRemaining(other.deadline_ts, nowMs) + '。可在筛选规则中开启此类型。'
         : (hasDates ? '相关日期已隐藏，可在筛选规则中恢复。' : '数据源暂未提供所选会议的下一次截止日期。已保留关注，同步到新日期后会自动显示。');
       listWrap.innerHTML = '<div class="empty">' + selectedArtwork(prefs) + '<div class="empty-title">暂无可显示的截止日期</div>'
         + '<div class="empty-desc">' + esc(detail) + '</div><div class="empty-btns">'
         + '<button class="btn btn-primary" id="adjustDates">' + (hasDates ? '调整筛选规则' : '刷新数据') + '</button>'
         + '<button class="btn" id="openCatalog">查看会议库</button></div></div>';
-      document.getElementById('adjustDates').onclick = () => hasDates ? window.ccfApi.openSettings('filters') : window.ccfApi.refreshData();
-      document.getElementById('openCatalog').onclick = () => window.ccfApi.openSettings('catalog');
+      element('adjustDates').onclick = () => hasDates ? window.ccfApi.openSettings('filters') : window.ccfApi.refreshData();
+      element('openCatalog').onclick = () => window.ccfApi.openSettings('catalog');
       return;
     }
     if (selectedTab === 'upcoming' && !isFiltering && state.filtered.length > 0) {
@@ -219,17 +180,17 @@ function render() {
           <button class="btn" id="btnGoCat2">去会议库选更多</button>
         </div>
       </div>`;
-      document.getElementById('btnShowAll').onclick = () => { selectedTab = 'all'; render(); };
-      document.getElementById('btnGoCat2').onclick = () => window.ccfApi.openSettings('catalog');
+      element('btnShowAll').onclick = () => { selectedTab = 'all'; render(); };
+      element('btnGoCat2').onclick = () => window.ccfApi.openSettings('catalog');
       return;
     }
     listWrap.innerHTML = `<div class="empty">
       <div class="empty-icon">${selectedTab === 'starred' ? '⭐' : '📋'}</div>
       <div class="empty-title">${selectedTab === 'starred' ? '还没有收藏的会议' : '暂无符合条件的会议'}</div>
-      <div class="empty-desc">${selectedTab === 'starred' ? '点击任意会议上的星标即可收藏置顶' : '打开 385 个 CCF 会议库，按领域和级别可视化勾选'}</div>
+      <div class="empty-desc">${selectedTab === 'starred' ? '点击任意会议上的星标即可收藏' : '打开会议库，按领域和级别可视化勾选'}</div>
       <div class="empty-btns"><button class="btn btn-primary" id="btnEmptyAction">${selectedTab === 'starred' ? '浏览全部会议' : '浏览会议库'}</button></div>
     </div>`;
-    document.getElementById('btnEmptyAction').onclick = () => {
+    element('btnEmptyAction').onclick = () => {
       if (selectedTab === 'starred') { selectedTab = 'all'; render(); }
       else window.ccfApi.openSettings('catalog');
     };
@@ -242,7 +203,7 @@ function render() {
 
   if (showHero) {
     const hero = items[0];
-    const urg = urgencyOf(hero.deadline_ts, nowMs);
+    const urg = getUrgency(hero.deadline_ts, nowMs);
     const parts = heroParts(hero.deadline_ts, nowMs);
     const windowSec = 30 * 86400;
     const remSec = Math.max(0, (hero.deadline_ts || 0) - nowMs / 1000);
@@ -251,20 +212,20 @@ function render() {
     const isFav = starredSet.has(hero.id);
 
     htmlParts.push(`
-      <div class="hero ${urg}" data-hero-id="${esc(hero.id)}">
+      <div class="hero ${urg}" data-open-id="${esc(hero.id)}">
         ${landscapeMarkup(hero.conference)}
         <div class="hero-top">
           <span class="hero-meta">${hero.ccf && hero.ccf.ccf ? `<b>CCF ${esc(hero.ccf.ccf)}</b>` : ''}${esc(meta.join('  ·  '))}</span>
           <div class="spacer"></div>
           <button class="icon-btn ${isFav ? 'starred' : ''}" data-action="star" data-id="${esc(hero.id)}" title="${isFav ? '取消收藏' : '收藏'}">${isFav ? '★' : '☆'}</button>
         </div>
-        <div class="hero-title" title="${esc(hero.full_name || hero.conference)}">${esc(hero.conference)}</div>
+        <div class="hero-title" title="${esc(hero.full_name || hero.conference)}">${esc(displayName(hero))}</div>
         ${hero.note ? `<div class="hero-note" title="${esc(hero.note)}">${esc(hero.note)}</div>` : ''}
         <div class="hero-count-row">
           <span class="hero-big mono">${esc(parts.num)}</span> <span class="hero-unit">${esc(parts.tail)}</span>
           ${parts.unit ? `<span class="hero-big mono">${parts.next}</span> <span class="hero-unit">${parts.unit}</span>` : ''}
         </div>
-        <div class="hero-date mono">${esc(fmtLocal(hero.deadline_ts))}　 本地截止</div>
+        <div class="hero-date mono">${esc(deadlineLabel(hero, true))}</div>
         <div class="progress-track" title="最后 30 天的倒计时进度"><div class="progress-fill ${ratio ? 'started' : ''}" style="width:${ratio}%;background:#ffe1ab"></div></div>
         <div class="hero-actions">
           ${(hero.website || hero.link) ? `<button data-action="open" data-id="${esc(hero.id)}">会议官网 ↗</button>` : ''}
@@ -272,8 +233,10 @@ function render() {
           <div class="spacer"></div>
           ${hero.dblp ? `<button data-action="dblp" data-id="${esc(hero.id)}">DBLP</button>` : ''}
           <button data-action="copy" data-id="${esc(hero.id)}">复制</button>
+          <button data-action="expand" data-id="${esc(hero.id)}">${expandedId === hero.id ? '收起 ↑' : '详情 ↓'}</button>
         </div>
       </div>
+      ${expandedId === hero.id ? detailMarkup(hero) : ''}
     `);
   }
 
@@ -284,7 +247,7 @@ function render() {
     later: '更远期',
   };
   const bucketKey = (it) => {
-    const u = urgencyOf(it.deadline_ts, nowMs);
+    const u = getUrgency(it.deadline_ts, nowMs);
     if (u === 'critical' || u === 'soon' || u === 'expired') return 'urgent';
     if (u === 'upcoming') return 'month';
     return 'later';
@@ -294,7 +257,7 @@ function render() {
   const distinctBuckets = new Set(rest.map(bucketKey)).size;
 
   if (showHero && distinctBuckets === 1) htmlParts.push(`<div class="section-hdr">接下来　${rest.length}</div>`);
-  for (const it of rest) {
+  for (const [index, it] of rest.entries()) {
     if (!isFiltering && distinctBuckets > 1) {
       const bk = bucketKey(it);
       if (bk !== lastBucket) {
@@ -302,19 +265,19 @@ function render() {
         htmlParts.push(`<div class="section-hdr">${bucketTitle[bk]}</div>`);
       }
     }
-    const urg = urgencyOf(it.deadline_ts, nowMs);
+    const urg = getUrgency(it.deadline_ts, nowMs);
     const isFav = starredSet.has(it.id);
     const isExp = expandedId === it.id;
 
     htmlParts.push(`
-      <div class="row-card" data-open-id="${esc(it.id)}">
-        <div class="calendar-day">${landscapeMarkup(it.conference)}${new Date(it.deadline_ts * 1000).getMonth() + 1}月<strong>${fmtLocal(it.deadline_ts).slice(8, 10)}</strong></div>
+      <div class="row-card ${isExp ? 'expanded' : ''}" data-open-id="${esc(it.id)}">
+        <div class="calendar-day ${urg} ${prefs.list_style === 'plain' ? 'plain' : ''}">${prefs.list_style === 'plain' ? '' : landscapeMarkup(it.conference, index >= 6)}${new Date(it.deadline_ts * 1000).getMonth() + 1}月<strong>${fmtLocal(it.deadline_ts).slice(8, 10)}</strong></div>
         <div class="row-body">
           <div class="row-line1">
-            <span class="row-name">${esc(it.conference)}</span>
+            <span class="row-name" title="${esc(displayName(it))}">${esc(displayName(it))}</span>
             ${ccfBadge(it.ccf && it.ccf.ccf)}
             ${it.category && it.category.abbr ? `<span class="badge badge-domain">${esc(it.category.abbr)}</span>` : ''}
-            <span class="row-remain mono urgency-${urg}">${esc(fmtRemaining(it.deadline_ts, nowMs))}</span>
+            <span class="row-remain mono urgency-${urg}">${esc(formatRemaining(it.deadline_ts, nowMs))}</span>
           </div>
           <div class="row-line3">
             <span class="mono">${esc(fmtLocal(it.deadline_ts).slice(11))}</span>
@@ -325,93 +288,194 @@ function render() {
               <button class="icon-btn" data-action="expand" data-id="${esc(it.id)}" title="${isExp ? '收起详情' : '展开详情'}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="${isExp ? 'M1 8l5-5 5 5' : 'M1 4l5 5 5-5'}"/></svg></button>
             </div>
           </div>
-          ${isExp ? `
-            <div class="row-expand">
-              <div class="detail-art">${landscapeMarkup(it.conference)}<strong>${esc(it.conference)}</strong>${esc(it.full_name)}</div>
-              ${it.date || it.location ? `<div>${[it.date, it.location].filter(Boolean).map(esc).join(' · ')}</div>` : ''}
-              ${it.note ? `<div>备注：${esc(it.note)}</div>` : ''}
-              <div class="row-expand-actions">
-                ${(it.website || it.link) ? `<button class="btn btn-primary" style="padding:3px 8px;font-size:11px;" data-action="open" data-id="${esc(it.id)}">官网</button>` : ''}
-                ${it.dblp ? `<button class="btn" style="padding:3px 8px;font-size:11px;" data-action="dblp" data-id="${esc(it.id)}">DBLP</button>` : ''}
-                <button class="btn" style="padding:3px 8px;font-size:11px;" data-action="copy" data-id="${esc(it.id)}">复制</button>
-                <div class="spacer"></div>
-                <button class="btn btn-danger" style="padding:3px 8px;font-size:11px;" data-action="hide" data-id="${esc(it.id)}">隐藏</button>
-              </div>
-            </div>
-          ` : ''}
         </div>
       </div>
+      ${isExp ? detailMarkup(it) : ''}
     `);
   }
 
+  if (totalMatches > items.length) {
+    htmlParts.push(`<button class="btn more" id="showRest">还有 ${totalMatches - items.length} 条临近截止 · 查看全部</button>`);
+  }
   if (selectedTab === 'all' && !isFiltering && state.missingConferences.length) {
     htmlParts.push('<div class="empty-desc">暂无匹配截止：' + esc(state.missingConferences.join('、')) + '</div>');
   }
+  const previousTimeline = listWrap.querySelector('.timeline');
+  const previousOffset = previousTimeline?.scrollTop;
   listWrap.innerHTML = htmlParts.join('');
+  const timeline = listWrap.querySelector('.timeline');
+  if (timeline) {
+    const current = timeline.querySelector('.current');
+    timeline.scrollTop = previousTimeline?.dataset.id === timeline.dataset.id
+      ? previousOffset : Math.max(0, (current?.offsetTop || 0) - timeline.clientHeight / 2);
+  }
 
-  const byId = new Map(state.items.map((x) => [x.id, x]));
-  listWrap.querySelectorAll('[data-action]').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const act = btn.dataset.action;
-      const item = byId.get(btn.dataset.id);
-      if (!item) return;
-      if (act === 'star') window.ccfApi.toggleStar(item.id);
-      else if (act === 'ics') window.ccfApi.exportICS(item);
-      else if (act === 'copy') window.ccfApi.copySummary(item);
-      else if (act === 'hide') window.ccfApi.hideItem(item.id);
-      else if (act === 'open') window.ccfApi.openExternal(item.website || item.link);
-      else if (act === 'dblp' && item.dblp) window.ccfApi.openExternal(item.dblp);
-      else if (act === 'expand') { expandedId = expandedId === item.id ? null : item.id; render(); }
-    });
-  });
-
-  listWrap.querySelectorAll('[data-open-id]').forEach((card) => {
-    card.addEventListener('click', () => {
-      const item = byId.get(card.dataset.openId);
-      if (item && (item.website || item.link)) window.ccfApi.openExternal(item.website || item.link);
-    });
-  });
+  if (animatedStar) {
+    const star = listWrap.querySelector(`[data-action="star"][data-id="${CSS.escape(animatedStar)}"]`);
+    star?.classList.add('bump');
+    animatedStar = null;
+  }
 }
 
-document.getElementById('searchInput').addEventListener('input', (e) => {
-  searchText = e.target.value;
-  if (!searchText) searchAllCached = false;
-  render();
-});
-document.getElementById('btnClearSearch').onclick = () => {
-  searchText = '';
+function deadlineLabel(item, compact = false) {
+  const adjusted = state.preferences.deadline_overrides[item.id]?.deadline_ts;
+  const local = (adjusted ? '已调整 ' : '') + fmtLocal(item.deadline_ts) + ' 本地';
+  if (!item.raw_deadline) return local;
+  const original = compact ? item.raw_deadline.slice(5,16) : item.raw_deadline;
+  return `${local} · 原 ${item.raw_timezone || ''} ${original}`;
+}
+
+function detailMarkup(item) {
+  const personal = item.type === 'Custom';
+  const events = personal ? [] : state.items.filter(event =>
+    event.conference === item.conference && event.catalog_name === item.catalog_name &&
+    event.type !== 'Custom' && Number.isFinite(event.deadline_ts)
+  ).sort((a, b) => a.deadline_ts - b.deadline_ts);
+  const action = (name, text, style = '') =>
+    `<button class="btn ${style}" data-action="${name}" data-id="${esc(item.id)}">${text}</button>`;
+  return `
+    <section class="row-expand">
+      <strong>${esc(item.full_name || displayName(item))}</strong>
+      <div class="mono">${esc(deadlineLabel(item))}</div>
+      ${item.location ? `<div>${esc(item.location)}</div>` : ''}
+      ${item.note ? `<div style="white-space:pre-wrap">${esc(item.note)}</div>` : ''}
+      ${personal ? '' : `<strong>投稿时间线 · 本地时间</strong>
+        <ol class="timeline" data-id="${esc(item.id)}">
+          ${events.map(event => `
+            <li class="${event.id === item.id ? 'current' : ''}" title="${esc(deadlineLabel(event))}">
+              <span class="mono">${fmtLocal(event.deadline_ts)}</span>
+              <span>${esc(typeLabel(event.type))}${state.preferences.deadline_overrides[event.id]?.deadline_ts ? '（已调整）' : ''}</span>
+              <span class="event-note" title="${esc(event.note)}">${esc(event.note)}</span>
+            </li>`).join('')}
+          ${item.date ? `<li>会议日期 · ${esc(item.date)}</li>` : ''}
+        </ol>`}
+      <div class="row-expand-actions">
+        ${item.website || item.link ? action('open', '官网 ↗', 'btn-primary') : ''}
+        ${item.dblp ? action('dblp', 'DBLP') : ''}
+        ${action('copy', '复制')}
+        ${action('edit', personal ? '编辑' : '延期与备注')}
+        <div class="spacer"></div>
+        ${action('hide', '隐藏', 'btn-danger')}
+      </div>
+    </section>`;
+}
+
+function changeTab(tab) {
+  selectedTab = tab;
   searchAllCached = false;
-  document.getElementById('searchInput').value = '';
+  expandedId = null;
+  element('listWrap').scrollTop = 0;
   render();
+}
+
+function toggleDetails(id) {
+  expandedId = expandedId === id ? null : id;
+  render();
+  if (expandedId) document.querySelector('.row-expand')?.scrollIntoView({block:'nearest'});
+}
+
+element('listWrap').addEventListener('click', async event => {
+  const target = event.target;
+  const button = target.closest('[data-action]');
+  if (target.closest('.row-expand')) {
+    event.stopPropagation();
+    if (!button) return;
+  }
+  if (!button) {
+    if (target.closest('#showRest')) return changeTab('all');
+    const card = target.closest('[data-open-id]');
+    if (card) toggleDetails(card.dataset.openId);
+    return;
+  }
+  event.stopPropagation();
+  const item = state.items.find(it => it.id === button.dataset.id);
+  if (!item) return;
+  switch (button.dataset.action) {
+    case 'star':
+      animatedStar = item.id;
+      return window.ccfApi.toggleStar(item.id);
+    case 'ics':
+      if (!await window.ccfApi.exportICS(item)) {
+        element('footerStatus').textContent = '日历打开失败，请检查默认日历应用';
+      }
+      return;
+    case 'copy': {
+      const copied = await window.ccfApi.copySummary(item).catch(() => false);
+      button.textContent = copied ? '✓ 已复制' : '复制失败';
+      clearTimeout(button.restoreLabel);
+      button.restoreLabel = setTimeout(() => { button.textContent = '复制'; }, 1500);
+      return;
+    }
+    case 'hide': return window.ccfApi.hideItem(item.id);
+    case 'open': return window.ccfApi.openExternal(item.website || item.link);
+    case 'dblp': return window.ccfApi.openExternal(item.dblp);
+    case 'expand': return toggleDetails(item.id);
+    case 'edit': return window.ccfApi.openSettings({pane:'deadlines',id:item.id});
+  }
+});
+
+const search = element('searchInput');
+bindSearch(search, value => {
+  searchText = value;
+  if (!value) searchAllCached = false;
+  element('listWrap').scrollTop = 0;
+  render();
+});
+
+function setSearch(show) {
+  element('searchBox').hidden = !show;
+  element('btnSearch').setAttribute('aria-expanded', String(show));
+  if (show) search.focus();
+  else {
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    element('btnSearch').focus();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.ctrlKey && e.key.toLowerCase() === 'f') {
+    e.preventDefault();
+    setSearch(true);
+    search.select();
+  } else if (e.key === 'Escape') {
+    if (!element('searchBox').hidden) setSearch(false);
+    else window.ccfApi.hidePopover();
+  }
+});
+element('btnSearch').onclick = () => setSearch(element('searchBox').hidden);
+element('btnClearSearch').onclick = () => {
+  search.value = '';
+  search.dispatchEvent(new Event('input'));
+  search.focus();
 };
-document.getElementById('btnRestoreFilter').onclick = () => { searchAllCached = false; render(); };
-document.querySelectorAll('[data-tab]').forEach((el) => {
-  el.onclick = () => { selectedTab = el.dataset.tab; searchAllCached = false; render(); };
+element('btnRestoreFilter').onclick = () => { searchAllCached = false; render(); };
+document.querySelectorAll('[data-tab]').forEach(el => {
+  el.onclick = () => changeTab(el.dataset.tab);
 });
-document.querySelectorAll('[data-level]').forEach((el) => {
-  el.onclick = () => { quickLevel = el.dataset.level; render(); };
-});
-document.getElementById('btnCatalog').onclick = () => window.ccfApi.openSettings('catalog');
-document.getElementById('footCatalog').onclick = () => window.ccfApi.openSettings('catalog');
-document.getElementById('btnSettings').onclick = () => window.ccfApi.openSettings('filters');
-document.getElementById('footSettings').onclick = () => window.ccfApi.openSettings('filters');
-document.getElementById('btnRefresh').onclick = () => window.ccfApi.refreshData();
-document.getElementById('footQuit').onclick = () => window.ccfApi.quitApp();
+element('level').onchange = e => { quickLevel = e.target.value; element('listWrap').scrollTop = 0; render(); };
+element('btnCatalog').onclick = () => window.ccfApi.openSettings('catalog');
+element('btnSettings').onclick = () => window.ccfApi.openSettings('filters');
+element('addDeadline').onclick = () => window.ccfApi.openSettings('deadlines');
+element('btnRefresh').onclick = () => window.ccfApi.refreshData();
+element('footQuit').onclick = () => window.ccfApi.quitApp();
 
 function applyState(next) {
   const selection = next.preferences.included_conferences;
-  if (!state || JSON.stringify(selection) !== JSON.stringify(state.preferences.included_conferences)) {
+  const reset = !state || JSON.stringify(selection) !== JSON.stringify(state.preferences.included_conferences);
+  state = next;
+  if (reset) {
     selectedTab = selection.length ? 'all' : 'upcoming';
-    searchText = quickLevel = '';
+    quickLevel = '';
     searchAllCached = false;
     expandedId = null;
-    document.getElementById('searchInput').value = '';
-    document.getElementById('listWrap').scrollTop = 0;
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    element('listWrap').scrollTop = 0;
   }
-  state = next;
   render();
 }
 
 window.ccfApi.onStateUpdated(applyState);
-window.ccfApi.getState().then((initial) => { if (!state) applyState(initial); });
+window.ccfApi.getState().then(initial => { if (!state) applyState(initial); });

@@ -73,14 +73,34 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
     public let type: String
     public let link: String
     public let guid: String
-    public let deadline: String?
-    public let deadline_ts: Double?
+    public var deadline: String?
+    public var deadline_ts: Double?
+    public var raw_deadline: String?
+    public var raw_timezone: String?
+    public var catalog_name: String?
+
+    public var originalDeadlineText: String? {
+        guard let raw = raw_deadline, let tz = raw_timezone else { return nil }
+        return "\(tz) \(raw)"
+    }
+
+    public var isCustom: Bool { guid.hasPrefix("custom:") }
+
+    public var displayConference: String {
+        guard let name = catalog_name, name.hasPrefix(plainName + " (") else { return conference }
+        return conference + name.dropFirst(plainName.count)
+    }
+
+    public var plainName: String {
+        Self.extractBaseConferenceName(conference)
+    }
+
     public let full_name: String?
     public let date: String?
     public let location: String?
     public let website: String?
     public let dblp: String?
-    public let note: String?
+    public var note: String?
 
     public struct Category: Codable, Hashable, Sendable {
         public let abbr: String?
@@ -120,6 +140,8 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         website: String?,
         dblp: String?,
         note: String? = nil,
+        raw_deadline: String? = nil,
+        raw_timezone: String? = nil,
         category: Category,
         ccf: Levels
     ) {
@@ -136,6 +158,8 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         self.website = website
         self.dblp = dblp
         self.note = note
+        self.raw_deadline = raw_deadline
+        self.raw_timezone = raw_timezone
         self.category = category
         self.ccf = ccf
     }
@@ -173,7 +197,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 统一中文截止类型文案
     public var displayType: String {
-        Self.localizedDeadlineType(type)
+        isCustom ? "自定义" : Self.localizedDeadlineType(type)
     }
 
     public static func localizedDeadlineType(_ raw: String) -> String {
@@ -193,7 +217,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 去掉末尾年份后的基础会议简称（如 "CVPR 2027" -> "CVPR"，用于会议库聚合与精确匹配）
     public var baseConferenceName: String {
-        Self.extractBaseConferenceName(conference)
+        isCustom ? conference : (catalog_name ?? plainName)
     }
 
     public static func extractBaseConferenceName(_ raw: String) -> String {
@@ -208,6 +232,7 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 用于顶部菜单栏的精简会议名（如 "ACM SIGGRAPH 2027" -> "SIGGRAPH"，"ICML 2027" -> "ICML"）
     public var shortConferenceName: String {
+        if isCustom { return conference.count > 14 ? String(conference.prefix(13)) + "…" : conference }
         var text = baseConferenceName
         // 去掉常见前缀机构词
         for prefix in Self.organizationPrefixes {
@@ -282,6 +307,38 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
 
     /// 生成标准 RFC 5545 iCalendar (.ics) 文本，便于一键导入 Apple 日历
     public func calendarICS(now: Date = Date()) -> String? {
+        Self.calendarICS(for: [self], now: now)
+    }
+
+    public static func calendarICS(for items: [ConferenceItem], now: Date = Date()) -> String? {
+        var seen = Set<String>()
+        var lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CCFDDLReminder//Calendar//ZH", "CALSCALE:GREGORIAN"]
+        for item in items where seen.insert(item.id).inserted {
+            if let event = item.calendarEvent(now: now) { lines += event }
+        }
+        guard lines.count > 4 else { return nil }
+        lines.append("END:VCALENDAR")
+        return lines.map(foldLine).joined(separator: "\r\n") + "\r\n"
+    }
+
+    // RFC 5545 counts UTF-8 octets, not characters. Never split a multibyte scalar.
+    private static func foldLine(_ line: String) -> String {
+        guard line.utf8.count > 75 else { return line }
+        var output = ""
+        var length = 0
+        for scalar in line.unicodeScalars {
+            let size = scalar.utf8.count
+            if length + size > 75 {
+                output += "\r\n "
+                length = 1
+            }
+            output.unicodeScalars.append(scalar)
+            length += size
+        }
+        return output
+    }
+
+    private func calendarEvent(now: Date) -> [String]? {
         guard let dl = deadlineDate else { return nil }
         let utcFmt = DateFormatter()
         utcFmt.locale = Locale(identifier: "en_US_POSIX")
@@ -299,27 +356,27 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
                 .replacingOccurrences(of: ";", with: "\\;")
                 .replacingOccurrences(of: ",", with: "\\,")
                 .replacingOccurrences(of: "\r\n", with: "\\n")
+                .replacingOccurrences(of: "\r", with: "\\n")
                 .replacingOccurrences(of: "\n", with: "\\n")
         }
 
         let levelPrefix = ccf.ccf.map { "[CCF-\($0)] " } ?? ""
-        let summary = "\(levelPrefix)\(conference) · \(displayType)"
+        let summary = "\(levelPrefix)\(displayConference) · \(displayType)"
 
         var descParts: [String] = []
         if let full = full_name, !full.isEmpty { descParts.append(full) }
         if let note = note, !note.isEmpty { descParts.append("备注：\(note)") }
         if let date = date, !date.isEmpty { descParts.append("会议日期：\(date)") }
         if let loc = location, !loc.isEmpty { descParts.append("地点：\(loc)") }
-        if let deadline = deadline, !deadline.isEmpty { descParts.append("原始截止时间：\(deadline)") }
+        let local = DateFormatter()
+        local.dateFormat = "yyyy-MM-dd HH:mm:ss ZZZZ"
+        descParts.append("本地截止时间：\(local.string(from: dl))")
+        if let raw = originalDeadlineText { descParts.append("原始截止时间：\(raw)") }
         if let url = preferredURL { descParts.append("官网：\(url.absoluteString)") }
         let description = descParts.joined(separator: "\n")
 
         let uidRaw = id.replacingOccurrences(of: " ", with: "_")
         var lines = [
-            "BEGIN:VCALENDAR",
-            "VERSION:2.0",
-            "PRODID:-//CCFDDLReminder//macOS//ZH",
-            "CALSCALE:GREGORIAN",
             "BEGIN:VEVENT",
             "UID:\(escape(uidRaw))@ccfddlreminder",
             "DTSTAMP:\(dtStamp)",
@@ -338,19 +395,18 @@ public struct ConferenceItem: Codable, Identifiable, Hashable, Sendable {
         }
         lines.append(contentsOf: [
             "BEGIN:VALARM",
-            "TRIGGER:-P3D",
+            "TRIGGER;RELATED=END:-P3D",
             "ACTION:DISPLAY",
             "DESCRIPTION:\(escape(summary)) 还有 3 天截止",
             "END:VALARM",
             "BEGIN:VALARM",
-            "TRIGGER:-P1D",
+            "TRIGGER;RELATED=END:-P1D",
             "ACTION:DISPLAY",
             "DESCRIPTION:\(escape(summary)) 明天截止",
             "END:VALARM",
             "END:VEVENT",
-            "END:VCALENDAR",
         ])
-        return lines.joined(separator: "\r\n") + "\r\n"
+        return lines
     }
 }
 
@@ -409,11 +465,13 @@ public struct ConferenceCatalogEntry: Codable, Identifiable, Hashable, Sendable 
 
 /// 数据文件根结构
 public struct DataRoot: Codable, Sendable {
-    public let fetched_at: String?
+    public var fetched_at: String?
     public let source: String?
     public let count: Int?
     public let items: [ConferenceItem]
     public let catalog: [ConferenceCatalogEntry]?
+    public var etag: String?
+    public var last_modified: String?
 
     public init(
         fetched_at: String?,
@@ -428,6 +486,26 @@ public struct DataRoot: Codable, Sendable {
         self.items = items
         self.catalog = catalog
     }
+}
+
+/// 用户记录与 RSS 缓存分开保存。时间戳在两个平台均为 Unix 秒。
+public struct CustomDeadline: Codable, Equatable, Sendable, Identifiable {
+    public let id: String
+    public let title: String
+    public let deadline_ts: Double
+    public let note: String
+
+    public var item: ConferenceItem {
+        ConferenceItem(title: title, conference: title, type: "Custom", link: "", guid: id,
+                       deadline: nil, deadline_ts: deadline_ts, full_name: nil, date: nil,
+                       location: nil, website: nil, dblp: nil, note: note.isEmpty ? nil : note,
+                       category: .init(abbr: nil, name: nil), ccf: .init(ccf: nil))
+    }
+}
+
+public struct DeadlineOverride: Codable, Equatable, Sendable {
+    public let deadline_ts: Double?
+    public let note: String?
 }
 
 /// 用户偏好设置（完全兼容旧版 preferences.json，支持缺失字段自动补齐）
@@ -449,8 +527,69 @@ public struct Preferences: Codable, Equatable, Sendable {
     public var hidden_ids: [String] = []
     public var widget_starred_only: Bool = false
     public var skipped_release_version: String? = nil
+    public var theme = "system"
+    public var list_style = "scenery"
+    public var notify_starred = false
+    public var custom_deadlines: [CustomDeadline] = []
+    public var deadline_overrides: [String: DeadlineOverride] = [:]
+
+    public func applyingLocalChanges(to remote: [ConferenceItem]) -> [ConferenceItem] {
+        var result = remote
+        if !deadline_overrides.isEmpty {
+            for index in result.indices {
+                guard let change = deadline_overrides[result[index].id] else { continue }
+                if let date = change.deadline_ts {
+                    result[index].deadline_ts = date
+                    result[index].deadline = ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: date))
+                }
+                if let note = change.note, !note.isEmpty {
+                    let original = result[index].note
+                    result[index].note = [original, note].compactMap { $0 }.joined(separator: " · ")
+                }
+            }
+        }
+        result.append(contentsOf: custom_deadlines.map(\.item))
+        return result
+    }
+
+    // 旧版纯简称代表同名的全部学科。展开后允许独立取消其中一个。
+    public mutating func expandAmbiguousNames(in catalog: [ConferenceCatalogEntry]) {
+        var variants: [String: [String]] = [:]
+        let names = Set(catalog.map(\.id))
+        for entry in catalog {
+            if let domain = entry.category.abbr, entry.name.hasSuffix(" (\(domain))") {
+                let key = String(entry.id.dropLast(domain.count + 3))
+                variants[key, default: []].append(entry.name)
+            } else if let prefix = ConferenceItem.organizationPrefixes.first(where: entry.name.hasPrefix) {
+                let short = String(entry.id.dropFirst(prefix.count))
+                if !names.contains(short) {
+                    variants[short, default: []].append(entry.name)
+                }
+            }
+        }
+        func expanded(_ names: [String]) -> [String] {
+            var seen = Set<String>()
+            return names.flatMap { name in
+                variants[name.trimmingCharacters(in: .whitespaces).lowercased()] ?? [name]
+            }.filter { seen.insert($0.lowercased()).inserted }
+        }
+        included_conferences = expanded(included_conferences)
+        excluded_conferences = expanded(excluded_conferences)
+    }
 
     public init() {}
+
+    public static func validTime(_ ts: Double) -> Bool {
+        ts.isFinite && ts > 0 && ts < 253402300800
+    }
+
+    public static func imported(from data: Data) throws -> Preferences {
+        guard let keys = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              keys.contains(where: { CodingKeys(rawValue: $0.key) != nil && !($0.value is NSNull) }) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "不是有效的 CCFDDLReminder 偏好文件。"))
+        }
+        return try JSONDecoder().decode(Preferences.self, from: data)
+    }
 
     public var hasSelection: Bool {
         included_conferences.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -472,6 +611,7 @@ public struct Preferences: Codable, Equatable, Sendable {
         case remind_days_ahead, notify_daily, notify_hour, notify_minute
         case max_menu_items, menubar_display_mode
         case starred_ids, hidden_ids, widget_starred_only, skipped_release_version
+        case theme, list_style, notify_starred, custom_deadlines, deadline_overrides
     }
 
     public init(from decoder: Decoder) throws {
@@ -494,6 +634,22 @@ public struct Preferences: Codable, Equatable, Sendable {
         hidden_ids = try c.decodeIfPresent([String].self, forKey: .hidden_ids) ?? d.hidden_ids
         widget_starred_only = try c.decodeIfPresent(Bool.self, forKey: .widget_starred_only) ?? d.widget_starred_only
         skipped_release_version = try c.decodeIfPresent(String.self, forKey: .skipped_release_version) ?? d.skipped_release_version
+        theme = try c.decodeIfPresent(String.self, forKey: .theme) ?? d.theme
+        list_style = try c.decodeIfPresent(String.self, forKey: .list_style) ?? d.list_style
+        notify_starred = try c.decodeIfPresent(Bool.self, forKey: .notify_starred) ?? d.notify_starred
+        custom_deadlines = try c.decodeIfPresent([CustomDeadline].self, forKey: .custom_deadlines) ?? []
+        deadline_overrides = try c.decodeIfPresent([String: DeadlineOverride].self, forKey: .deadline_overrides) ?? [:]
+        guard ["system", "light", "dark"].contains(theme), ["scenery", "plain"].contains(list_style),
+              MenuBarDisplayMode(rawValue: menubar_display_mode) != nil,
+              (1...365).contains(remind_days_ahead), (1...50).contains(max_menu_items),
+              (0...23).contains(notify_hour), (0...59).contains(notify_minute),
+              Set(custom_deadlines.map(\.id)).count == custom_deadlines.count,
+              custom_deadlines.allSatisfy({ $0.id.range(of: #"^custom:[A-Za-z0-9_-]+$"#, options: .regularExpression) != nil && Self.validTime($0.deadline_ts)
+                  && !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
+              deadline_overrides.values.allSatisfy({ $0.deadline_ts.map(Self.validTime) ?? true }) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
+                debugDescription: "不支持的偏好值，或自定义截止时间、标识符无效。"))
+        }
     }
 }
 
@@ -535,6 +691,29 @@ public final class SharedDataStore {
         try? JSONDecoder().decode(Preferences.self, from: data)
     }
 
+    public static func timeline(for item: ConferenceItem, in items: [ConferenceItem]) -> [ConferenceItem] {
+        if item.isCustom { return [item] }
+        return items.filter {
+            !$0.isCustom && $0.conference == item.conference && $0.category.abbr == item.category.abbr
+                && $0.deadline_ts != nil
+        }.sorted { ($0.deadline_ts ?? 0) < ($1.deadline_ts ?? 0) }
+    }
+
+    public static func starredAlerts(_ items: [ConferenceItem], prefs: Preferences, now: Date)
+        -> [(item: ConferenceItem, hours: Int, date: Date)] {
+        guard prefs.notify_starred else { return [] }
+        let ids = Set(prefs.starred_ids).subtracting(prefs.hidden_ids)
+        var alerts: [(item: ConferenceItem, hours: Int, date: Date)] = []
+        for item in items where ids.contains(item.id) {
+            guard let deadline = item.deadlineDate else { continue }
+            for hours in [72, 24, 6, 1] {
+                let date = deadline.addingTimeInterval(-Double(hours * 3600))
+                if date > now { alerts.append((item, hours, date)) }
+            }
+        }
+        return alerts.sorted { $0.date < $1.date }
+    }
+
     /// 按偏好过滤未来会议条目
     public func filter(
         _ items: [ConferenceItem],
@@ -554,6 +733,7 @@ public final class SharedDataStore {
             guard let ts = item.deadline_ts, ts.isFinite, ts > nowTs else { return false }
             if !hidden.isEmpty && hidden.contains(item.id) { return false }
 
+            if item.isCustom { return true }
             guard prefs.acceptsDeadlineType(item.type) else { return false }
 
             // 手动关注优先于自动发现规则。隐藏和截止类型对两种模式都生效。
@@ -617,13 +797,13 @@ public final class SharedDataStore {
 
     /// 供桌面小组件读取的展示条目（遵循收藏优先开关，否则返回全部符合筛选的未来截止）
     public func widgetItems(now: Date = Date()) -> [ConferenceItem] {
-        guard let root = loadData() else { return [] }
         let prefs = loadPreferences()
+        let items = prefs.applyingLocalChanges(to: loadData()?.items ?? [])
         if prefs.widget_starred_only {
-            let favs = starred(root.items, with: prefs, now: now)
+            let favs = starred(items, with: prefs, now: now)
             if !favs.isEmpty { return favs }
         }
-        return filter(root.items, with: prefs, now: now)
+        return filter(items, with: prefs, now: now)
     }
 
     /// 兼容旧调用：返回桌面小组件条目
@@ -644,6 +824,7 @@ public final class SharedDataStore {
     private static func conferenceNames(_ conference: String, baseName: String) -> [String] {
         let base = baseName.lowercased()
         var names = [base, conference.lowercased()]
+        if base.hasSuffix(")") { names.append(ConferenceItem.extractBaseConferenceName(conference).lowercased()) }
         if let prefix = ConferenceItem.organizationPrefixes.first(where: { base.hasPrefix($0.lowercased()) }) {
             names.append(String(base.dropFirst(prefix.count)))
         }
@@ -651,7 +832,7 @@ public final class SharedDataStore {
     }
 
     public static func missingConferences(_ names: [String], in items: [ConferenceItem]) -> [String] {
-        let visible = Set(items.flatMap { conferenceNames($0.conference, baseName: $0.baseConferenceName) })
+        let visible = Set(items.filter { !$0.isCustom }.flatMap { conferenceNames($0.conference, baseName: $0.baseConferenceName) })
         return names.filter { !visible.contains($0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) }
     }
 
@@ -660,7 +841,7 @@ public final class SharedDataStore {
         let hidden = Set(prefs.hidden_ids)
         var result: [String: ConferenceItem] = [:]
         for item in items {
-            guard let ts = item.deadline_ts, ts.isFinite, ts > now.timeIntervalSince1970,
+            guard !item.isCustom, let ts = item.deadline_ts, ts.isFinite, ts > now.timeIntervalSince1970,
                   prefs.acceptsDeadlineType(item.type), !hidden.contains(item.id) else { continue }
             let key = item.baseConferenceName.lowercased()
             if ts < (result[key]?.deadline_ts ?? .infinity) {

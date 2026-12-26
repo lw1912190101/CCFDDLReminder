@@ -32,7 +32,7 @@ const { DataStore } = require('../src/store');
   assert.strictEqual(parser.parseDeadlineDate('Deadline (unknown_tz): 2026-10-12 23:59:59'), null);
 }
 
-// 2. RSS 解析、主截稿归类、备注提取、385 会议库聚合与词边界匹配
+// 2. RSS 解析、主截稿归类、备注提取、会议库聚合与词边界匹配
 {
   const xml = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
     <item>
@@ -78,6 +78,9 @@ Deadline (AoE): 2099-04-07 23:59:59</description>
   assert.strictEqual(parsed.length, 4);
   const icml = parsed.find((x) => x.conference === 'ICML 2027');
   assert(icml && icml.type === 'Paper Submission');
+  assert.strictEqual(icml.ccf.core, 'A*');
+  assert.strictEqual(icml.raw_deadline, '2099-01-22 23:59:59');
+  assert.strictEqual(icml.raw_timezone, 'AoE');
   const icde = parsed.find((x) => x.conference === 'ICDE 2027');
   assert(icde && icde.type === 'Paper Submission' && icde.note === 'first round; notification date is approximate' && icde.deadline_ts > 0);
   const aaai = parsed.find((x) => x.guid.includes('AAAI-2027-decision'));
@@ -163,7 +166,6 @@ Deadline (AoE): 2099-04-07 23:59:59</description>
   }
 }
 
-console.log('✅ Windows 版核心单元测试全部通过');
 
 // Landscape identity belongs to the series, independent of year and letter case.
 {
@@ -178,5 +180,185 @@ console.log('✅ Windows 版核心单元测试全部通过');
   }
   assert.deepStrictEqual(conferenceScenery('SIGGRAPH'), conferenceScenery('ACM SIGGRAPH'));
   assert.deepStrictEqual(conferenceScenery('KDD'), conferenceScenery('SIGKDD'));
-  assert.deepStrictEqual(conferenceScenery('OSDI'), {scene: 'sakura', hue: -17, zoom: 1.06, anchor: 0.6 + 0.3});
+  assert.deepStrictEqual(conferenceScenery('OSDI'), {scene: 'sakura', hue: 9, zoom: 1.15, anchor: 0.6});
 }
+
+// 5. 同名异会分别预览与筛选，旧简称可同时命中两个方向。
+function testFeed() {
+  const records = [
+    ['FSE', 'SE', 'A', 'Deadline', '2099-03-01'],
+    ['FSE', 'SC', 'B', 'Deadline', '2099-03-02'],
+    ['SEC', 'SC', 'C', 'Deadline', '2099-03-03'],
+    ['SEC', 'DS', 'C', 'Deadline', '2099-03-04'],
+    ['FSE', 'SE', 'A', 'Abstract Deadline', '2010-02-01'],
+    ['FSE', 'SE', 'A', 'Notification', '2099-08-01'],
+  ];
+  return '<rss><channel>' + records.map(([name, domain, rank, type, date], i) =>
+    `<item><title>${name} 2099 ${type}</title><guid>guid-${i}</guid>
+     <description>${name} ${domain}
+Category: 方向 (${domain})
+CCF ${rank}, CORE A*
+Deadline (AoE): ${date} 23:59:59</description></item>`).join('') + '</channel></rss>';
+}
+
+{
+  const items = parser.parseRSS(testFeed());
+  const catalog = parser.buildCatalog(items);
+  assert.deepStrictEqual(catalog.map(x => x.id).sort(), ['fse (sc)', 'fse (se)', 'sec (ds)', 'sec (sc)']);
+  assert.strictEqual(parser.catalogDeadlines(items, parser.DEFAULT_PREFERENCES).size, 4);
+  const prefs = parser.mergePreferences({ included_conferences: ['fse'], excluded_conferences: ['SEC'] });
+  assert.strictEqual(parser.filterConferences(items, prefs).length, 2);
+  assert.strictEqual(parser.filterConferences(items, { ...prefs, included_conferences: ['FSE (SC)'] })[0].id, 'guid-1');
+  const expanded = parser.expandLegacySelections(prefs, catalog);
+  assert.deepStrictEqual(expanded.included_conferences.sort(), ['FSE (SC)', 'FSE (SE)']);
+  assert.deepStrictEqual(expanded.excluded_conferences.sort(), ['SEC (DS)', 'SEC (SC)']);
+  assert.deepStrictEqual(parser.filterConferences(items, {
+    ...prefs, included_conferences: [], excluded_conferences: ['FSE (SE)'],
+  }).map(x => x.id), ['guid-1']);
+  assert.strictEqual(parser.parseCCFLevels('CORE A*, THCPL A').core, 'A*');
+  assert.strictEqual(parser.parseCCFLevels('CORE A*').core, 'A*');
+  assert.strictEqual(parser.parseCCFLevels('CORE AA').core, null);
+  assert.strictEqual(parser.parseDeadlineDate('Deadline (UTC): 2027-02-29 23:59:59'), null);
+}
+
+// 6. 本地修改与导入校验，批量日历中的字节折行、原时区与日历注入防护。
+{
+  const items = parser.parseRSS(testFeed());
+  const ts = 4070908800;
+  const custom = {
+    id: 'custom:abc-123', title: '期刊特刊，截止提醒', deadline_ts: ts, note: '盲审'.repeat(30) + '\rEND:VEVENT',
+  };
+  const params = {
+    deadline_overrides: { 'guid-0': { deadline_ts: ts + 60, note: '临时延期' } },
+    custom_deadlines: [custom], included_conferences: ['FSE (SE)'], theme: 'dark', notify_starred: true,
+  };
+  const portable = parser.portablePreferences({ ...params, taskbar_bar_x: 80, launch_at_login: true });
+  assert.deepStrictEqual(portable, params);
+  for (const bad of [
+    null, [], { other_setting: true }, { notify_hour: -1 }, { notify_minute: 60 }, { theme: 'blue' },
+    { included_conferences: [0] }, { custom_deadlines: [custom, custom] },
+    { custom_deadlines: [{ ...custom, id: 'guid-0' }] }, { deadline_overrides: { 'guid-0': { deadline_ts: NaN } } },
+  ]) assert.throws(() => parser.portablePreferences(bad));
+
+  const prefs = parser.mergePreferences(portable);
+  const effective = parser.effectiveItems(items, prefs);
+  const filtered = parser.filterConferences(effective, prefs);
+  assert.deepStrictEqual(filtered.map(x => x.id), [custom.id, 'guid-0']);
+  assert.strictEqual(filtered[1].deadline_ts, ts + 60);
+  assert.strictEqual(filtered[1].note, '临时延期');
+  assert.notStrictEqual(items[0].deadline_ts, ts + 60);
+  assert.strictEqual(filtered[1].raw_timezone, 'AoE');
+  const ics = parser.buildICS([...filtered, filtered[1]]);
+  assert(ics.split('\r\n').every(line => Buffer.byteLength(line) <= 75));
+  assert.strictEqual((ics.match(/BEGIN:VCALENDAR/g) || []).length, 1);
+  assert.strictEqual((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
+  assert.strictEqual((ics.match(/\r\nEND:VEVENT/g) || []).length, 2);
+  assert(ics.replace(/\r\n /g, '').includes('AoE 2099-03-01 23:59:59'));
+  assert(ics.includes('TRIGGER;RELATED=END:-P3D'));
+  assert.strictEqual(parser.buildICS([]), null);
+}
+
+// 7. 收藏临门推送去重，跨重启保留。休眠后只补推最近一档，修改时间重新计算。
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccfddl-milestones-'));
+  try {
+    const start = Date.now();
+    const hour = 3600000;
+    const entry = { id: 'custom:test', title: '学位申请', note: '', deadline_ts: start / 1000 + 73 * 3600 };
+    const prefs = { custom_deadlines: [entry], starred_ids: [entry.id], notify_starred: true };
+    const sent = [];
+    const notify = (_, hours) => sent.push(hours);
+    const store = new DataStore(dir);
+    assert(store.usingBaseline && store.catalog.length >= 300 && store.isDataStale());
+    assert(store.catalog.every(x => x.id === x.name.toLowerCase()));
+    store.savePreferences(prefs);
+    store.notifyStarred(notify, start);
+    assert.strictEqual(sent.length, 0);
+    store.notifyStarred(notify, start + hour);
+    const restored = new DataStore(dir);
+    restored.notifyStarred(notify, start + 2 * hour);
+    restored.notifyStarred(notify, start + 67 * hour);
+    restored.notifyStarred(notify, start + 72 * hour);
+    restored.notifyStarred(notify, start + 73 * hour);
+    assert.deepStrictEqual(sent, [72, 6, 1]);
+    restored.savePreferences({ custom_deadlines: [{ ...entry, deadline_ts: entry.deadline_ts + 86400 }] });
+    restored.notifyStarred(notify, start + 73 * hour);
+    assert.deepStrictEqual(sent, [72, 6, 1, 24]);
+    restored.hideItem(entry.id);
+    restored.notifyStarred(notify, start + 96 * hour);
+    assert.strictEqual(sent.length, 4);
+    const rename = fs.renameSync;
+    let attempts = 0;
+    try {
+      fs.renameSync = (...args) => {
+        if (++attempts <= 2) throw Object.assign(new Error('temporary lock'), { code: attempts === 1 ? 'EBUSY' : 'EPERM' });
+        return rename(...args);
+      };
+      restored.savePreferences({ theme: 'light' });
+      assert.strictEqual(attempts, 3);
+      fs.renameSync = () => { throw Object.assign(new Error('disk full'), { code: 'ENOSPC' }); };
+      assert.throws(() => restored.savePreferences({ theme: 'dark' }));
+      assert.strictEqual(restored.preferences.theme, 'light');
+      assert(!fs.readdirSync(dir).some(name => name.endsWith('.tmp')));
+    } finally {
+      fs.renameSync = rename;
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// 8. 以模拟 HTTP 流验证压缩传输、条件请求、镜像隔离及失败时保留完整缓存。
+async function testNetworkCache() {
+  const https = require('https');
+  const { Readable } = require('stream');
+  const { gzipSync } = require('zlib');
+  const originalGet = https.get;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ccfddl-cache-'));
+  try {
+    const store = new DataStore(dir);
+    const requests = [];
+    const stamp = 'Tue, 01 Jan 2030 00:00:00 GMT';
+    const responses = [
+      [200, { etag: '"rss"', 'last-modified': stamp, 'content-encoding': 'gzip' }, gzipSync(testFeed())],
+      [304], [503], [200, { etag: '"github"' }, Buffer.from(testFeed())],
+      [200, {}, Buffer.from('<rss><item>')], [503],
+    ];
+    https.get = (url, { headers }, resolve) => {
+      requests.push({ url, headers });
+      const [statusCode, responseHeaders = {}, data] = responses.shift();
+      const stream = Readable.from(data ? [data] : []);
+      resolve(Object.assign(stream, { statusCode, headers: responseHeaders }));
+      return stream;
+    };
+    assert((await store.refreshData()).ok);
+    assert.strictEqual(requests[0].headers['Accept-Encoding'], 'gzip');
+    assert.strictEqual(store.items.length, 6);
+    assert.strictEqual(store.getSnapshot('2.5.0').items.length, 6, '保留本届历史节点');
+    assert(!store.usingBaseline);
+    store.savePreferences({ deadline_overrides: { 'guid-1': { note: '本地备注' } } });
+    const restored = new DataStore(dir);
+    assert((await restored.refreshData()).notModified);
+    assert.strictEqual(requests[1].headers['If-None-Match'], '"rss"');
+    assert.strictEqual(requests[1].headers['If-Modified-Since'], stamp);
+    assert.strictEqual((await restored.refreshData()).source, parser.MIRROR_URL);
+    assert.strictEqual(requests[3].headers['If-None-Match'], undefined);
+    assert.strictEqual((await restored.refreshData()).ok, false);
+    assert.strictEqual(requests[4].headers['If-None-Match'], undefined);
+    assert.strictEqual(requests[5].headers['If-None-Match'], '"github"');
+    assert.strictEqual(restored.getSnapshot('2.5.0').items.find(x => x.id === 'guid-1').note, '本地备注');
+    assert.strictEqual(new DataStore(dir).items.length, 6);
+    assert.strictEqual(restored.items[1].note, null);
+    assert(!restored.isUpdating);
+  } finally {
+    https.get = originalGet;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+testNetworkCache().then(() => {
+  console.log('✅ Windows 版核心单元测试全部通过');
+}).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

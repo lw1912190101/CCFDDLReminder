@@ -1,0 +1,37 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: bash scripts/test.sh
+      - run: bash scripts/make_app.sh
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+        working-directory: windows
+      - name: Check renderer behavior in Chromium
+        working-directory: windows
+        shell: bash
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --only-shell chromium
+          npm run test:ui
+      - name: Check main process and renderer scripts
+        shell: pwsh
+        run: |
+          Get-ChildItem windows/src -Recurse -Filter *.js | ForEach-Object {
+            node --check $_.FullName
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import ImageIO
 
 private enum PopoverTab: String, CaseIterable, Identifiable {
     case upcoming = "临近"
@@ -48,8 +49,14 @@ extension Color {
 }
 
 struct SummitArt: View {
-    private static let landscape = Bundle.main.url(forResource: "Summit", withExtension: "png")
-        .flatMap { NSImage(contentsOf: $0) }
+    private static let landscape: NSImage? = {
+        guard let url = Bundle.main.url(forResource: "Summit", withExtension: "png"),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                        kCGImageSourceThumbnailMaxPixelSize: 960]
+        guard let bitmap = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        return NSImage(cgImage: bitmap, size: .zero)
+    }()
 
     var body: some View {
         if let landscape = Self.landscape {
@@ -86,16 +93,21 @@ struct MenuBarPopoverView: View {
     @State private var quickLevel: String? = nil
     @State private var searchAllCached = false
     @State private var expandedItemID: String? = nil
+    @State private var addingDeadline = false
+    @Namespace private var tabIndicator
 
-    private var upcomingItems: [ConferenceItem] { store.upcomingItems() }
-    private var filteredItems: [ConferenceItem] { store.filteredItems() }
-    private var starredItems: [ConferenceItem] { store.starredItems() }
+    // The cache includes past years. Compute each tab once per render, then reuse it for counts and rows.
+    private struct TabLists {
+        let all: [ConferenceItem]
+        let upcoming: [ConferenceItem]
+        let starred: [ConferenceItem]
+    }
 
     private var isSearchingOrSlicing: Bool {
         !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || quickLevel != nil || searchAllCached
     }
 
-    private var baseItems: [ConferenceItem] {
+    private func baseItems(_ lists: TabLists) -> [ConferenceItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty && searchAllCached {
             let nowTs = store.now.timeIntervalSince1970
@@ -104,45 +116,40 @@ struct MenuBarPopoverView: View {
                 .sorted { ($0.deadline_ts ?? 0) < ($1.deadline_ts ?? 0) }
         }
         switch selectedTab {
-        case .upcoming: return upcomingItems
-        case .all: return filteredItems
-        case .starred: return starredItems
+        case .upcoming: return lists.upcoming
+        case .all: return lists.all
+        case .starred: return lists.starred
         }
     }
 
-    private var displayedItems: [ConferenceItem] {
+    private func matches(_ item: ConferenceItem, query: String) -> Bool {
+        guard !query.isEmpty else { return true }
+        let terms = [
+            item.displayConference,
+            ConferenceDiscovery.aliases(for: item.baseConferenceName),
+            item.full_name ?? "",
+            item.category.abbr ?? "",
+            item.category.name ?? "",
+            item.displayType,
+            item.type,
+            item.note ?? "",
+            item.location ?? "",
+        ]
+        return terms.contains { $0.localizedCaseInsensitiveContains(query) }
+    }
+
+    private func displayedItems(_ lists: TabLists) -> [ConferenceItem] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let result = baseItems.filter { item in
+        let result = baseItems(lists).filter { item in
             if let level = quickLevel, item.ccf.ccf?.uppercased() != level {
                 return false
             }
-            if !query.isEmpty {
-                let haystack = [
-                    item.conference,
-                    item.full_name ?? "",
-                    item.category.abbr ?? "",
-                    item.category.name ?? "",
-                    item.displayType,
-                    item.type,
-                    item.note ?? "",
-                    item.location ?? "",
-                ].joined(separator: " ").lowercased()
-                return haystack.contains(query)
-            }
-            return true
+            return matches(item, query: query)
         }
         if selectedTab == .upcoming && query.isEmpty && quickLevel == nil {
             return Array(result.prefix(max(1, store.preferences.max_menu_items)))
         }
         return result
-    }
-
-    private var showHeroCard: Bool {
-        !isSearchingOrSlicing && !displayedItems.isEmpty && selectedTab != .starred
-    }
-
-    private var listItemsAfterHero: [ConferenceItem] {
-        showHeroCard ? Array(displayedItems.dropFirst()) : displayedItems
     }
 
     private var globalSearchCount: Int {
@@ -151,15 +158,7 @@ struct MenuBarPopoverView: View {
         let nowTs = store.now.timeIntervalSince1970
         return store.items.filter { item in
             guard let ts = item.deadline_ts, ts > nowTs else { return false }
-            let haystack = [
-                item.conference,
-                item.full_name ?? "",
-                item.category.abbr ?? "",
-                item.category.name ?? "",
-                item.displayType,
-                item.note ?? "",
-            ].joined(separator: " ").lowercased()
-            return haystack.contains(query)
+            return matches(item, query: query)
         }.count
     }
 
@@ -171,8 +170,7 @@ struct MenuBarPopoverView: View {
         }
     }
 
-    private var groupedListItems: [(DeadlineBucket, [ConferenceItem])] {
-        let items = listItemsAfterHero
+    private func groups(for items: [ConferenceItem]) -> [(DeadlineBucket, [ConferenceItem])] {
         var map: [DeadlineBucket: [ConferenceItem]] = [:]
         for item in items {
             map[bucket(for: item), default: []].append(item)
@@ -186,22 +184,43 @@ struct MenuBarPopoverView: View {
     var body: some View {
         VStack(spacing: 0) {
             headerBar
-            if updater.hasUpdate {
-                updateBanner
+            if addingDeadline {
+                Divider()
+                LocalDeadlineEditor(store: store, item: nil) {
+                    addingDeadline = false
+                }
+                .padding(18)
+                Spacer()
+            } else {
+                if updater.hasUpdate && store.preferences.skipped_release_version != updater.latestVersion {
+                    updateBanner
+                }
+                let lists = TabLists(all: store.filteredItems(), upcoming: store.upcomingItems(), starred: store.starredItems())
+                searchAndTabs(lists)
+                Divider()
+                contentList(lists)
+                Divider()
+                footerBar
             }
-            searchAndTabs
-            Divider()
-            contentList
-            Divider()
-            footerBar
         }
         .frame(width: 430, height: 580)
-        .background(Color.paper)
+        .background(Color.paper.opacity(0.88))
+        .background(.regularMaterial)
         .tint(Color.pine)
+        .onChange(of: store.preferences.custom_deadlines.count) { oldCount, newCount in
+            if oldCount < newCount {
+                selectedTab = .all
+                quickLevel = nil
+                searchText = ""
+                searchAllCached = false
+                showSearch = false
+                expandedItemID = nil
+            }
+        }
         .onChange(of: store.preferences.included_conferences, initial: true) { _, _ in
             // 勾选后直接显示所有已关注的未来截止，不受“临近”天数或旧搜索条件影响。
             showSearch = false
-            selectedTab = store.preferences.hasSelection ? .all : .upcoming
+            selectedTab = store.preferences.hasSelection || !store.preferences.custom_deadlines.isEmpty ? .all : .upcoming
             searchText = ""
             quickLevel = nil
             searchAllCached = false
@@ -251,20 +270,20 @@ struct MenuBarPopoverView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "arrow.down.circle.fill")
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.ember)
                 Text("发现新版本 \(updater.latestVersion ?? "")")
                     .font(.system(size: 11, weight: .semibold))
                 Spacer()
                 Text("前往下载")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.pine)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.11), in: RoundedRectangle(cornerRadius: 8))
+            .background(Color.ember.opacity(0.11), in: RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 14)
@@ -273,13 +292,13 @@ struct MenuBarPopoverView: View {
 
     // MARK: - 搜索框、标签页与快速级别筛选
 
-    private var searchAndTabs: some View {
+    private func searchAndTabs(_ lists: TabLists) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 19) {
-                tabButton(.all, count: filteredItems.count)
-                tabButton(.upcoming, count: upcomingItems.count)
+                tabButton(.all, count: lists.all.count)
+                tabButton(.upcoming, count: lists.upcoming.count)
                     .help("未来 \(store.preferences.remind_days_ahead) 天")
-                tabButton(.starred, count: starredItems.count)
+                tabButton(.starred, count: lists.starred.count)
                 Spacer(minLength: 2)
                 Menu {
                     Button("全部级别") { quickLevel = nil }
@@ -309,8 +328,13 @@ struct MenuBarPopoverView: View {
             if showSearch {
                 HStack(spacing: 7) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("搜索会议、领域或备注", text: $searchText)
+                    TextField("搜索会议、别名、领域或备注", text: $searchText)
                         .textFieldStyle(.plain).focused($searchFocused)
+                        .onExitCommand {
+                            showSearch = false
+                            searchText = ""
+                            searchAllCached = false
+                        }
                         .onAppear { searchFocused = true }
                         .onChange(of: searchText) { _, text in
                             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { searchAllCached = false }
@@ -338,8 +362,11 @@ struct MenuBarPopoverView: View {
     private func tabButton(_ tab: PopoverTab, count: Int) -> some View {
         let selected = selectedTab == tab && !searchAllCached
         return Button {
-            searchAllCached = false
-            selectedTab = tab
+            withAnimation(.easeInOut(duration: 0.18)) {
+                searchAllCached = false
+                selectedTab = tab
+                expandedItemID = nil
+            }
         } label: {
             HStack(spacing: 4) {
                 Text(tab.rawValue).font(.system(size: 12.5, weight: selected ? .semibold : .medium))
@@ -350,15 +377,22 @@ struct MenuBarPopoverView: View {
             .foregroundStyle(selected ? Color.pine : Color.secondary)
             .frame(height: 37).contentShape(Rectangle())
             .overlay(alignment: .bottom) {
-                if selected { Capsule().fill(Color.pine).frame(height: 2) }
+                if selected {
+                    Capsule().fill(Color.pine).frame(height: 2)
+                        .matchedGeometryEffect(id: "tab", in: tabIndicator)
+                }
             }
         }.buttonStyle(.plain)
     }
 
     // MARK: - 列表内容区
 
-    private var contentList: some View {
-        Group {
+    private func contentList(_ lists: TabLists) -> some View {
+        let displayed = displayedItems(lists)
+        let showHeroCard = !isSearchingOrSlicing && selectedTab != .starred
+        let rows = showHeroCard ? Array(displayed.dropFirst()) : displayed
+        let grouped = groups(for: rows)
+        return Group {
             if store.items.isEmpty {
                 emptyState(
                     symbol: store.isUpdating ? "arrow.triangle.2.circlepath" : "tray",
@@ -366,19 +400,21 @@ struct MenuBarPopoverView: View {
                     detail: store.isUpdating ? "首次抓取约需数秒，请稍候" : "从 ccfddl.com 同步会议库和最新截止日期",
                     primaryTitle: store.isUpdating ? nil : "立即获取数据",
                     primaryAction: { store.runUpdateNow(userInitiated: true) },
-                    secondaryTitle: nil,
-                    secondaryAction: nil
+                    secondaryTitle: store.catalog.isEmpty ? nil : "浏览会议库",
+                    secondaryAction: onOpenCatalog
                 )
-            } else if displayedItems.isEmpty {
-                emptyFilteredState
+            } else if displayed.isEmpty {
+                emptyFilteredState(lists.all)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        if showHeroCard, let hero = displayedItems.first {
+                        if showHeroCard, let hero = displayed.first {
                             HeroDeadlineCard(
                                 item: hero,
                                 now: store.now,
                                 isStarred: store.isStarred(hero),
+                                isExpanded: expandedItemID == hero.id,
+                                onToggleExpand: { toggleDetail(for: hero) },
                                 onOpen: { openURL(hero.preferredURL) },
                                 onOpenDBLP: { openURL(hero.dblpURL) },
                                 onToggleStar: { store.toggleStar(hero) },
@@ -386,26 +422,30 @@ struct MenuBarPopoverView: View {
                                 onCopy: { store.copyDeadlineSummary(hero) }
                             )
                             .padding(.bottom, 9)
+                            if expandedItemID == hero.id {
+                                DeadlineDetail(store: store, item: hero, onOpen: openURL)
+                                    .id(hero.id).padding(.bottom, 6)
+                            }
                         }
 
-                        if groupedListItems.count > 1 && !isSearchingOrSlicing {
-                            ForEach(groupedListItems, id: \.0) { groupBucket, items in
+                        if grouped.count > 1 && !isSearchingOrSlicing {
+                            ForEach(grouped, id: \.0) { groupBucket, items in
                                 sectionTitle(groupBucket.rawValue, count: items.count, tint: groupBucket.tint)
                                 ForEach(items) { item in
                                     rowView(for: item)
                                 }
                             }
                         } else {
-                            if showHeroCard && !listItemsAfterHero.isEmpty {
-                                sectionTitle("接下来", count: listItemsAfterHero.count, tint: .pine)
+                            if showHeroCard && !rows.isEmpty {
+                                sectionTitle("接下来", count: rows.count, tint: .pine)
                             }
-                            ForEach(listItemsAfterHero) { item in
+                            ForEach(rows) { item in
                                 rowView(for: item)
                             }
                         }
 
                         if selectedTab == .all && !isSearchingOrSlicing && store.preferences.hasSelection {
-                            let missing = SharedDataStore.missingConferences(store.preferences.included_conferences, in: filteredItems)
+                            let missing = SharedDataStore.missingConferences(store.preferences.included_conferences, in: lists.all)
                             if !missing.isEmpty {
                                 Text("暂无匹配截止：\(missing.joined(separator: "、"))")
                                     .font(.caption)
@@ -415,13 +455,13 @@ struct MenuBarPopoverView: View {
                             }
                         }
 
-                        if selectedTab == .upcoming && !isSearchingOrSlicing && upcomingItems.count > store.preferences.max_menu_items {
+                        if selectedTab == .upcoming && !isSearchingOrSlicing && lists.upcoming.count > store.preferences.max_menu_items {
                             Button {
                                 selectedTab = .all
                             } label: {
-                                Text("还有 \(upcomingItems.count - store.preferences.max_menu_items) 条临近截止 · 查看全部")
+                                Text("还有 \(lists.upcoming.count - store.preferences.max_menu_items) 条临近截止 · 查看全部")
                                     .font(.system(size: 11.5, weight: .medium))
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(Color.pine)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 6)
                             }
@@ -447,24 +487,29 @@ struct MenuBarPopoverView: View {
         .padding(.horizontal, 3).padding(.top, 8).padding(.bottom, 3)
     }
 
+    private func toggleDetail(for item: ConferenceItem) {
+        withAnimation(.easeInOut(duration: 0.16)) {
+            expandedItemID = expandedItemID == item.id ? nil : item.id
+        }
+    }
+
     private func rowView(for item: ConferenceItem) -> some View {
-        ConferenceRowView(
-            item: item,
-            now: store.now,
-            isStarred: store.isStarred(item),
-            isExpanded: expandedItemID == item.id,
-            onToggleExpand: {
-                withAnimation(.easeInOut(duration: 0.16)) {
-                    expandedItemID = (expandedItemID == item.id) ? nil : item.id
-                }
-            },
-            onOpen: { openURL(item.preferredURL) },
-            onOpenDBLP: { openURL(item.dblpURL) },
-            onToggleStar: { store.toggleStar(item) },
-            onExportCalendar: { store.exportToCalendar(item) },
-            onCopy: { store.copyDeadlineSummary(item) },
-            onHide: { store.hideItem(item) }
-        )
+        VStack(spacing: 0) {
+            ConferenceRowView(
+                item: item,
+                now: store.now,
+                isStarred: store.isStarred(item),
+                isExpanded: expandedItemID == item.id,
+                plainDate: store.preferences.list_style == "plain",
+                onToggleExpand: { toggleDetail(for: item) },
+                onToggleStar: { store.toggleStar(item) },
+                onExportCalendar: { store.exportToCalendar(item) }
+            )
+            if expandedItemID == item.id {
+                DeadlineDetail(store: store, item: item, onOpen: openURL)
+                    .padding(.bottom, 6)
+            }
+        }
     }
 
     private func openURL(_ url: URL?) {
@@ -473,16 +518,17 @@ struct MenuBarPopoverView: View {
         onClosePopover()
     }
 
-    private var emptyFilteredState: some View {
+    private func emptyFilteredState(_ filteredItems: [ConferenceItem]) -> some View {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty {
-            if globalSearchCount > 0 {
+            let count = globalSearchCount
+            if count > 0 {
                 return AnyView(emptyState(
                     symbol: "magnifyingglass",
                     title: "当前筛选下无“\(query)”",
-                    detail: "但在全部缓存会议中找到 \(globalSearchCount) 条匹配结果",
-                    primaryTitle: "在全库中查看 (\(globalSearchCount))",
-                    primaryAction: { searchAllCached = true },
+                    detail: "但在全部缓存会议中找到 \(count) 条匹配结果",
+                    primaryTitle: "在全库中查看 (\(count))",
+                    primaryAction: { quickLevel = nil; searchAllCached = true },
                     secondaryTitle: "去会议库勾选",
                     secondaryAction: onOpenCatalog
                 ))
@@ -511,7 +557,7 @@ struct MenuBarPopoverView: View {
             let other = dates.first { !store.preferences.hidden_ids.contains($0.id) }
             let detail: String
             if !hasHiddenMatch, let other {
-                detail = "\(other.conference) · \(other.displayType) 还剩 \(other.remaining(now: store.now))。可在筛选规则中开启此类型。"
+                detail = "\(other.displayConference) · \(other.displayType) 还剩 \(other.remaining(now: store.now))。可在筛选规则中开启此类型。"
             } else if hasDates {
                 detail = "相关日期已隐藏，可在筛选规则中恢复。"
             } else {
@@ -659,6 +705,9 @@ struct MenuBarPopoverView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer()
+            Button { addingDeadline = true } label: {
+                Image(systemName: "calendar.badge.plus").frame(width: 22, height: 22)
+            }.help("新增自定义截止").accessibilityLabel("新增自定义截止")
             Button {
                 store.runUpdateNow(userInitiated: true)
             } label: {
@@ -684,13 +733,15 @@ struct MenuBarPopoverView: View {
 
     private var footerStatusText: String {
         if store.isUpdating { return "正在同步最新数据…" }
-        if store.lastUpdateFailed { return "上次更新失败（使用缓存）" }
+        if store.lastUpdateFailed {
+            return store.lastFetchedDate == nil ? "更新失败 · 离线会议库" : "上次更新失败（使用缓存）"
+        }
         if let date = store.lastFetchedDate {
             let fmt = DateFormatter()
             fmt.dateFormat = "MM-dd HH:mm"
             return "更新于 \(fmt.string(from: date)) · 会议库 \(store.catalog.count)"
         }
-        return "未同步数据"
+        return store.catalog.isEmpty ? "未同步数据" : "内置会议库 · 待同步截止日期"
     }
 }
 
@@ -700,11 +751,13 @@ private struct HeroDeadlineCard: View {
     let item: ConferenceItem
     let now: Date
     let isStarred: Bool
+    let isExpanded: Bool
+    let onToggleExpand: () -> Void
     let onOpen: () -> Void
     let onOpenDBLP: () -> Void
     let onToggleStar: () -> Void
     let onExportCalendar: () -> Void
-    let onCopy: () -> Void
+    let onCopy: () -> Bool
 
     private var metadata: String {
         [item.category.abbr, item.displayType]
@@ -750,17 +803,20 @@ private struct HeroDeadlineCard: View {
                 Spacer()
                 Button(action: onToggleStar) {
                     Image(systemName: isStarred ? "star.fill" : "star")
+                        .symbolEffect(.bounce, value: isStarred)
                         .foregroundStyle(isStarred ? Color.moon : .white)
                         .font(.system(size: 14)).frame(width: 24, height: 24)
                         .background(.black.opacity(0.36), in: Circle())
                 }.help(isStarred ? "取消收藏" : "收藏此会议")
             }
-            Text(item.conference)
-                .font(.system(size: 28, weight: .bold, design: .serif))
-                .lineLimit(1).minimumScaleFactor(0.68)
-                .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
-                .frame(maxWidth: 224, alignment: .leading)
-                .help(item.full_name ?? item.conference)
+            Button(action: item.preferredURL == nil ? onToggleExpand : onOpen) {
+                Text(item.displayConference)
+                    .font(.system(size: 28, weight: .bold, design: .serif))
+                    .lineLimit(1).minimumScaleFactor(0.68)
+                    .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
+                    .frame(maxWidth: 224, alignment: .leading)
+            }
+            .help(item.preferredURL == nil ? "展开详情" : "打开会议官网")
             if let note = item.note, !note.isEmpty {
                 Text(note).font(.system(size: 11)).lineLimit(1).frame(maxWidth: 212, alignment: .leading)
                     .foregroundStyle(.white.opacity(0.84)).help(note)
@@ -768,8 +824,11 @@ private struct HeroDeadlineCard: View {
             Spacer(minLength: 3)
             countdown
             if let date = item.deadlineDate {
-                Label(Self.dateFormatter.string(from: date) + "  本地截止", systemImage: "clock")
+                let original = item.originalDeadlineText.map { "  ·  原 " + $0 } ?? ""
+                Label("本地 " + Self.dateFormatter.string(from: date) + original, systemImage: "clock")
                     .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.82)
+                    .shadow(color: .black.opacity(0.6), radius: 2)
                     .foregroundStyle(.white.opacity(0.94))
                     .padding(.top, 2)
                     .help("本地时间 " + date.formatted(date: .numeric, time: .shortened))
@@ -784,13 +843,17 @@ private struct HeroDeadlineCard: View {
                         if elapsed > 0 {
                             Capsule().fill(Color.moon)
                                 .frame(width: proxy.size.width * elapsed)
+                                .shadow(color: Color.moon.opacity(0.6), radius: 3)
                                 .overlay(alignment: .trailing) {
                                     Circle().fill(Color.moon).frame(width: 5, height: 5).offset(x: 2)
                                 }
                         }
                     }
-            }.frame(height: 1.3).help("最后 30 天的倒计时进度")
-            HStack(spacing: 18) {
+            }.frame(height: 2.5).help("最后 30 天的倒计时进度")
+            HStack(spacing: 12) {
+                Button(action: onToggleExpand) {
+                    Label(isExpanded ? "收起" : "详情", systemImage: isExpanded ? "chevron.up" : "chevron.down")
+                }
                 if item.preferredURL != nil {
                     Button(action: onOpen) {
                         HStack(spacing: 4) { Text("会议官网"); Image(systemName: "arrow.up.right") }
@@ -801,15 +864,13 @@ private struct HeroDeadlineCard: View {
                 }
                 Spacer()
                 if item.dblpURL != nil { Button("DBLP", action: onOpenDBLP) }
-                Button(action: onCopy) {
-                    Image(systemName: "doc.on.doc").frame(width: 24, height: 24)
-                }.help("复制截止信息")
+                CopyDeadlineButton(iconOnly: true, copy: onCopy)
             }
             .font(.system(size: 11.5, weight: .medium)).frame(height: 39)
         }
         .buttonStyle(.plain).foregroundStyle(.white)
         .padding(.horizontal, 17).padding(.top, 12)
-        .frame(maxWidth: .infinity).frame(height: 206)
+        .frame(maxWidth: .infinity).frame(height: 214)
         .background {
             ConferenceLandscape(conference: item.conference)
         }
@@ -820,7 +881,7 @@ private struct HeroDeadlineCard: View {
 
     private static let dateFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "yyyy.MM.dd   HH:mm"
+        f.dateFormat = "yyyy.MM.dd HH:mm"
         return f
     }()
 }
@@ -832,13 +893,10 @@ private struct ConferenceRowView: View {
     let now: Date
     let isStarred: Bool
     let isExpanded: Bool
+    let plainDate: Bool
     let onToggleExpand: () -> Void
-    let onOpen: () -> Void
-    let onOpenDBLP: () -> Void
     let onToggleStar: () -> Void
     let onExportCalendar: () -> Void
-    let onCopy: () -> Void
-    let onHide: () -> Void
 
     @State private var isHovering = false
 
@@ -860,14 +918,28 @@ private struct ConferenceRowView: View {
                         Text(String(format: "%02d", Calendar.current.component(.day, from: date)))
                             .font(.system(size: 19, weight: .semibold, design: .serif)).monospacedDigit()
                     }
-                    .foregroundStyle(.white).shadow(color: .black.opacity(0.7), radius: 2)
-                    .padding(.leading, 8).frame(width: 73, height: 44, alignment: .leading)
-                    .background { ConferenceLandscape(conference: item.conference, thumbnail: true) }
+                    .foregroundStyle(plainDate ? urgencyColor : Color.white)
+                    .shadow(color: .black.opacity(plainDate ? 0 : 0.7), radius: 2)
+                    .padding(.leading, plainDate ? 0 : 8)
+                    .frame(width: plainDate ? 52 : 73, height: 44, alignment: plainDate ? .center : .leading)
+                    .background {
+                        if plainDate {
+                            urgencyColor.opacity(0.08)
+                        } else {
+                            ConferenceLandscape(conference: item.conference, thumbnail: true)
+                                .saturation(item.urgency(now: now) == .later ? 0.72 : 1)
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .overlay(alignment: .leading) {
+                        if item.urgency(now: now) <= .soon {
+                            Capsule().fill(urgencyColor).frame(width: 2.5, height: 30).offset(x: -5)
+                        }
+                    }
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 7) {
-                        Text(item.conference).font(.system(size: 13.5, weight: .semibold))
+                        Text(item.displayConference).font(.system(size: 13.5, weight: .semibold))
                             .lineLimit(1).minimumScaleFactor(0.85)
                         if let level = item.ccf.ccf {
                             Text("CCF " + level).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary).fixedSize()
@@ -894,6 +966,7 @@ private struct ConferenceRowView: View {
                     HStack(spacing: 9) {
                         Button(action: onToggleStar) {
                             Image(systemName: isStarred ? "star.fill" : "star")
+                                .symbolEffect(.bounce, value: isStarred)
                                 .foregroundStyle(isStarred ? Color.orange : Color.secondary)
                         }.help(isStarred ? "取消收藏" : "收藏")
                         .opacity(isHovering || isExpanded || isStarred ? 1 : 0)
@@ -905,69 +978,154 @@ private struct ConferenceRowView: View {
                 }
             }
             .padding(.horizontal, 3).padding(.vertical, 9)
-            .contentShape(Rectangle()).onTapGesture(perform: onOpen)
+            .contentShape(Rectangle()).onTapGesture(perform: onToggleExpand)
             .help(item.full_name ?? item.conference)
 
-            // 展开后的详情与操作抽屉
-            if isExpanded {
-                Divider().padding(.vertical, 2)
-                VStack(alignment: .leading, spacing: 4) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(item.conference).font(.system(size: 17, weight: .bold, design: .serif))
-                        if let full = item.full_name, !full.isEmpty {
-                            Text(full).font(.system(size: 11)).fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: 195, alignment: .leading)
-                    .padding(12).frame(maxWidth: .infinity, minHeight: 125, alignment: .leading)
-                    .background { ConferenceLandscape(conference: item.conference) }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .padding(.bottom, 4)
-                    HStack(spacing: 10) {
-                        if let date = item.date, !date.isEmpty {
-                            Label(date, systemImage: "calendar")
-                        }
-                        if let loc = item.location, !loc.isEmpty {
-                            Label(loc, systemImage: "mappin.and.ellipse")
-                        }
-                    }
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-
-                    if let note = item.note, !note.isEmpty {
-                        Text("备注：\(note)")
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.secondary)
-                    }
-
-                    HStack(spacing: 6) {
-                        if item.preferredURL != nil {
-                            Button("官网", action: onOpen)
-                                .buttonStyle(.borderedProminent)
-                                .controlSize(.mini)
-                        }
-                        if item.dblpURL != nil {
-                            Button("DBLP", action: onOpenDBLP)
-                                .buttonStyle(.bordered)
-                                .controlSize(.mini)
-                        }
-                        Button("复制", action: onCopy)
-                            .buttonStyle(.bordered)
-                            .controlSize(.mini)
-                        Spacer()
-                        Button("隐藏此条", role: .destructive, action: onHide)
-                            .buttonStyle(.borderless)
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.red)
-                    }
-                    .padding(.top, 3)
-                }.padding(10)
-            }
-            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.7).padding(.leading, 88)
+            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.7).padding(.leading, plainDate ? 67 : 88)
         }
         .background(Color.pine.opacity(isExpanded ? 0.07 : isHovering ? 0.055 : 0), in: RoundedRectangle(cornerRadius: 10))
         .onHover { isHovering = $0 }
     }
 
+}
+
+// MARK: - 焦点卡和列表共用的日程详情
+
+private struct DeadlineDetail: View {
+    @ObservedObject var store: DataStore
+    let item: ConferenceItem
+    let onOpen: (URL?) -> Void
+    @State private var editing = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            if editing {
+                LocalDeadlineEditor(store: store, item: item) { editing = false }
+            } else {
+                if let full = item.full_name, !full.isEmpty {
+                    Text(full).font(.system(size: 12, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+                }
+                if let date = item.deadlineDate {
+                    let adjusted = store.preferences.deadline_overrides[item.id]?.deadline_ts != nil
+                    Label((adjusted ? "本地改期  " : "本地截止  ") + Self.dateFormatter.string(from: date),
+                          systemImage: "clock")
+                        .foregroundStyle(adjusted ? Color.ember : Color.pine)
+                }
+                if let original = item.originalDeadlineText {
+                    Label("原截止  " + original, systemImage: "globe")
+                }
+                if let note = item.note, !note.isEmpty {
+                    Label(note, systemImage: "note.text").fixedSize(horizontal: false, vertical: true)
+                }
+                actions
+                if !item.isCustom {
+                    timeline
+                    if let location = item.location, !location.isEmpty {
+                        Label(location, systemImage: "mappin.and.ellipse").foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .font(.system(size: 11.5))
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color.pine.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
+        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(Color.pine.opacity(0.10)))
+    }
+
+    private var actions: some View {
+        HStack(spacing: 8) {
+            if let url = item.preferredURL {
+                Button("官网") { onOpen(url) }
+            }
+            if let url = item.dblpURL {
+                Button("DBLP") { onOpen(url) }
+            }
+            CopyDeadlineButton { store.copyDeadlineSummary(item) }
+            Button(item.isCustom ? "编辑" : "改期与备注") { editing = true }
+                .buttonStyle(.borderedProminent)
+            Spacer(minLength: 0)
+            Button("隐藏此条") { store.hideItem(item) }
+                .buttonStyle(.borderless)
+                .foregroundStyle(Color.ember)
+        }
+        .controlSize(.small)
+        .buttonStyle(.bordered)
+    }
+
+    private var timeline: some View {
+        let nodes = store.timeline(for: item)
+        // When all stages share one submission round, the note is already shown above.
+        let distinctRounds = nodes.contains { $0.note != item.note }
+        return VStack(alignment: .leading, spacing: 7) {
+            Divider()
+            HStack(spacing: 4) {
+                Text("投稿时间线").fontWeight(.semibold)
+                Text("·  本地时间").foregroundStyle(.secondary)
+            }
+            ForEach(nodes) { node in
+                let selected = node.id == item.id
+                let expired = (node.deadlineDate ?? .distantPast) <= store.now
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: selected ? "largecircle.fill.circle" : expired ? "circle.dashed" : "circle")
+                        .font(.system(size: 9))
+                        .accessibilityLabel(selected ? "当前节点" : expired ? "已过期" : "待截止")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(node.displayType)
+                        if distinctRounds, let note = node.note, !note.isEmpty {
+                            Text(note).font(.system(size: 10)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if let date = node.deadlineDate {
+                        Text(Self.dateFormatter.string(from: date)).fixedSize()
+                            .help(node.originalDeadlineText ?? "本地时间")
+                    }
+                }
+                .foregroundStyle(selected ? Color.pine : expired ? Color.secondary : Color.primary)
+                .fontWeight(selected ? .semibold : .regular)
+            }
+            if let date = item.date, !date.isEmpty, !nodes.contains(where: { $0.type == "Conference Opening" }) {
+                Label("会议日期  " + date, systemImage: "calendar").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter
+    }()
+}
+
+private struct CopyDeadlineButton: View {
+    var iconOnly = false
+    let copy: () -> Bool
+    @State private var copied: Bool?
+    @State private var attempt = 0
+    private var label: String { copied == nil ? "复制截止信息" : copied == true ? "已复制" : "复制失败" }
+
+    var body: some View {
+        Button {
+            copied = copy()
+            attempt += 1
+        } label: {
+            if iconOnly {
+                Image(systemName: copied == nil ? "doc.on.doc" : copied == true ? "checkmark" : "exclamationmark.circle")
+                    .frame(width: 23, height: 24).accessibilityLabel(label)
+            } else {
+                Text(copied == nil ? "复制" : copied == true ? "✓ 已复制" : "复制失败")
+            }
+        }
+        .help(label)
+        .task(id: attempt) {
+            guard copied != nil else { return }
+            do {
+                try await Task.sleep(for: .milliseconds(1500))
+                copied = nil
+            } catch { return }
+        }
+    }
 }

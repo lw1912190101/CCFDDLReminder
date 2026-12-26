@@ -94,6 +94,7 @@ struct CCFWidgetEntryView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
     var entry: CCFEntry
 
+    private let openPanel = URL(string: "ccfddl://open")!
     private var fullColor: Bool { renderingMode == .fullColor }
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
@@ -117,7 +118,7 @@ struct CCFWidgetEntryView: View {
                 switch family {
                 case .systemSmall:
                     small(first)
-                        .widgetURL(first.preferredURL)
+                        .widgetURL(first.preferredURL ?? openPanel)
                 case .systemMedium:
                     medium(first)
                 default:
@@ -132,23 +133,33 @@ struct CCFWidgetEntryView: View {
                         .foregroundStyle(detailColor)
                     Text("暂无匹配截止")
                         .font(.system(size: 15, weight: .semibold))
-                    Text("打开菜单栏应用更新数据或调整筛选")
+                    Text("点按打开面板，更新数据或调整筛选")
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundStyle(detailColor)
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .widgetURL(openPanel)
             }
         }
+        .shadow(color: .black.opacity(illustrated ? 0.45 : 0), radius: 2, y: 1)
         .padding(16)
         .environment(\.colorScheme, illustrated ? .dark : colorScheme)
         .containerBackground(for: .widget) {
             if fullColor, let first = entry.items.first {
                 ConferenceLandscape(conference: first.conference)
-                    .overlay(.black.opacity(family != .systemSmall && entry.items.count > 1 ? 0.62 : 0.45))
             } else {
                 Color(nsColor: .windowBackgroundColor)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var listBackground: some View {
+        if illustrated {
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(.black.opacity(0.32))
+                .strokeBorder(.white.opacity(0.17), lineWidth: 0.7)
         }
     }
 
@@ -161,6 +172,8 @@ struct CCFWidgetEntryView: View {
                 Text("\(entry.items.count) 项待投")
                     .foregroundStyle(detailColor)
                     .monospacedDigit()
+                    .padding(.horizontal, 5)
+                    .background(.black.opacity(illustrated ? 0.22 : 0), in: Capsule())
             }
         }
         .font(.system(size: 12, weight: .medium))
@@ -168,9 +181,11 @@ struct CCFWidgetEntryView: View {
     }
 
     private func badge(_ item: ConferenceItem) -> some View {
-        Text(item.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
+        Text(item.isCustom ? "自定义" : item.ccf.ccf.map { "CCF " + $0 } ?? "未评级")
             .font(.system(size: 10, weight: .semibold, design: .monospaced))
             .foregroundStyle(ccfBadgeColor).fixedSize()
+            .padding(.horizontal, 3)
+            .background(.black.opacity(illustrated ? 0.22 : 0), in: RoundedRectangle(cornerRadius: 4))
     }
 
     private func countdown(_ item: ConferenceItem, size: CGFloat) -> some View {
@@ -210,12 +225,8 @@ struct CCFWidgetEntryView: View {
 
     @ViewBuilder
     private func optionalLink<Content: View>(to url: URL?, @ViewBuilder content: () -> Content) -> some View {
-        if let url = url {
-            Link(destination: url, label: content)
-                .buttonStyle(.plain)
-        } else {
-            content()
-        }
+        Link(destination: url ?? openPanel, label: content)
+            .buttonStyle(.plain)
     }
 
     private func progressBar(_ item: ConferenceItem) -> some View {
@@ -244,7 +255,7 @@ struct CCFWidgetEntryView: View {
             }
             .font(.system(size: 12, weight: .semibold))
 
-            Text(item.conference)
+            Text(item.displayConference)
                 .font(.system(size: 16, weight: .bold, design: .serif))
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -252,7 +263,7 @@ struct CCFWidgetEntryView: View {
             Text(subtitleText(item))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(detailColor)
-                .lineLimit(1)
+                .lineLimit(1).minimumScaleFactor(0.86)
 
             Spacer(minLength: 0)
             countdown(item, size: 34)
@@ -271,7 +282,7 @@ struct CCFWidgetEntryView: View {
                 optionalLink(to: item.preferredURL) {
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 6) {
-                            Text(item.conference)
+                            Text(item.displayConference)
                                 .font(.system(size: 16, weight: .bold, design: .serif))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.75)
@@ -281,7 +292,7 @@ struct CCFWidgetEntryView: View {
                         Text(subtitleText(item))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(detailColor)
-                            .lineLimit(1)
+                            .lineLimit(1).minimumScaleFactor(0.86)
                         Spacer(minLength: 0)
                         countdown(item, size: 34)
                         dateLabel(item)
@@ -289,19 +300,15 @@ struct CCFWidgetEntryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                Rectangle()
-                    .fill(.primary.opacity(fullColor ? 0.12 : 0.35))
-                    .frame(width: 1)
-
-                VStack(alignment: .leading, spacing: 10) {
-                    if entry.items.count > 1 {
+                if entry.items.count > 1 {
+                    VStack(alignment: .leading, spacing: 5) {
                         ForEach(Array(entry.items.dropFirst().prefix(2))) { next in
                             optionalLink(to: next.preferredURL) {
                                 VStack(alignment: .leading, spacing: 2.5) {
                                     HStack(spacing: 4) {
-                                        Text(next.conference)
+                                        Text(next.displayConference)
                                             .font(.system(size: 12, weight: .bold))
-                                            .lineLimit(1)
+                                            .lineLimit(1).minimumScaleFactor(0.78)
                                         if let ccf = next.ccf.ccf {
                                             Text(ccf)
                                                 .font(.system(size: 9, weight: .bold))
@@ -320,16 +327,12 @@ struct CCFWidgetEntryView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
-                    } else {
-                        Spacer(minLength: 0)
-                        Text("专注下一次投稿")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(detailColor)
-                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 5)
+                    .padding(.horizontal, 9)
+                    .background { listBackground }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -344,7 +347,7 @@ struct CCFWidgetEntryView: View {
             optionalLink(to: item.preferredURL) {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
-                        Text(item.conference)
+                        Text(item.displayConference)
                             .font(.system(size: 20, weight: .bold, design: .serif))
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
@@ -371,47 +374,49 @@ struct CCFWidgetEntryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            ForEach(Array(entry.items.dropFirst().prefix(4))) { next in
-                Rectangle()
-                    .fill(.primary.opacity(fullColor ? 0.12 : 0.35))
-                    .frame(height: 0.6)
-
-                optionalLink(to: next.preferredURL) {
-                    HStack(alignment: .center, spacing: 8) {
-                        RoundedRectangle(cornerRadius: 1.5)
-                            .fill(urgencyColor(for: next))
-                            .frame(width: 2.5, height: 26)
-                        VStack(alignment: .leading, spacing: 3) {
-                            HStack(spacing: 5) {
-                                Text(next.conference)
-                                    .font(.system(size: 13.5, weight: .semibold))
-                                    .lineLimit(1)
-                                if let ccf = next.ccf.ccf {
-                                    Text("CCF \(ccf)")
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundStyle(ccfBadgeColor)
+            if entry.items.count > 1 {
+                VStack(spacing: 6) {
+                    ForEach(Array(entry.items.dropFirst().prefix(4))) { next in
+                        optionalLink(to: next.preferredURL) {
+                            HStack(alignment: .center, spacing: 8) {
+                                RoundedRectangle(cornerRadius: 1.5)
+                                    .fill(urgencyColor(for: next))
+                                    .frame(width: 2.5, height: 26)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 5) {
+                                        Text(next.displayConference)
+                                            .font(.system(size: 13.5, weight: .semibold))
+                                            .lineLimit(1)
+                                        if let ccf = next.ccf.ccf {
+                                            Text("CCF \(ccf)")
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundStyle(ccfBadgeColor)
+                                        }
+                                    }
+                                    Text(subtitleText(next))
+                                        .font(.system(size: 10.5, weight: .medium))
+                                        .foregroundStyle(detailColor)
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                                VStack(alignment: .trailing, spacing: 3) {
+                                    Text(next.remaining(now: entry.date))
+                                        .font(.system(size: 12, weight: .semibold, design: .rounded))
+                                        .monospacedDigit()
+                                        .foregroundStyle(urgencyColor(for: next))
+                                    dateLabel(next)
                                 }
                             }
-                            Text(subtitleText(next))
-                                .font(.system(size: 10.5, weight: .medium))
-                                .foregroundStyle(detailColor)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 0)
-                        VStack(alignment: .trailing, spacing: 3) {
-                            Text(next.remaining(now: entry.date))
-                                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                                .monospacedDigit()
-                                .foregroundStyle(urgencyColor(for: next))
-                            dateLabel(next)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.vertical, 7)
+                .padding(.horizontal, 9)
+                .background { listBackground }
             }
-
             Spacer(minLength: 0)
-            Text("点击任意会议可直达官网 · 时间按本地时区显示")
+            Text("点按查看官网或面板 · 时间按本地时区显示")
                 .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(detailColor)
         }

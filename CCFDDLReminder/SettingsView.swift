@@ -3,6 +3,7 @@ import UserNotifications
 
 enum SettingsPane: String, CaseIterable, Identifiable {
     case catalog = "会议库"
+    case personal = "个人日程"
     case filters = "筛选规则"
     case reminders = "提醒与显示"
     case updates = "软件更新"
@@ -13,6 +14,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .catalog: return "checklist"
+        case .personal: return "calendar.badge.plus"
         case .filters: return "line.3.horizontal.decrease.circle"
         case .reminders: return "bell.badge"
         case .updates: return "arrow.triangle.2.circlepath"
@@ -23,6 +25,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .catalog: return "不用背会议缩写——按 CCF 级别与 10 大学科可视化勾选你想追踪的会议。"
+        case .personal: return "管理自定义截止和本地修改，批量导出日历或迁移偏好设置。"
         case .filters: return "按 CCF 级别、学科领域、截止类型与关键词做精细规则组合。"
         case .reminders: return "管理开机自启、菜单栏样式、系统通知与桌面小组件。"
         case .updates: return "获取新功能和修复，保留现有会议偏好与收藏。"
@@ -39,6 +42,10 @@ struct SettingsView: View {
     init(store: DataStore, initialPane: SettingsPane = .catalog) {
         self.store = store
         _selection = State(initialValue: initialPane)
+    }
+
+    private var showUpdate: Bool {
+        updater.hasUpdate && store.preferences.skipped_release_version != updater.latestVersion
     }
 
     private func catalogCount(_ count: Int, _ label: String) -> some View {
@@ -61,7 +68,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 7) {
                 if let next {
                     Label("下一项截止", systemImage: "clock").font(.system(size: 11, weight: .medium))
-                    Text(next.conference).font(.system(size: 20, weight: .bold, design: .serif))
+                    Text(next.displayConference).font(.system(size: 20, weight: .bold, design: .serif))
                         .lineLimit(1).minimumScaleFactor(0.62)
                     Text(next.displayType + "  ·  " + next.remaining(now: store.now))
                         .font(.system(size: 11.5, weight: .medium)).monospacedDigit()
@@ -100,8 +107,8 @@ struct SettingsView: View {
                                 Text("\(store.preferences.included_conferences.count)")
                                     .font(.system(size: 11, design: .monospaced))
                             }
-                            if pane == .updates && updater.hasUpdate {
-                                Circle().fill(.orange).frame(width: 7, height: 7).accessibilityLabel("有新版本")
+                            if pane == .updates && showUpdate {
+                                Circle().fill(Color.ember).frame(width: 7, height: 7).accessibilityLabel("有新版本")
                             }
                         }
                         .font(.system(size: 13, weight: active ? .semibold : .regular))
@@ -140,7 +147,7 @@ struct SettingsView: View {
                 .padding(.top, 23)
                 .padding(.bottom, 17)
 
-                if updater.hasUpdate && pane != .updates {
+                if showUpdate && pane != .updates {
                     Button { selection = .updates } label: {
                         HStack {
                             Image(systemName: "arrow.down.circle.fill")
@@ -151,7 +158,7 @@ struct SettingsView: View {
                         }
                         .font(.callout)
                         .padding(12)
-                        .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                        .background(Color.pine.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 24)
@@ -160,6 +167,7 @@ struct SettingsView: View {
 
                 switch pane {
                 case .catalog: ConferenceCatalogView(store: store)
+                case .personal: PersonalScheduleView(store: store)
                 case .filters: FilterSettingsView(store: store, onOpenCatalog: { selection = .catalog })
                 case .reminders: ReminderSettingsView(store: store)
                 case .updates: SoftwareUpdateSettingsView(store: store, updater: updater)
@@ -194,6 +202,228 @@ private var appIcon: some View {
     }
 }
 
+// MARK: - 个人日程与跨平台配置
+
+private struct PersonalScheduleView: View {
+    @ObservedObject var store: DataStore
+    @State private var editor: EditingTarget?
+    @State private var recordToRemove: String?
+
+    private struct EditingTarget: Identifiable {
+        let item: ConferenceItem?
+        var id: String { item?.id ?? "new" }
+    }
+
+    var body: some View {
+        Form {
+            Section("自定义截止") {
+                HStack {
+                    Text("添加期刊、基金、答辩等个人日程。")
+                    Spacer()
+                    Button {
+                        editor = EditingTarget(item: nil)
+                    } label: {
+                        Label("新增截止", systemImage: "plus")
+                    }.buttonStyle(.borderedProminent)
+                }
+                ForEach(store.preferences.custom_deadlines.sorted { $0.deadline_ts < $1.deadline_ts }) { deadline in
+                    scheduleRow(deadline.item)
+                }
+            }
+
+            if !store.preferences.deadline_overrides.isEmpty {
+                Section("本地改期与备注") {
+                    ForEach(store.preferences.deadline_overrides.keys.sorted(), id: \.self) { id in
+                        if let item = store.items.first(where: { $0.id == id }) {
+                            scheduleRow(item)
+                        } else {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("数据源中已找不到这条日程")
+                                    Text(id).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                                    if let change = store.preferences.deadline_overrides[id] {
+                                        if let ts = change.deadline_ts {
+                                            Text(Date(timeIntervalSince1970: ts), format: .dateTime)
+                                        }
+                                        if let note = change.note { Text(note) }
+                                    }
+                                }
+                                Spacer()
+                                Button("移除记录", role: .destructive) {
+                                    recordToRemove = id
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                Text("在菜单栏面板展开会议详情，即可单独改期或添加备注。刷新数据会保留本地修改。")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+
+            Section("导出到日历") {
+                let filteredCount = store.filteredItems().count
+                let starredCount = store.starredItems().count
+                HStack {
+                    Button("导出当前筛选结果（\(filteredCount) 项）") {
+                        store.exportCalendar(starredOnly: false)
+                    }.disabled(filteredCount == 0)
+                    Button("导出收藏（\(starredCount) 项）") {
+                        store.exportCalendar(starredOnly: true)
+                    }.disabled(starredCount == 0)
+                }
+                Text("将未来截止合并到一个 .ics 文件，可在 Apple 日历、Outlook 等日历应用中导入。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("跨设备迁移") {
+                HStack {
+                    Button("导出偏好…") { store.exportPreferences() }
+                    Button("导入偏好…") { store.importPreferences() }
+                }
+                Text("preferences.json 包含关注名单、收藏、提醒设置和个人日程等信息。导入时会替换当前偏好，请妥善保管。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .alert("移除本地改期和备注？", isPresented: Binding(
+            get: { recordToRemove != nil },
+            set: { if !$0 { recordToRemove = nil } }
+        ), presenting: recordToRemove) { id in
+            Button("取消", role: .cancel) {}
+            Button("移除", role: .destructive) {
+                store.preferences.deadline_overrides.removeValue(forKey: id)
+            }
+        } message: { _ in
+            Text("删除后将无法恢复。若数据尚未同步，请先更新会议数据。")
+        }
+        .sheet(item: $editor) { target in
+            LocalDeadlineEditor(store: store, item: target.item) { editor = nil }
+                .padding(24).frame(width: 440).background(Color.paper)
+        }
+    }
+
+    private func scheduleRow(_ item: ConferenceItem) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.isCustom ? item.displayConference : item.displayConference + " · " + item.displayType)
+                    .font(.headline).lineLimit(1)
+                if let date = item.deadlineDate {
+                    HStack(spacing: 7) {
+                        Text(date, format: .dateTime.year().month().day().hour().minute())
+                        Text(item.remaining(now: store.now))
+                            .foregroundStyle(date > store.now ? Color.pine : .secondary)
+                        if store.preferences.hidden_ids.contains(item.id) {
+                            Text("已隐藏").foregroundStyle(Color.ember)
+                        }
+                    }
+                    .font(.callout).monospacedDigit()
+                }
+                if let note = item.note, !note.isEmpty {
+                    Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+            }
+            Spacer()
+            if store.preferences.hidden_ids.contains(item.id) {
+                Button("取消隐藏") { store.preferences.hidden_ids.removeAll { $0 == item.id } }
+            }
+            Button("编辑") { editor = EditingTarget(item: item) }
+        }
+    }
+}
+
+/// 保存前只编辑本地副本，避免输入中途重排截止列表或重新调度通知。
+struct LocalDeadlineEditor: View {
+    @ObservedObject var store: DataStore
+    let item: ConferenceItem?
+    let onFinish: () -> Void
+
+    @State private var title: String
+    @State private var date: Date
+    @State private var note: String
+    @State private var changeDate: Bool
+    @State private var confirmDeletion = false
+
+    init(store: DataStore, item: ConferenceItem?, onFinish: @escaping () -> Void) {
+        self.store = store
+        self.item = item
+        self.onFinish = onFinish
+        let change = item.flatMap { store.preferences.deadline_overrides[$0.id] }
+        _title = State(initialValue: item?.displayConference ?? "")
+        _note = State(initialValue: item?.isCustom == true ? item?.note ?? "" : change?.note ?? "")
+        _changeDate = State(initialValue: change?.deadline_ts != nil)
+        let nextWeek = Calendar.current.date(byAdding: .day, value: 7, to: store.now) ?? store.now
+        let suggestedDate = Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: nextWeek)
+        _date = State(initialValue: item?.deadlineDate ?? suggestedDate ?? nextWeek)
+    }
+
+    private var custom: Bool { item?.isCustom ?? true }
+    private var invalid: Bool {
+        custom && title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if custom {
+                Text(item == nil ? "新增自定义截止" : "编辑自定义截止").font(.headline)
+                TextField("日程名称", text: $title)
+            } else if let item {
+                Text(item.displayConference + " · " + item.displayType).font(.headline)
+                if let original = item.originalDeadlineText {
+                    Text("原截止  " + original).font(.caption).foregroundStyle(.secondary)
+                }
+                Toggle("自定义本地截止时间", isOn: $changeDate)
+            }
+            if custom || changeDate {
+                DatePicker("本地时间", selection: $date,
+                           in: Date(timeIntervalSince1970: 1)...Date(timeIntervalSince1970: 253402300799),
+                           displayedComponents: [.date, .hourAndMinute])
+                    .datePickerStyle(.field)
+                if date <= store.now {
+                    Label("该时间已过，保存后将从未来日程中移除。", systemImage: "clock")
+                        .font(.caption).foregroundStyle(Color.ember)
+                }
+            }
+            TextField("个人备注（选填）", text: $note, axis: .vertical)
+                .lineLimit(2...4)
+            HStack {
+                if let item {
+                    if custom {
+                        Button("删除", role: .destructive) { confirmDeletion = true }
+                            .alert("删除“\(item.displayConference)”？", isPresented: $confirmDeletion) {
+                                Button("取消", role: .cancel) {}
+                                Button("删除", role: .destructive) {
+                                    store.deleteCustomDeadline(id: item.id)
+                                    onFinish()
+                                }
+                            }
+                    } else if store.preferences.deadline_overrides[item.id] != nil {
+                        Button("清除本地修改") {
+                            store.setOverride(for: item, date: nil, note: "")
+                            onFinish()
+                        }
+                    }
+                }
+                Spacer()
+                Button("取消", action: onFinish)
+                Button("保存") {
+                    if custom {
+                        store.saveCustomDeadline(id: item?.id, title: title, date: date, note: note)
+                    } else if let item {
+                        store.setOverride(for: item, date: changeDate ? date : nil, note: note)
+                    }
+                    onFinish()
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(invalid)
+            }
+        }
+        .textFieldStyle(.roundedBorder)
+        .tint(Color.pine)
+    }
+}
+
 // MARK: - 筛选规则页
 
 struct FilterSettingsView: View {
@@ -204,10 +434,10 @@ struct FilterSettingsView: View {
         Form {
             Section {
                 HStack(spacing: 10) {
-                    statistic("会议库总数", value: store.catalog.count, symbol: "books.vertical", tint: .purple)
-                    statistic("未来待投", value: store.filteredItems().count, symbol: "calendar", tint: .blue)
-                    statistic("临近截止", value: store.upcomingItems().count, symbol: "flame.fill", tint: .orange)
-                    statistic("已收藏", value: store.starredItems().count, symbol: "star.fill", tint: .yellow)
+                    statistic("会议库总数", value: store.catalog.count, symbol: "books.vertical", tint: .pine)
+                    statistic("未来待投", value: store.filteredItems().count, symbol: "calendar", tint: .pine)
+                    statistic("临近截止", value: store.upcomingItems().count, symbol: "flame.fill", tint: .ember)
+                    statistic("已收藏", value: store.starredItems().count, symbol: "star.fill", tint: .pine)
                 }
                 .padding(.vertical, 4)
             }
@@ -318,6 +548,7 @@ struct FilterSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 
     private func listBinding(_ value: String, path: WritableKeyPath<Preferences, [String]>) -> Binding<Bool> {
@@ -339,7 +570,7 @@ struct FilterSettingsView: View {
                 Spacer()
             }
             Text("\(value)")
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 24, weight: .medium, design: .serif))
                 .monospacedDigit()
             Text(title)
                 .font(.caption)
@@ -347,7 +578,8 @@ struct FilterSettingsView: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .background(Color.paper, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tint.opacity(0.12)))
     }
 }
 
@@ -373,6 +605,18 @@ struct ReminderSettingsView: View {
                 }
             }
 
+            Section("外观") {
+                Picker("主题", selection: $store.preferences.theme) {
+                    Text("跟随系统").tag("system")
+                    Text("暖纸浅色").tag("light")
+                    Text("松墨深色").tag("dark")
+                }
+                Picker("列表样式", selection: $store.preferences.list_style) {
+                    Text("山景日期卡").tag("scenery")
+                    Text("极简日期块").tag("plain")
+                }
+            }
+
             Section("顶部菜单栏") {
                 Picker("状态栏展示样式", selection: menuBarModeBinding) {
                     ForEach(MenuBarDisplayMode.allCases) { mode in
@@ -382,18 +626,21 @@ struct ReminderSettingsView: View {
                 Stepper(value: $store.preferences.max_menu_items, in: 1...50) {
                     LabeledContent("临近列表最多展示", value: "\(store.preferences.max_menu_items) 条")
                 }
-                Text("左键点击菜单栏图标打开现代倒计时面板，右键打开快捷菜单。")
+                Text("点按菜单栏图标打开倒计时面板，右键打开快捷菜单。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Section("系统通知提醒") {
-                Stepper(value: $store.preferences.remind_days_ahead, in: 1...180) {
+                Stepper(value: $store.preferences.remind_days_ahead, in: 1...365) {
                     LabeledContent("提前提醒窗口", value: "\(store.preferences.remind_days_ahead) 天")
                 }
                 Toggle("每日推送临近截止提醒", isOn: $store.preferences.notify_daily)
                 DatePicker("每日提醒时间", selection: timeBinding, displayedComponents: .hourAndMinute)
                     .disabled(!store.preferences.notify_daily)
+                Toggle("收藏日程额外提醒", isOn: $store.preferences.notify_starred)
+                Text("在收藏的日程截止前 72、24、6 和 1 小时分别收到提醒，独立于每日汇总。")
+                    .font(.caption).foregroundStyle(.secondary)
 
                 HStack(spacing: 12) {
                     Button("发送测试通知") {
@@ -402,7 +649,7 @@ struct ReminderSettingsView: View {
                     if store.notificationStatus == .denied {
                         Label("系统通知权限已关闭", systemImage: "exclamationmark.triangle.fill")
                             .font(.caption)
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.ember)
                         Spacer()
                         Button("前往系统设置开启") {
                             store.openSystemNotificationSettings()
@@ -417,6 +664,10 @@ struct ReminderSettingsView: View {
             }
 
             Section("原生桌面小组件") {
+                if !store.widgetSyncMessage.isEmpty {
+                    Label(store.widgetSyncMessage, systemImage: "exclamationmark.triangle")
+                        .font(.caption).foregroundStyle(Color.ember)
+                }
                 Toggle("小组件仅展示已收藏会议", isOn: $store.preferences.widget_starred_only)
                 Label("小 / 中 / 大三种尺寸 · 点击会议直达官网", systemImage: "rectangle.3.group")
                     .font(.callout)
@@ -439,12 +690,13 @@ struct ReminderSettingsView: View {
                         .font(.caption)
                         .foregroundStyle(store.lastUpdateFailed ? .red : .secondary)
                 }
-                Text("纯原生网络引擎会在启动、系统唤醒、网络恢复及每 6 小时自动刷新，无需 Python 环境。")
+                Text("每 6 小时自动刷新，启动、唤醒和网络恢复时也会检查数据是否需要更新。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 
     private var launchAtLoginBinding: Binding<Bool> {
@@ -498,7 +750,7 @@ struct SoftwareUpdateSettingsView: View {
                             systemImage: updater.hasUpdate ? "arrow.down.circle.fill" : "checkmark.shield"
                         )
                         .font(.caption)
-                        .foregroundStyle(updater.hasUpdate ? Color.orange : Color.secondary)
+                        .foregroundStyle(updater.hasUpdate ? Color.ember : Color.secondary)
                     }
                 }
                 .padding(.vertical, 8)
@@ -529,9 +781,12 @@ struct SoftwareUpdateSettingsView: View {
 
             Section {
                 Toggle("自动检查并提醒新版本", isOn: $automatic)
+                if updater.hasUpdate, let tag = updater.latestVersion, store.preferences.skipped_release_version != tag {
+                    Button("跳过此版本") { store.preferences.skipped_release_version = tag }
+                }
                 if let skipped = store.preferences.skipped_release_version, !skipped.isEmpty {
                     HStack {
-                        Text("已跳过自动弹窗版本：\(skipped)")
+                        Text("已跳过版本 \(skipped)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -541,7 +796,7 @@ struct SoftwareUpdateSettingsView: View {
                         .font(.caption)
                     }
                 }
-                Text("应用运行时每天检查一次。发现新稳定版会主动提示，并在设置侧栏与菜单栏面板中标记。")
+                Text("应用运行时每天检查一次，在设置侧栏与菜单栏面板中提示新版本。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } header: {
@@ -564,6 +819,7 @@ struct SoftwareUpdateSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 }
 
@@ -576,7 +832,7 @@ struct AboutView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     appIcon.frame(width: 80, height: 80)
                     Text("CCF 会议截止提醒").font(.title2.bold())
-                    Text("在菜单栏和桌面查看会议倒计时。每场会议都有固定的山景，可收藏重要日期、加入日历或设置提醒。")
+                    Text("在菜单栏和桌面查看会议倒计时，追踪投稿进展、记录个人日程或导出到日历。")
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 8)
@@ -589,12 +845,13 @@ struct AboutView: View {
             }
 
             Section("数据与隐私") {
-                Text("会议偏好、收藏与缓存全部保存在本机，无需任何外部脚本或第三方依赖。投稿前请务必以会议官网公布的最终截止时间为准。")
+                Text("会议偏好、收藏、个人日程和缓存保存在本机。导出的偏好文件包含个人备注，请妥善保管。投稿时间以会议官网为准。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
     }
 }
 
@@ -625,7 +882,7 @@ struct TagChipEditor: View {
                         }
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.accentColor.opacity(0.12), in: Capsule())
+                        .background(Color.pine.opacity(0.12), in: Capsule())
                         .foregroundStyle(.primary)
                     }
                 }

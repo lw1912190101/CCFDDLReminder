@@ -269,7 +269,12 @@ objects[main_group]["children"].append(summit)
 landscapes = add(uid("landscapes"), isa="PBXFileReference", lastKnownFileType="folder",
                  name="Landscapes", path="windows/assets/Landscapes", sourceTree="SOURCE_ROOT")
 objects[main_group]["children"].append(landscapes)
-app_resources_phase = resources_phase("app", [summit, landscapes])
+baseline = add(uid("baseline"), isa="PBXFileReference", lastKnownFileType="text.json",
+               name="baseline.json", path="windows/assets/baseline.json", sourceTree="SOURCE_ROOT")
+icon = add(uid("app-icon"), isa="PBXFileReference", lastKnownFileType="image.icns",
+           name="AppIcon.icns", path="assets/AppIcon.icns", sourceTree="SOURCE_ROOT")
+objects[main_group]["children"].extend([baseline, icon])
+app_resources_phase = resources_phase("app", [summit, landscapes, baseline, icon])
 widget_resources_phase = resources_phase("widget", [landscapes])
 app_frameworks_phase = frameworks_phase("app")
 widget_frameworks_phase = frameworks_phase("widget")

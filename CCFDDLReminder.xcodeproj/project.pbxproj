@@ -79,7 +79,7 @@
 	26E524A529EA10BFBB700641 /* PBXResourcesBuildPhase */ = {
 		isa = PBXResourcesBuildPhase;
 		buildActionMask = "2147483647";
-		files = ("854FB461B6F8323AC2BCD31B", "B89FCFE90ED29B56CFD7EA43");
+		files = ("854FB461B6F8323AC2BCD31B", "B89FCFE90ED29B56CFD7EA43", "2DD5DB5C1A68CA66133B4BF9", "53ABA3D607464ABE63CF3774");
 		runOnlyForDeploymentPostprocessing = "0";
 	};
 /* End PBXResourcesBuildPhase section */
@@ -97,6 +97,13 @@
 		productType = "com.apple.product-type.application";
 	};
 /* End PBXNativeTarget section */
+
+/* Begin PBXBuildFile section */
+	2DD5DB5C1A68CA66133B4BF9 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "E7E14CDCFBC59BBA291688AE";
+	};
+/* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 	31AA4B303BB456FC500ED9DB /* PBXFileReference */ = {
@@ -164,6 +171,13 @@
 		sourceTree = "<group>";
 	};
 /* End PBXFileReference section */
+
+/* Begin PBXBuildFile section */
+	53ABA3D607464ABE63CF3774 /* PBXBuildFile */ = {
+		isa = PBXBuildFile;
+		fileRef = "D80F73500B8EA324255EF857";
+	};
+/* End PBXBuildFile section */
 
 /* Begin PBXResourcesBuildPhase section */
 	53EF75042B8BB738C00AF081 /* PBXResourcesBuildPhase */ = {
@@ -308,7 +322,7 @@
 /* Begin PBXGroup section */
 	956934E60556FDCE0710C957 /* PBXGroup */ = {
 		isa = PBXGroup;
-		children = ("56A1B566039BA486F2D6DC66", "C792E50BBAF870AA0D2AC73A", "139363E72819083888FDEAE9", "CC0F68FE2D81F9614883F277", "B022DF737EE4175AC89F6F07", "099CCD4D6EDDD55889F3FD9B");
+		children = ("56A1B566039BA486F2D6DC66", "C792E50BBAF870AA0D2AC73A", "139363E72819083888FDEAE9", "CC0F68FE2D81F9614883F277", "B022DF737EE4175AC89F6F07", "099CCD4D6EDDD55889F3FD9B", "E7E14CDCFBC59BBA291688AE", "D80F73500B8EA324255EF857");
 		sourceTree = "<group>";
 	};
 /* End PBXGroup section */
@@ -435,6 +449,16 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+	D80F73500B8EA324255EF857 /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "image.icns";
+		name = "AppIcon.icns";
+		path = "assets/AppIcon.icns";
+		sourceTree = "SOURCE_ROOT";
+	};
+/* End PBXFileReference section */
+
+/* Begin PBXFileReference section */
 	E409DEC0ECC0482C27CF4FCD /* PBXFileReference */ = {
 		isa = PBXFileReference;
 		lastKnownFileType = "sourcecode.swift";
@@ -461,6 +485,16 @@
 		fileRef = "6518A8D9EEF7E5F6BCF460ED";
 	};
 /* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+	E7E14CDCFBC59BBA291688AE /* PBXFileReference */ = {
+		isa = PBXFileReference;
+		lastKnownFileType = "text.json";
+		name = "baseline.json";
+		path = "windows/assets/baseline.json";
+		sourceTree = "SOURCE_ROOT";
+	};
+/* End PBXFileReference section */
 
 /* Begin PBXBuildFile section */
 	E8F04593F4F3969F759C46FF /* PBXBuildFile */ = {

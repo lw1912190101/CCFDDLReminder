@@ -1,7 +1,27 @@
 import AppKit
 import SwiftUI
 
-/// 可视化 CCF 会议库选择界面：按级别、学科、搜索浏览全量约 385 个会议并一键勾选关注或排除
+enum ConferenceDiscovery {
+    static let presets: [(title: String, conferences: [String])] = [
+        ("AI / ML", ["NeurIPS", "ICML", "ICLR", "AAAI", "IJCAI"]),
+        ("NLP / LLM", ["ACL", "EMNLP", "NAACL", "COLING"]),
+        ("CV", ["CVPR", "ICCV", "ECCV"]),
+        ("Systems", ["SOSP", "OSDI", "NSDI", "EuroSys", "ASPLOS"]),
+        ("Security", ["CCS", "S&P", "NDSS", "USENIX Security"])
+    ]
+
+    static func aliases(for name: String) -> String {
+        switch name.lowercased() {
+        case "neurips": return "nips"
+        case "s&p", "ieee s&p": return "oakland ieee s&p ieee sp ieee s and p"
+        case "www": return "webconf the web conference"
+        case "usenix security": return "usenix security symposium uss"
+        case "sigkdd", "kdd": return "sigkdd kdd"
+        default: return ""
+        }
+    }
+}
+
 struct ConferenceCatalogView: View {
     @ObservedObject var store: DataStore
 
@@ -11,6 +31,8 @@ struct ConferenceCatalogView: View {
     @State private var excludeMode = false                // false = 白名单(只关注), true = 黑名单(排除)
     @State private var onlySelected = false
     @State private var onlyWithUpcoming = false
+    @State private var earliestFirst = false
+    @Namespace private var activeLevel
 
     private var activeList: [String] {
         excludeMode ? store.preferences.excluded_conferences : store.preferences.included_conferences
@@ -22,7 +44,7 @@ struct ConferenceCatalogView: View {
 
     private func matchingEntries(_ deadlines: [String: ConferenceItem]) -> [ConferenceCatalogEntry] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return catalogItems.filter { entry in
+        let matches = catalogItems.filter { entry in
             if let level = selectedLevel {
                 if level == "NONE" {
                     if entry.ccf.ccf != nil { return false }
@@ -42,6 +64,7 @@ struct ConferenceCatalogView: View {
             if !query.isEmpty {
                 let haystack = [
                     entry.name,
+                    ConferenceDiscovery.aliases(for: entry.name),
                     entry.full_name ?? "",
                     entry.category.abbr ?? "",
                     entry.category.name ?? "",
@@ -50,6 +73,11 @@ struct ConferenceCatalogView: View {
                 return haystack.contains(query)
             }
             return true
+        }
+        guard earliestFirst else { return matches }
+        // Stable sorting keeps the original catalog order for ties and conferences with no date.
+        return matches.sorted {
+            (deadlines[$0.id]?.deadline_ts ?? .infinity) < (deadlines[$1.id]?.deadline_ts ?? .infinity)
         }
     }
 
@@ -104,6 +132,21 @@ struct ConferenceCatalogView: View {
 
                 Spacer()
 
+                if !excludeMode {
+                    Menu {
+                        ForEach(ConferenceDiscovery.presets, id: \.title) { preset in
+                            Button(preset.title + "  ·  " + preset.conferences.joined(separator: "、")) {
+                                store.addConferencesToList(preset.conferences, excludeMode: false)
+                            }
+                        }
+                    } label: {
+                        Label("方向预设", systemImage: "sparkles")
+                    }
+                    .fixedSize()
+                    .controlSize(.small)
+                    .help("一键追加该方向的会议，保留已有关注")
+                }
+
                 if !filteredCatalog.isEmpty && filteredCatalog.count <= 80 {
                     Button {
                         store.addConferencesToList(filteredCatalog.map(\.name), excludeMode: excludeMode)
@@ -132,9 +175,7 @@ struct ConferenceCatalogView: View {
                             .foregroundStyle(.secondary)
                         ForEach(activeList, id: \.self) { name in
                             HStack(spacing: 6) {
-                                ConferenceLandscape(conference: name, thumbnail: true)
-                                    .frame(width: 25, height: 20)
-                                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                                ConferenceLandscape.swatch(name)
                                 Text(name)
                                     .font(.system(size: 11.5, weight: .semibold))
                                 Button {
@@ -147,10 +188,10 @@ struct ConferenceCatalogView: View {
                                 .buttonStyle(.plain)
                                 .help("移除 " + name)
                             }
-                            .padding(.leading, 3).padding(.trailing, 8)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 5)
                             .background(
-                                (excludeMode ? Color.red : Color.pine).opacity(0.12),
+                                (excludeMode ? Color.ember : Color.pine).opacity(0.12),
                                 in: RoundedRectangle(cornerRadius: 8)
                             )
                         }
@@ -170,7 +211,7 @@ struct ConferenceCatalogView: View {
                     Image(systemName: "magnifyingglass")
                         .foregroundStyle(.secondary)
                         .font(.system(size: 12))
-                    TextField("搜索会议简称、全称或研究方向", text: $searchText)
+                    TextField("搜索简称、别名、全称或方向", text: $searchText)
                         .textFieldStyle(.plain)
                         .font(.system(size: 12.5))
                     if !searchText.isEmpty {
@@ -187,6 +228,14 @@ struct ConferenceCatalogView: View {
                 .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 9))
                 .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.primary.opacity(0.07)))
 
+                Picker("排序", selection: $earliestFirst) {
+                    Text("默认排序").tag(false)
+                    Text("最近截止优先").tag(true)
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+                .help("按当前截止类型排序，无日期的会议排在末尾")
                 Toggle("仅已选", isOn: $onlySelected)
                     .toggleStyle(.checkbox)
                     .font(.system(size: 11.5))
@@ -220,7 +269,7 @@ struct ConferenceCatalogView: View {
 
     private func levelFilter(_ level: String?, title: String) -> some View {
         let active = selectedLevel == level
-        return Button { selectedLevel = level } label: {
+        return Button { withAnimation(.easeInOut(duration: 0.18)) { selectedLevel = level } } label: {
             HStack(spacing: 4) {
                 Text(title).fontWeight(active ? .semibold : .regular)
                 Text("\(countForLevel(level))").font(.system(size: 10, design: .monospaced))
@@ -228,7 +277,10 @@ struct ConferenceCatalogView: View {
             .foregroundStyle(active ? Color.pine : .secondary)
             .frame(height: 29)
             .overlay(alignment: .bottom) {
-                if active { Capsule().fill(Color.pine).frame(height: 2) }
+                if active {
+                    Capsule().fill(Color.pine).frame(height: 2)
+                        .matchedGeometryEffect(id: "level", in: activeLevel)
+                }
             }
         }.buttonStyle(.plain)
     }
@@ -245,7 +297,7 @@ struct ConferenceCatalogView: View {
                         .foregroundStyle(.secondary)
                     Text(store.isUpdating ? "正在加载全量 CCF 会议库…" : "尚未同步全量会议库")
                         .font(.headline)
-                    Text("同步一次数据即可浏览约 385 个 CCF A/B/C 会议并可视化勾选。")
+                    Text("同步后即可按级别和学科浏览会议，选择关注或排除。")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Button(store.isUpdating ? "同步中…" : "立即同步会议库") {
@@ -308,7 +360,7 @@ private struct CatalogConferenceRow: View {
     @State private var isHovering = false
 
     private var selectionTint: Color {
-        excludeMode ? .red : .pine
+        excludeMode ? .ember : .pine
     }
 
     var body: some View {
@@ -352,7 +404,12 @@ private struct CatalogConferenceRow: View {
                         .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                         .monospacedDigit()
                         .foregroundStyle(next.urgency(now: now) <= .soon ? Color.ember : Color.pine)
-                    Text(next.displayType)
+                    HStack(spacing: 4) {
+                        if let date = next.deadlineDate {
+                            Text(date, format: .dateTime.month(.twoDigits).day(.twoDigits))
+                        }
+                        Text(next.displayType)
+                    }
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 } else {

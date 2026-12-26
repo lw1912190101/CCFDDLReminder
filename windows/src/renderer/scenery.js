@@ -14,14 +14,14 @@ function conferenceScenery(conference) {
   for (const byte of new TextEncoder().encode(key)) code = Math.imul(code ^ byte, 16777619) >>> 0;
   const scene = scenes[code % scenes.length];
   code = Math.floor(code / scenes.length);
-  const hue = code % 55 - 27;
-  code = Math.floor(code / 55);
+  const hue = code % 29 - 14;
+  code = Math.floor(code / 29);
   return {scene, hue, zoom: 1 + (1 + code % 16) / 100, anchor: 0.60 + Math.floor(code / 16) % 4 / 10};
 }
 
-function landscapeMarkup(conference) {
+function landscapeMarkup(conference, lazy = false) {
   const {scene, hue, zoom, anchor} = conferenceScenery(conference);
-  return `<div class="landscape" aria-hidden="true"><img src="../../assets/Landscapes/${scene}.jpg" alt=""
+  return `<div class="landscape" aria-hidden="true"><img ${lazy ? 'loading="lazy"' : ''} src="../../assets/Landscapes/${scene}.jpg" alt=""
     style="filter:hue-rotate(${hue}deg);transform:scale(${zoom});transform-origin:${anchor * 100}% 50%"></div>`;
 }
 

@@ -10,89 +10,188 @@ let catDomain = '';       // '' | AI | SE | ...
 let catExcludeMode = false;
 let catOnlySelected = false;
 let catOnlyUpcoming = false;
+let sortByDeadline = false;
+let editingId = null;
+const byId = (id) => document.getElementById(id);
+const PRESETS = {
+  'AI / ML': ['NeurIPS', 'ICML', 'ICLR', 'AAAI', 'IJCAI'],
+  'NLP / LLM': ['ACL', 'EMNLP', 'NAACL', 'COLING'],
+  CV: ['CVPR', 'ICCV', 'ECCV'],
+  Systems: ['SOSP', 'OSDI', 'NSDI', 'EuroSys', 'ASPLOS'],
+  Security: ['CCS', 'S&P', 'NDSS', 'USENIX Security'],
+};
 
 const PANE_META = {
   catalog: ['会议库', '不用背会议缩写——按 CCF 级别与 10 大学科可视化勾选你想追踪的会议。'],
+  deadlines: ['个人截止', '添加自定义事项。要修改会议日期或备注，请在倒计时面板展开对应日程。'],
+  transfer: ['导入与导出', '在设备间迁移偏好设置，或将截止日期添加到日历。'],
   filters: ['筛选规则', '按 CCF 级别、学科领域、截止类型与关键词做精细规则组合。'],
   reminders: ['提醒与任务栏', '配置 Windows 任务栏倒计时胶囊条、桌面悬浮小组件、系统通知与开机自启。'],
   updates: ['软件更新', '检查 GitHub 最新稳定版，替换安装保留本地设置与收藏。'],
   about: ['关于', 'CCF 会议截止提醒 Windows 版 · 让每一次投稿都从容一点。'],
 };
 
-function esc(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function fmtRemaining(ts, nowMs) {
-  if (!Number.isFinite(ts)) return '未知';
-  const delta = ts - nowMs / 1000;
-  if (delta <= 0) return '已截止';
-  if (delta < 60) return '不足 1 分钟';
-  const sec = Math.floor(delta);
-  const days = Math.floor(sec / 86400);
-  const hours = Math.floor((sec % 86400) / 3600);
-  if (days > 0) return hours > 0 ? `${days} 天 ${hours} 时` : `${days} 天`;
-  if (hours > 0) return `${hours} 小时`;
-  return `${Math.floor(sec / 60)} 分钟`;
-}
-
 function renderSidebar() {
   if (!state) return;
   const next = state.filtered[0];
-  const foot = document.getElementById('verFoot');
-  if (next) {
-    foot.innerHTML = `${landscapeMarkup(next.conference)}下一项截止<strong>${esc(next.conference)}</strong>
-      <span>${esc(state.deadlineTypeLabels[next.type] || next.type)} · ${esc(fmtRemaining(next.deadline_ts, state.nowMs))}</span>`;
+  const foot = byId('verFoot');
+  if (next && foot.dataset.item === next.id && foot.dataset.title === displayName(next)) {
+    foot.querySelector('[data-ts]').textContent = formatRemaining(next.deadline_ts, state.nowMs);
+  } else if (next) {
+    foot.dataset.item = next.id;
+    foot.dataset.title = displayName(next);
+    foot.innerHTML = `${landscapeMarkup(next.conference)}下一项截止<strong>${esc(displayName(next))}</strong>
+      <span>${esc(state.deadlineTypeLabels[next.type] || next.type)} · <span data-ts="${next.deadline_ts}">${esc(formatRemaining(next.deadline_ts, state.nowMs))}</span></span>`;
   } else {
+    delete foot.dataset.item;
     foot.textContent = 'CCF DDL  v' + state.currentVersion;
   }
   const wlCount = (state.preferences.included_conferences || []).length;
-  const badge = document.getElementById('navCatalogBadge');
+  const badge = byId('navCatalogBadge');
   badge.style.display = wlCount > 0 ? 'inline-block' : 'none';
   badge.textContent = String(wlCount);
-  document.getElementById('navUpdateDot').style.display = state.softwareUpdate && state.softwareUpdate.hasUpdate ? 'inline-block' : 'none';
+  byId('navUpdateDot').style.display = state.softwareUpdate && state.softwareUpdate.hasUpdate ? 'inline-block' : 'none';
 
   document.querySelectorAll('#sidebarNav .nav-item').forEach((el) => {
     el.classList.toggle('active', el.dataset.pane === activePane);
   });
   const [title, sub] = PANE_META[activePane] || PANE_META.catalog;
-  document.getElementById('pageTitle').textContent = title;
-  document.getElementById('pageSub').textContent = activePane === 'catalog'
+  byId('pageTitle').textContent = title;
+  byId('pageSub').textContent = activePane === 'catalog'
     ? `共 ${state.catalog.length} 个会议　·　已关注 ${wlCount} 个　·　${state.filtered.length} 项待截止` : sub;
 }
 
 function render() {
   if (!state) return;
   renderSidebar();
-  const body = document.getElementById('pageBody');
+  const body = byId('pageBody');
+  body.scrollTop = 0;
   if (activePane === 'catalog') renderCatalog(body);
+  else if (activePane === 'deadlines') renderDeadlines(body);
+  else if (activePane === 'transfer') renderTransfer(body);
   else if (activePane === 'filters') renderFilters(body);
   else if (activePane === 'reminders') renderReminders(body);
   else if (activePane === 'updates') renderUpdates(body);
   else renderAbout(body);
 }
 
-// MARK: - 1. 可视化 385 会议库选择界面
-
+// Controls stay mounted across searches, background syncs and preference changes.
 function renderCatalog(body) {
-  const prefs = state.preferences;
-  const activeList = catExcludeMode ? (prefs.excluded_conferences || []) : (prefs.included_conferences || []);
-  const selectedSet = new Set(activeList.map((x) => x.toLowerCase()));
+  body.innerHTML = `
+    <div class="card catalog-controls">
+      <div class="form-row">
+        <div class="seg">
+          <button id="modeInclude">关注会议</button>
+          <button id="modeExclude">排除会议</button>
+        </div>
+        <div class="button-group">
+          <select id="preset" aria-label="添加方向预设">
+            <option value="">＋ 方向预设</option>
+            ${Object.entries(PRESETS).map(([name, entries]) =>
+              `<option title="${esc(entries.join('、'))}">${esc(name)}</option>`).join('')}
+          </select>
+          <button id="btnBatchAdd" class="btn"></button>
+          <button id="btnClearList" class="btn btn-danger"></button>
+        </div>
+      </div>
+      <div id="selection"></div>
+      <div class="form-row">
+        <input id="catSearchInput" class="form-input" style="flex:1;min-width:100px;" type="search"
+          value="${esc(catSearch)}" placeholder="简称、别名、全称或领域" aria-label="搜索会议" />
+        <label class="check-row"><input id="chkOnlySel" type="checkbox" ${catOnlySelected ? 'checked' : ''}/> 仅已选</label>
+        <label class="check-row"><input id="chkOnlyUp" type="checkbox" ${catOnlyUpcoming ? 'checked' : ''}/> 有倒计时</label>
+        <select id="catSort" aria-label="会议排序">
+          <option value="level">按 CCF 级别</option>
+          <option value="time" ${sortByDeadline ? 'selected' : ''}>按最近可投时间</option>
+        </select>
+      </div>
+      <div class="pill-scroll">
+        <div id="levelChoices" class="button-group"></div>
+        <select id="domainChoice" aria-label="学科领域">
+          <option value="">全部领域</option>
+          ${(state.domains || []).map(d => `<option value="${esc(d.abbr)}" ${catDomain === d.abbr ? 'selected' : ''}>${esc(d.abbr)} · ${esc(d.shortName)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div id="catList" class="cat-list"></div>
+  `;
+  byId('modeInclude').onclick = () => { catExcludeMode = false; updateCatalog(); };
+  byId('modeExclude').onclick = () => { catExcludeMode = true; updateCatalog(); };
+  byId('preset').onchange = ({target}) => {
+    const names = PRESETS[target.value];
+    if (names) window.ccfApi.addConferences(names, catExcludeMode);
+    target.value = '';
+  };
+  byId('btnClearList').onclick = () => window.ccfApi.clearConferenceList(catExcludeMode);
+  bindSearch(byId('catSearchInput'), (text) => { catSearch = text; updateCatalogList(); });
+  byId('chkOnlySel').onchange = e => { catOnlySelected = e.target.checked; updateCatalogList(); };
+  byId('chkOnlyUp').onchange = e => { catOnlyUpcoming = e.target.checked; updateCatalogList(); };
+  byId('catSort').onchange = e => { sortByDeadline = e.target.value === 'time'; updateCatalogList(); };
+  byId('domainChoice').onchange = e => { catDomain = e.target.value; updateCatalog(); };
+  byId('levelChoices').onclick = e => {
+    const button = e.target.closest('[data-cat-level]');
+    if (button) { catLevel = button.dataset.catLevel; updateCatalog(); }
+  };
+  byId('selection').onclick = e => {
+    const button = e.target.closest('[data-remove-conf]');
+    if (button) window.ccfApi.toggleConference(button.dataset.removeConf, catExcludeMode);
+  };
+  byId('catList').onclick = e => {
+    const button = e.target.closest('button');
+    if (button?.dataset.catUrl) return window.ccfApi.openExternal(button.dataset.catUrl);
+    if (button?.id === 'btnSyncCatalog') return window.ccfApi.refreshData();
+    if (button?.id === 'btnResetCat') {
+      catSearch = catLevel = catDomain = '';
+      catOnlySelected = catOnlyUpcoming = false;
+      return renderCatalog(body);
+    }
+    const row = e.target.closest('[data-toggle-conf]');
+    if (row) window.ccfApi.toggleConference(row.dataset.toggleConf, catExcludeMode);
+  };
+  byId('catList').onkeydown = e => {
+    if (e.target.matches('[data-toggle-conf]') && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      e.target.click();
+    }
+  };
+  updateCatalog();
+}
+
+function currentList() {
+  return state.preferences[catExcludeMode ? 'excluded_conferences' : 'included_conferences'];
+}
+
+function updateCatalog(keepScroll = false) {
+  const activeList = currentList();
+  byId('modeInclude').classList.toggle('active', !catExcludeMode);
+  byId('modeExclude').classList.toggle('active', catExcludeMode);
+  byId('btnClearList').hidden = !activeList.length;
+  byId('btnClearList').textContent = `清空已选 (${activeList.length})`;
+  const selection = byId('selection');
+  const left = selection.scrollLeft;
+  selection.innerHTML = activeList.length ? `
+    <span class="hint">${catExcludeMode ? '已排除' : '已关注'}</span>
+    ${activeList.map(n => `
+      <span class="chip ${catExcludeMode ? 'exclude' : ''}">
+        <span class="chip-art ${conferenceScenery(n).scene}"></span>${esc(n)}
+        <button title="移除 ${esc(n)}" data-remove-conf="${esc(n)}">✕</button>
+      </span>`).join('')}` :
+      `<span class="hint">${catExcludeMode ? '关注名单为空时，排除的会议会从提醒和小组件中隐藏。' : '勾选后只显示关注会议。清空后恢复自动筛选。'}</span>`;
+  if (keepScroll) selection.scrollLeft = left;
+  const inDomain = state.catalog.filter(e => !catDomain || e.category?.abbr === catDomain);
+  byId('levelChoices').innerHTML = ['', 'A', 'B', 'C', 'NONE'].map(level => {
+    const count = inDomain.filter(e => !level || (e.ccf?.ccf || 'NONE') === level).length;
+    const title = !level ? '全部' : level === 'NONE' ? '未评级' : 'CCF ' + level;
+    return `<button class="pill ${catLevel === level ? 'active' : ''}" data-cat-level="${level}">${title} ${count}</button>`;
+  }).join('');
+  updateCatalogList(keepScroll);
+}
+
+function updateCatalogList(keepScroll = false) {
+  const selectedSet = new Set(currentList().map(n => n.toLowerCase()));
   const dlMap = new Map(state.catalogDeadlines);
-  const catalog = state.catalog || [];
+  const catalog = state.catalog;
   const q = catSearch.trim().toLowerCase();
-
-  const countLevel = (lv) => catalog.filter((e) => {
-    if (catDomain && (!e.category || e.category.abbr !== catDomain)) return false;
-    if (!lv) return true;
-    if (lv === 'NONE') return !e.ccf || !e.ccf.ccf;
-    return e.ccf && e.ccf.ccf === lv;
-  }).length;
-
   const filtered = catalog.filter((e) => {
     if (catLevel) {
       if (catLevel === 'NONE') { if (e.ccf && e.ccf.ccf) return false; }
@@ -103,7 +202,7 @@ function renderCatalog(body) {
     if (catOnlyUpcoming && !dlMap.has(e.name.toLowerCase())) return false;
     if (q) {
       const hay = [
-        e.name, e.full_name, e.category && e.category.abbr, e.category && e.category.name,
+        e.name, searchAliases(e.name), e.full_name, e.category && e.category.abbr, e.category && e.category.name,
         e.ccf && e.ccf.ccf ? `ccf ${e.ccf.ccf}` : '',
       ].filter(Boolean).join(' ').toLowerCase();
       return hay.includes(q);
@@ -111,55 +210,22 @@ function renderCatalog(body) {
     return true;
   });
 
-  body.innerHTML = `
-    <div class="card catalog-controls">
-      <div class="form-row">
-        <div class="seg">
-          <button id="modeInclude" class="${!catExcludeMode ? 'active' : ''}">关注会议</button>
-          <button id="modeExclude" class="${catExcludeMode ? 'active' : ''}">排除会议</button>
-        </div>
-        <div style="display:flex; gap:8px;">
-          ${filtered.length > 0 && filtered.length <= 80 ? `<button id="btnBatchAdd" class="btn">✓ 勾选当前 ${filtered.length} 项</button>` : ''}
-          ${activeList.length > 0 ? `<button id="btnClearList" class="btn btn-danger">清空已选 (${activeList.length})</button>` : ''}
-        </div>
-      </div>
-
-      ${activeList.length > 0 ? `
-        <div class="chip-bar">
-          <span class="hint">${catExcludeMode ? '已排除：' : '已关注：'}</span>
-          ${activeList.map((n) => `
-            <span class="chip ${catExcludeMode ? 'exclude' : ''}">
-              <span class="chip-art">${landscapeMarkup(n)}</span>${esc(n)}
-              <button title="移除 ${esc(n)}" data-remove-conf="${esc(n)}">✕</button>
-            </span>
-          `).join('')}
-        </div>
-      ` : `<div class="hint">${catExcludeMode ? '关注名单为空时，排除的会议会从提醒和小组件中隐藏。' : '选择后只显示关注会议的截止日期。清空后恢复自动筛选。'}</div>`}
-
-      <div style="display:flex; gap:10px; align-items:center;">
-        <input id="catSearchInput" class="form-input" style="flex:1;" type="text" value="${esc(catSearch)}" placeholder="搜索会议简称、全称或研究方向" />
-        <label class="check-row"><input id="chkOnlySel" type="checkbox" ${catOnlySelected ? 'checked' : ''}/> 仅已选</label>
-        <label class="check-row"><input id="chkOnlyUp" type="checkbox" ${catOnlyUpcoming ? 'checked' : ''}/> 有倒计时</label>
-      </div>
-
-      <div class="pill-scroll" style="align-items:center;">
-        <button class="pill ${!catLevel ? 'active' : ''}" data-cat-level="">全部 ${countLevel('')}</button>
-        <button class="pill ${catLevel === 'A' ? 'active-red' : ''}" data-cat-level="A">CCF A · ${countLevel('A')}</button>
-        <button class="pill ${catLevel === 'B' ? 'active' : ''}" data-cat-level="B">CCF B · ${countLevel('B')}</button>
-        <button class="pill ${catLevel === 'C' ? 'active-teal' : ''}" data-cat-level="C">CCF C · ${countLevel('C')}</button>
-        <button class="pill ${catLevel === 'NONE' ? 'active' : ''}" data-cat-level="NONE">未评级 · ${countLevel('NONE')}</button>
-        <select id="domainChoice" aria-label="学科领域">
-          <option value="">全部领域</option>
-          ${(state.domains || []).map(d => `<option value="${esc(d.abbr)}" ${catDomain === d.abbr ? 'selected' : ''}>${esc(d.abbr)} · ${esc(d.shortName)}</option>`).join('')}
-        </select>
-      </div>
-    </div>
-
-    <div class="cat-list">
+  if (sortByDeadline) {
+    const time = e => dlMap.get(e.name.toLowerCase())?.deadline_ts ?? Infinity;
+    filtered.sort((a, b) => time(a) - time(b));
+  }
+  const batch = byId('btnBatchAdd');
+  batch.hidden = !filtered.length || filtered.length > 80;
+  batch.textContent = `勾选当前 ${filtered.length} 项`;
+  batch.onclick = () => window.ccfApi.addConferences(filtered.map(e => e.name), catExcludeMode);
+  const list = byId('catList');
+  const top = keepScroll ? list.scrollTop : 0;
+  const focused = keepScroll && document.activeElement.dataset.toggleConf;
+  list.innerHTML = `
       ${catalog.length === 0 ? `
         <div class="card" style="align-items:center; padding:32px;">
           <div class="card-title">尚未同步全量会议库</div>
-          <div class="hint">同步一次即可浏览约 385 个 CCF A/B/C 会议并可视化勾选</div>
+          <div class="hint">同步后即可浏览会议并勾选关注项</div>
           <button id="btnSyncCatalog" class="btn btn-primary">立即同步会议库</button>
         </div>
       ` : (filtered.length === 0 ? `
@@ -174,7 +240,7 @@ function renderCatalog(body) {
         const ccfCls = ccf === 'A' ? 'badge-a' : ccf === 'B' ? 'badge-b' : ccf === 'C' ? 'badge-c' : 'badge-none';
         const rowCls = sel ? (catExcludeMode ? 'selected-exclude' : 'selected') : '';
         return `
-          <div class="cat-row ${rowCls}" data-toggle-conf="${esc(e.name)}">
+          <div class="cat-row ${rowCls}" role="checkbox" aria-checked="${sel}" tabindex="0" data-toggle-conf="${esc(e.name)}">
             <div class="cat-check" style="color:${sel ? (catExcludeMode ? 'var(--red)' : 'var(--accent)') : 'var(--text-tertiary)'};">
               ${sel ? (catExcludeMode ? '⊖' : '✓') : '○'}
             </div>
@@ -189,7 +255,7 @@ function renderCatalog(body) {
             </div>
             <div class="cat-right">
               ${next ? `
-                <div class="cat-dl mono" style="color:var(--accent);">${esc(fmtRemaining(next.deadline_ts, state.nowMs))}</div>
+                <div class="cat-dl mono" style="color:var(--accent);"><span data-ts="${next.deadline_ts}">${esc(formatRemaining(next.deadline_ts, state.nowMs))}</span></div>
                 <div class="cat-dl-type">${esc((state.deadlineTypeLabels && state.deadlineTypeLabels[next.type]) || next.type)}</div>
               ` : `<div class="hint" style="font-size:10.5px;">暂无匹配截止</div>`}
             </div>
@@ -197,42 +263,9 @@ function renderCatalog(body) {
           </div>
         `;
       }).join(''))}
-    </div>
   `;
-
-  document.getElementById('modeInclude').onclick = () => { catExcludeMode = false; render(); };
-  document.getElementById('modeExclude').onclick = () => { catExcludeMode = true; render(); };
-  const btnBatch = document.getElementById('btnBatchAdd');
-  if (btnBatch) btnBatch.onclick = () => window.ccfApi.addConferences(filtered.map((x) => x.name), catExcludeMode);
-  const btnClear = document.getElementById('btnClearList');
-  if (btnClear) btnClear.onclick = () => window.ccfApi.clearConferenceList(catExcludeMode);
-  const btnSync = document.getElementById('btnSyncCatalog');
-  if (btnSync) btnSync.onclick = () => window.ccfApi.refreshData();
-  const btnReset = document.getElementById('btnResetCat');
-  if (btnReset) btnReset.onclick = () => { catSearch = ''; catLevel = ''; catDomain = ''; catOnlySelected = false; catOnlyUpcoming = false; render(); };
-
-  const inp = document.getElementById('catSearchInput');
-  inp.oninput = (e) => {
-    const pos = e.target.selectionStart;
-    catSearch = e.target.value;
-    render();
-    const again = document.getElementById('catSearchInput');
-    if (again) { again.focus(); again.setSelectionRange(pos, pos); }
-  };
-  document.getElementById('chkOnlySel').onchange = (e) => { catOnlySelected = e.target.checked; render(); };
-  document.getElementById('chkOnlyUp').onchange = (e) => { catOnlyUpcoming = e.target.checked; render(); };
-
-  body.querySelectorAll('[data-cat-level]').forEach((b) => { b.onclick = () => { catLevel = b.dataset.catLevel; render(); }; });
-  document.getElementById('domainChoice').onchange = e => { catDomain = e.target.value; render(); };
-  body.querySelectorAll('[data-remove-conf]').forEach((b) => {
-    b.onclick = (e) => { e.stopPropagation(); window.ccfApi.toggleConference(b.dataset.removeConf, catExcludeMode); };
-  });
-  body.querySelectorAll('[data-cat-url]').forEach((b) => {
-    b.onclick = (e) => { e.stopPropagation(); window.ccfApi.openExternal(b.dataset.catUrl); };
-  });
-  body.querySelectorAll('[data-toggle-conf]').forEach((row) => {
-    row.onclick = () => window.ccfApi.toggleConference(row.dataset.toggleConf, catExcludeMode);
-  });
+  if (focused) list.querySelector(`[data-toggle-conf="${CSS.escape(focused)}"]`)?.focus({preventScroll:true});
+  list.scrollTop = top;
 }
 
 // MARK: - 2. 筛选规则页
@@ -240,7 +273,7 @@ function renderCatalog(body) {
 function renderFilters(body) {
   const p = state.preferences;
   const toggleArrayVal = (key, val, checked) => {
-    const set = new Set(p[key] || []);
+    const set = new Set(state.preferences[key] || []);
     if (checked) set.add(val); else set.delete(val);
     window.ccfApi.savePreferences({ [key]: Array.from(set) });
   };
@@ -267,7 +300,7 @@ function renderFilters(body) {
     <div class="card">
       <div class="form-row">
         <div class="card-title">CCF 10 大官方学科领域</div>
-        ${(p.categories || []).length ? `<button id="btnClearDomains" class="btn" style="padding:3px 8px;font-size:11px;">清空学科限制</button>` : ''}
+        <button id="btnClearDomains" class="btn" style="padding:3px 8px;font-size:11px;">清空学科限制</button>
       </div>
       <div class="grid-2">
         ${(state.domains || []).map((d) => `
@@ -296,7 +329,7 @@ function renderFilters(body) {
     <div class="card">
       <div class="form-row">
         <div class="card-title">只关注这些会议（白名单）</div>
-        <button id="btnJumpCatalog" class="btn btn-primary" style="padding:4px 10px;font-size:11.5px;">✓ 打开 385 会议库勾选…</button>
+        <button id="btnJumpCatalog" class="btn btn-primary" style="padding:4px 10px;font-size:11.5px;">打开会议库</button>
       </div>
       <div id="chipWhitelist"></div>
       <div class="hint">关注后仅显示所选会议，忽略级别、学科、关键词和排除名单。截止类型和隐藏设置仍生效。</div>
@@ -312,59 +345,72 @@ function renderFilters(body) {
       <div id="chipBlacklist"></div>
     </div>
 
-    ${(p.hidden_ids || []).length ? `
-      <div class="card">
+      <div class="card" id="hiddenItems">
         <div class="form-row">
-          <span>已手动隐藏 ${p.hidden_ids.length} 条截止日期</span>
+          <span>已手动隐藏 <span id="hiddenCount"></span> 条截止日期</span>
           <button id="btnRestoreHidden" class="btn">恢复全部</button>
         </div>
       </div>
-    ` : ''}
   `;
 
   body.querySelectorAll('[data-ccf]').forEach((el) => { el.onchange = () => toggleArrayVal('ccf_levels', el.dataset.ccf, el.checked); });
-  document.getElementById('chkNoCCF').onchange = (e) => window.ccfApi.savePreferences({ include_no_ccf: e.target.checked });
+  byId('chkNoCCF').onchange = (e) => window.ccfApi.savePreferences({ include_no_ccf: e.target.checked });
   body.querySelectorAll('[data-dom]').forEach((el) => { el.onchange = () => toggleArrayVal('categories', el.dataset.dom, el.checked); });
   body.querySelectorAll('[data-dtype]').forEach((el) => { el.onchange = () => toggleArrayVal('deadline_types', el.dataset.dtype, el.checked); });
-  const btnCD = document.getElementById('btnClearDomains');
-  if (btnCD) btnCD.onclick = () => window.ccfApi.savePreferences({ categories: [] });
-  document.getElementById('btnJumpCatalog').onclick = () => { activePane = 'catalog'; render(); };
-  const btnRH = document.getElementById('btnRestoreHidden');
-  if (btnRH) btnRH.onclick = () => window.ccfApi.restoreHidden();
+  byId('btnClearDomains').onclick = () => window.ccfApi.savePreferences({ categories: [] });
+  byId('btnJumpCatalog').onclick = () => switchPane('catalog');
+  byId('btnRestoreHidden').onclick = () => window.ccfApi.restoreHidden();
 
-  mountTagEditor(document.getElementById('chipWhitelist'), p.included_conferences || [], 'included_conferences', '输入会议简称后按回车，如 CVPR、ACL');
-  mountTagEditor(document.getElementById('chipKeywords'), p.keywords || [], 'keywords', '输入关键词后按回车，如 NLP、Vision、LLM');
-  mountTagEditor(document.getElementById('chipBlacklist'), p.excluded_conferences || [], 'excluded_conferences', '输入不希望提醒的会议简称');
+  mountTagEditor(byId('chipWhitelist'), 'included_conferences', '输入会议简称后按回车，如 CVPR、ACL');
+  mountTagEditor(byId('chipKeywords'), 'keywords', '输入关键词后按回车，如 NLP、Vision、LLM');
+  mountTagEditor(byId('chipBlacklist'), 'excluded_conferences', '输入不希望提醒的会议简称');
+  updateFilterControls();
 }
 
-function mountTagEditor(container, tags, prefKey, placeholder) {
+function updateFilterControls() {
+  const p = state.preferences;
+  byId('btnClearDomains').hidden = !p.categories.length;
+  byId('hiddenItems').hidden = !p.hidden_ids.length;
+  byId('hiddenCount').textContent = p.hidden_ids.length;
+  document.querySelectorAll('[data-dom]').forEach(el => { el.checked = p.categories.includes(el.dataset.dom); });
+  document.querySelectorAll('[data-tags]').forEach(container => {
+    const tags = p[container.dataset.tags];
+    container.querySelector('.btn-ghost').hidden = !tags.length;
+    const bar = container.querySelector('.chip-bar');
+    bar.hidden = !tags.length;
+    bar.innerHTML = tags.map(t => `<span class="chip">${esc(t)}<button data-rm="${esc(t)}" title="移除 ${esc(t)}">✕</button></span>`).join('');
+  });
+}
+
+function mountTagEditor(container, prefKey, placeholder) {
+  container.dataset.tags = prefKey;
   container.innerHTML = `
-    <div class="chip-bar" style="margin-bottom:${tags.length ? '8px' : '0'};">
-      ${tags.map((t) => `<span class="chip">${esc(t)}<button data-rm="${esc(t)}">✕</button></span>`).join('')}
-    </div>
+    <div class="chip-bar" style="margin-bottom:8px;"></div>
     <div style="display:flex; gap:8px;">
       <input class="form-input" style="flex:1;" type="text" placeholder="${esc(placeholder)}" />
       <button class="btn">添加</button>
-      ${tags.length ? `<button class="btn btn-ghost">清空</button>` : ''}
+      <button class="btn btn-ghost">清空</button>
     </div>
   `;
-  container.querySelectorAll('[data-rm]').forEach((b) => {
-    b.onclick = () => window.ccfApi.savePreferences({ [prefKey]: tags.filter((x) => x !== b.dataset.rm) });
-  });
+  container.querySelector('.chip-bar').onclick = e => {
+    const tag = e.target.dataset.rm;
+    if (tag) window.ccfApi.savePreferences({ [prefKey]: state.preferences[prefKey].filter(x => x !== tag) });
+  };
   const inp = container.querySelector('input');
   const btns = container.querySelectorAll('button:not([data-rm])');
   const commit = () => {
     const pieces = inp.value.split(/[,，\n]/).map((s) => s.trim()).filter(Boolean);
     if (!pieces.length) return;
-    const next = [...tags];
+    const next = [...state.preferences[prefKey]];
     for (const piece of pieces) {
       if (!next.some((x) => x.toLowerCase() === piece.toLowerCase())) next.push(piece);
     }
+    inp.value = '';
     window.ccfApi.savePreferences({ [prefKey]: next });
   };
   btns[0].onclick = commit;
-  if (btns[1]) btns[1].onclick = () => window.ccfApi.savePreferences({ [prefKey]: [] });
-  inp.onkeydown = (e) => { if (e.key === 'Enter') commit(); };
+  btns[1].onclick = () => window.ccfApi.savePreferences({ [prefKey]: [] });
+  inp.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) commit(); };
 }
 
 // MARK: - 3. 提醒与 Windows 任务栏 / 桌面小组件设置
@@ -376,7 +422,22 @@ function renderReminders(body) {
 
   body.innerHTML = `
     <div class="card">
-      <div class="card-title">Windows 任务栏倒计时显示（类似 macOS 顶部菜单栏）</div>
+      <div class="card-title">外观</div>
+      <div class="form-row">
+        <label for="selTheme">主题</label>
+        <select id="selTheme" class="form-input">
+          <option value="system">跟随系统</option><option value="light">暖纸浅色</option><option value="dark">松墨深色</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="selListStyle">列表日期</label>
+        <select id="selListStyle" class="form-input">
+          <option value="scenery">山景日期卡</option><option value="plain">极简文字日期</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Windows 任务栏倒计时</div>
       <label class="check-row"><input type="checkbox" id="chkTaskbarBar" ${p.taskbar_bar_enabled ? 'checked' : ''}/> 在 Windows 任务栏常驻显示倒计时胶囊条（推荐）</label>
       <div class="form-row">
         <span>倒计时展示样式</span>
@@ -404,15 +465,20 @@ function renderReminders(body) {
         </select>
       </div>
       <label class="check-row"><input type="checkbox" id="chkWidgetTop" ${p.desktop_widget_always_on_top ? 'checked' : ''}/> 小组件始终置顶</label>
-      <label class="check-row"><input type="checkbox" id="chkWidgetStar" ${p.widget_starred_only ? 'checked' : ''}/> 小组件仅展示已收藏会议</label>
+      <div class="form-row">
+        <label class="check-row"><input type="checkbox" id="chkWidgetStar" ${p.widget_starred_only ? 'checked' : ''}/> 小组件优先展示已收藏会议</label>
+        <button id="btnResetWidget" class="btn">重置小组件位置</button>
+      </div>
     </div>
 
     <div class="card">
       <div class="card-title">启动与系统通知</div>
+      <label class="check-row"><input type="checkbox" id="chkStarNotify" ${p.notify_starred ? 'checked' : ''}/> 收藏项目在截止前 72、24、6、1 小时分别提醒</label>
+      <span class="hint">请保持应用在托盘运行，并允许 Windows 发送通知。</span>
       <label class="check-row"><input type="checkbox" id="chkBoot" ${p.launch_at_login ? 'checked' : ''}/> 开机登录 Windows 时自动启动</label>
       <div class="form-row">
         <span>提前提醒窗口（天）</span>
-        <input id="inpDays" class="form-input mono" style="width:90px;" type="number" min="1" max="180" value="${p.remind_days_ahead}" />
+        <input id="inpDays" class="form-input mono" style="width:90px;" type="number" min="1" max="365" value="${p.remind_days_ahead}" />
       </div>
       <div class="form-row">
         <span>临近列表最多展示条数</span>
@@ -431,29 +497,51 @@ function renderReminders(body) {
     <div class="card">
       <div class="card-title">会议数据同步</div>
       <div class="form-row">
-        <span class="hint">${esc(state.updateMessage || (state.lastFetchedAt ? '最近同步：' + new Date(state.lastFetchedAt).toLocaleString() : '尚未同步'))}</span>
-        <button id="btnSyncNow" class="btn btn-primary" ${state.isUpdating ? 'disabled' : ''}>${state.isUpdating ? '正在同步…' : '立即更新会议数据'}</button>
+        <span class="hint" id="syncStatus"></span>
+        <button id="btnSyncNow" class="btn btn-primary"></button>
       </div>
     </div>
   `;
 
-  document.getElementById('chkTaskbarBar').onchange = (e) => window.ccfApi.savePreferences({ taskbar_bar_enabled: e.target.checked });
-  document.getElementById('selBarMode').onchange = (e) => window.ccfApi.savePreferences({ menubar_display_mode: e.target.value });
-  document.getElementById('btnResetBar').onclick = () => window.ccfApi.resetTaskbarBarPosition();
-  document.getElementById('chkWidget').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_enabled: e.target.checked });
-  document.getElementById('selWidgetSize').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_size: e.target.value });
-  document.getElementById('chkWidgetTop').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_always_on_top: e.target.checked });
-  document.getElementById('chkWidgetStar').onchange = (e) => window.ccfApi.savePreferences({ widget_starred_only: e.target.checked });
-  document.getElementById('chkBoot').onchange = (e) => window.ccfApi.savePreferences({ launch_at_login: e.target.checked });
-  document.getElementById('inpDays').onchange = (e) => window.ccfApi.savePreferences({ remind_days_ahead: Math.max(1, Math.min(180, parseInt(e.target.value, 10) || 7)) });
-  document.getElementById('inpMaxItems').onchange = (e) => window.ccfApi.savePreferences({ max_menu_items: Math.max(1, Math.min(50, parseInt(e.target.value, 10) || 10)) });
-  document.getElementById('chkDaily').onchange = (e) => window.ccfApi.savePreferences({ notify_daily: e.target.checked });
-  document.getElementById('inpTime').onchange = (e) => {
+  byId('selTheme').value = p.theme || 'system';
+  byId('selListStyle').value = p.list_style || 'scenery';
+  byId('selTheme').onchange = e => window.ccfApi.savePreferences({theme:e.target.value});
+  byId('selListStyle').onchange = e => window.ccfApi.savePreferences({list_style:e.target.value});
+  byId('chkStarNotify').onchange = e => window.ccfApi.savePreferences({notify_starred:e.target.checked});
+  byId('btnResetWidget').onclick = () => window.ccfApi.resetWidgetPosition();
+  byId('chkTaskbarBar').onchange = (e) => window.ccfApi.savePreferences({ taskbar_bar_enabled: e.target.checked });
+  byId('selBarMode').onchange = (e) => window.ccfApi.savePreferences({ menubar_display_mode: e.target.value });
+  byId('btnResetBar').onclick = () => window.ccfApi.resetTaskbarBarPosition();
+  byId('chkWidget').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_enabled: e.target.checked });
+  byId('selWidgetSize').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_size: e.target.value });
+  byId('chkWidgetTop').onchange = (e) => window.ccfApi.savePreferences({ desktop_widget_always_on_top: e.target.checked });
+  byId('chkWidgetStar').onchange = (e) => window.ccfApi.savePreferences({ widget_starred_only: e.target.checked });
+  byId('chkBoot').onchange = (e) => window.ccfApi.savePreferences({ launch_at_login: e.target.checked });
+  for (const [id, key] of [['inpDays', 'remind_days_ahead'], ['inpMaxItems', 'max_menu_items']]) {
+    byId(id).onchange = ({target}) => {
+      const n = Number.isFinite(target.valueAsNumber) ? Math.trunc(target.valueAsNumber) : state.preferences[key];
+      target.value = Math.max(Number(target.min), Math.min(Number(target.max), n));
+      window.ccfApi.savePreferences({[key]: target.valueAsNumber});
+    };
+  }
+  byId('chkDaily').onchange = (e) => window.ccfApi.savePreferences({ notify_daily: e.target.checked });
+  byId('inpTime').onchange = (e) => {
     const [h, m] = String(e.target.value || '09:00').split(':').map((x) => parseInt(x, 10));
     window.ccfApi.savePreferences({ notify_hour: Number.isFinite(h) ? h : 9, notify_minute: Number.isFinite(m) ? m : 0 });
   };
-  document.getElementById('btnTestNotify').onclick = () => window.ccfApi.sendTestNotification();
-  document.getElementById('btnSyncNow').onclick = () => window.ccfApi.refreshData();
+  byId('btnTestNotify').onclick = () => window.ccfApi.sendTestNotification();
+  byId('btnSyncNow').onclick = () => window.ccfApi.refreshData();
+  updateReminderStatus();
+}
+
+function updateReminderStatus() {
+  byId('syncStatus').textContent = state.updateMessage || (state.usingBaseline ? '当前使用离线会议库' :
+    state.lastFetchedAt ? '最近同步 ' + new Date(state.lastFetchedAt).toLocaleString() : '尚未同步');
+  byId('btnSyncNow').disabled = state.isUpdating;
+  byId('btnSyncNow').textContent = state.isUpdating ? '正在同步…' : '立即更新会议数据';
+  byId('inpTime').disabled = !state.preferences.notify_daily;
+  byId('chkTaskbarBar').checked = state.preferences.taskbar_bar_enabled;
+  byId('chkWidget').checked = state.preferences.desktop_widget_enabled;
 }
 
 // MARK: - 4. 软件更新 & 5. 关于
@@ -466,22 +554,26 @@ function renderUpdates(body) {
       <div>${esc(su.message)}</div>
       <div style="display:flex; gap:10px; align-items:center;">
         <button id="btnCheckUpd" class="btn btn-primary" ${su.isChecking ? 'disabled' : ''}>${su.isChecking ? '检查中…' : '立即检查更新'}</button>
+        ${su.hasUpdate || su.skipped ? `<button id="btnSkip" class="btn">${su.skipped ? '恢复此版本提醒' : '跳过此版本'}</button>` : ''}
         <button id="btnOpenRel" class="btn">${su.hasUpdate ? '打开下载页' : '查看 GitHub Releases'}</button>
       </div>
       <label class="check-row"><input type="checkbox" id="chkAutoUpd" ${state.preferences.auto_check_updates ? 'checked' : ''}/> 每天自动检查新稳定版</label>
     </div>
     ${su.hasUpdate && su.notes ? `<div class="card"><div class="card-title">新版本更新内容 (${esc(su.latestVersion)})</div><pre style="white-space:pre-wrap; font-family:inherit; font-size:12px; color:var(--text-secondary);">${esc(su.notes.slice(0, 2400))}</pre></div>` : ''}
   `;
-  document.getElementById('btnCheckUpd').onclick = () => window.ccfApi.checkSoftwareUpdate();
-  document.getElementById('btnOpenRel').onclick = () => window.ccfApi.openExternal(su.downloadUrl);
-  document.getElementById('chkAutoUpd').onchange = (e) => window.ccfApi.savePreferences({ auto_check_updates: e.target.checked });
+  if (byId('btnSkip')) byId('btnSkip').onclick = () => window.ccfApi.savePreferences({
+    skipped_release_version: su.skipped ? null : su.latestVersion,
+  });
+  byId('btnCheckUpd').onclick = () => window.ccfApi.checkSoftwareUpdate();
+  byId('btnOpenRel').onclick = () => window.ccfApi.openExternal(su.downloadUrl);
+  byId('chkAutoUpd').onchange = (e) => window.ccfApi.savePreferences({ auto_check_updates: e.target.checked });
 }
 
 function renderAbout(body) {
   body.innerHTML = `
     <div class="card">
       <div class="card-title">CCF 会议截止提醒 (Windows)</div>
-      <p class="hint">与 macOS 原生版功能对齐：支持 Windows 任务栏常驻倒计时胶囊条、动态数字托盘图标、385 个 CCF 会议库可视化选择、桌面悬浮小组件、日历 .ics 导出与每日系统通知。</p>
+      <p class="hint">版本 v${esc(state.currentVersion)} · 会议库、个人截止与分级提醒。数据来源为 ccfddl.com，请以会议官网公布的日期为准。</p>
       <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;">
         <button class="btn" data-url="https://github.com/lw1912190101/CCFDDLReminder">GitHub 仓库</button>
         <button class="btn" data-url="https://github.com/lw1912190101/CCFDDLReminder/issues">反馈问题</button>
@@ -494,12 +586,212 @@ function renderAbout(body) {
   });
 }
 
-document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
-  btn.onclick = () => { activePane = btn.dataset.pane; render(); };
+// Personal items and per-deadline overrides live in preferences, independent of RSS refresh.
+function localInput(ts) {
+  if (!Number.isFinite(ts)) return '';
+  const seconds = String(new Date(ts * 1000).getSeconds()).padStart(2, '0');
+  return fmtLocal(ts).replace(' ', 'T') + ':' + seconds;
+}
+
+function renderDeadlines(body) {
+  const p = state.preferences;
+  const custom = p.custom_deadlines.find(x => x.id === editingId);
+  const item = state.items.find(x => x.id === editingId);
+  const override = p.deadline_overrides[editingId];
+  const isOverride = editingId && !custom && (item || override);
+  const value = custom || override;
+  const title = item ? displayName(item) + ' · ' + (state.deadlineTypeLabels[item.type] || item.type) : editingId;
+  body.innerHTML = `
+    <form id="deadlineForm" class="card">
+      <div class="card-title">${isOverride ? '调整会议截止 · ' + esc(title) : (custom ? '编辑个人截止' : '添加个人截止')}</div>
+      <div class="edit-fields">
+        ${isOverride ? `<span class="hint">${item?.raw_deadline ?
+          '原定时间 ' + esc(item.raw_timezone) + ' ' + esc(item.raw_deadline) + '。' : ''}日期留空时沿用数据源时间。</span>` :
+          `<label>事项名称<input class="form-input" id="localTitle" maxlength="160" required value="${esc(custom?.title)}" placeholder="例如，毕业论文盲审" /></label>`}
+        <label>${isOverride ? '调整后的截止时间' : '截止时间'}（本地）
+          <input class="form-input" id="localDate" type="datetime-local" step="1"
+            min="1970-01-01T00:00" max="9999-12-31T23:59:59" ${isOverride ? '' : 'required'} value="${localInput(value?.deadline_ts)}" />
+        </label>
+        <label>个人备注<textarea id="localNote" maxlength="3000" rows="2" class="form-input" placeholder="仅保存在本机，导出配置时会包含">${esc(value?.note)}</textarea></label>
+      </div>
+      <div class="button-group">
+        <button class="btn btn-primary" id="saveDeadline" type="submit">${editingId ? '保存修改' : '添加截止'}</button>
+        ${editingId ? '<button id="cancelDeadline" type="button" class="btn">取消</button>' : ''}
+        <span id="deadlineStatus" class="notice" role="status"></span>
+      </div>
+    </form>
+    <div class="card"><div class="card-title">已保存的个人截止与会议调整</div><div id="savedDeadlines"></div></div>`;
+  if (editingId) byId('cancelDeadline').onclick = () => switchPane('deadlines');
+  byId('deadlineForm').onsubmit = async event => {
+    event.preventDefault();
+    const note = byId('localNote').value.trim();
+    const raw = byId('localDate').value;
+    const ts = raw ? new Date(raw).getTime() / 1000 : null;
+    const status = byId('deadlineStatus');
+    status.className = 'notice error';
+    // Reject normalized nonexistent local times during daylight-saving changes.
+    if (raw && (!(ts > 0 && ts <= 253402300799) || !localInput(ts).startsWith(raw))) {
+      status.textContent = '该时间在当前时区无效，请选择其他时间。';
+      return;
+    }
+    let changes;
+    const preferences = state.preferences;
+    if (isOverride) {
+      const entries = {...preferences.deadline_overrides};
+      if (ts || note) entries[editingId] = {...(ts ? {deadline_ts:ts} : {}), note};
+      else delete entries[editingId];
+      changes = {deadline_overrides: entries};
+    } else {
+      const title = byId('localTitle').value.trim();
+      if (!title) { status.textContent = '请填写事项名称。'; return; }
+      if (!ts || ts <= Date.now() / 1000) { status.textContent = '请选择将来的截止时间。'; return; }
+      const entry = {id: custom?.id || 'custom:' + crypto.randomUUID(), title, deadline_ts:ts, note};
+      changes = {custom_deadlines: [...preferences.custom_deadlines.filter(x => x.id !== entry.id), entry]};
+    }
+    const submit = byId('saveDeadline');
+    submit.disabled = true;
+    try {
+      const saved = await window.ccfApi.savePreferences(changes);
+      if (!status.isConnected) return;
+      if (saved?.preferences) state = saved;
+      switchPane('deadlines');
+      byId('deadlineStatus').textContent = '✓ 已保存';
+    } catch {
+      submit.disabled = false;
+      status.textContent = '保存失败，请检查输入和本地文件权限。';
+    }
+  };
+  updateSavedDeadlines();
+}
+
+function updateSavedDeadlines() {
+  const p = state.preferences;
+  const items = new Map(state.items.map(it => [it.id, it]));
+  const adjustments = Object.entries(p.deadline_overrides).map(([id, entry]) => {
+    const item = items.get(id);
+    const title = item ? displayName(item) + ' · ' + (state.deadlineTypeLabels[item.type] || item.type) : id;
+    return {...entry, id, title, adjusted:true};
+  });
+  const all = [...p.custom_deadlines, ...adjustments].sort((a, b) =>
+    (a.deadline_ts ?? Infinity) - (b.deadline_ts ?? Infinity));
+  const list = byId('savedDeadlines');
+  list.innerHTML = all.map(entry => `
+    <div class="local-entry">
+      <div class="local-details">
+        <strong>${esc(entry.title)}</strong>
+        <div class="hint">${entry.deadline_ts ? fmtLocal(entry.deadline_ts) : '沿用会议截止'}${entry.note ? ' · ' + esc(entry.note) : ''}</div>
+      </div>
+      <button class="btn" data-edit="${esc(entry.id)}">编辑</button>
+      <button class="btn btn-danger" data-remove="${esc(entry.id)}">${entry.adjusted ? '恢复原值' : '删除'}</button>
+    </div>`).join('') || '<div class="hint">暂无记录。你可以为期刊、基金或其他事项单独添加截止日期。</div>';
+  list.onclick = async event => {
+    const {edit, remove} = event.target.dataset;
+    if (edit) return switchPane({pane:'deadlines',id:edit});
+    if (!remove) return;
+    const entry = all.find(x => x.id === remove);
+    if (!window.confirm(`确认${entry.adjusted ? '恢复原始时间并删除个人备注' : '删除个人截止'}「${entry.title}」？`)) return;
+    const prefs = state.preferences;
+    const entries = {...prefs.deadline_overrides};
+    delete entries[remove];
+    try {
+      await window.ccfApi.savePreferences(entry.adjusted ? {deadline_overrides:entries} : {
+        custom_deadlines:prefs.custom_deadlines.filter(x => x.id !== remove),
+        starred_ids:prefs.starred_ids.filter(id => id !== remove),
+        hidden_ids:prefs.hidden_ids.filter(id => id !== remove),
+      });
+      if (editingId === remove) switchPane('deadlines');
+    } catch {
+      byId('deadlineStatus').textContent = '修改失败，请检查本地文件权限。';
+    }
+  };
+}
+
+function renderTransfer(body) {
+  body.innerHTML = `
+    <section class="card">
+      <div class="card-title">跨设备偏好设置</div>
+      <p class="hint">使用 preferences.json 在 macOS 和 Windows 间转移筛选、关注、收藏、个人截止和备注。请妥善保管该文件。</p>
+      <div class="button-group">
+        <button class="btn btn-primary" id="exportPreferences">导出配置</button>
+        <button class="btn" id="importPreferences">导入配置…</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-title">批量导出日历</div>
+      <p class="hint">将未来截止合并到同一个 .ics 文件，导入 Apple 日历或 Outlook。修改截止后请重新导出。</p>
+      <div class="button-group">
+        <button class="btn" id="exportFiltered"></button>
+        <button class="btn" id="exportStarred"></button>
+      </div>
+    </section>
+    <div id="transferStatus" class="notice" role="status"></div>`;
+  updateExportButtons();
+  const actions = {
+    exportPreferences: () => window.ccfApi.exportPreferences(),
+    importPreferences: () => window.ccfApi.importPreferences(),
+    exportFiltered: () => window.ccfApi.exportBatchICS('filtered'),
+    exportStarred: () => window.ccfApi.exportBatchICS('starred'),
+  };
+  for (const [id, action] of Object.entries(actions)) {
+    byId(id).onclick = async () => {
+      const status = byId('transferStatus');
+      const result = await action().catch(() => ({error:'操作失败，请检查文件和访问权限。'}));
+      status.classList.toggle('error', !result.ok);
+      status.textContent = result.canceled ? '' : !result.ok ? result.error || '操作未完成' :
+        id === 'importPreferences' ? '✓ 已导入配置' : result.count ? `✓ 已导出 ${result.count} 项截止` : '✓ 已导出配置';
+    };
+  }
+}
+
+function updateExportButtons() {
+  const pairs = [['exportFiltered','当前筛选',state.filtered], ['exportStarred','已收藏',state.starred]];
+  for (const [id,label,items] of pairs) {
+    byId(id).disabled = !items.length;
+    byId(id).textContent = `导出${label}（${items.length}）`;
+  }
+}
+
+function switchPane(request) {
+  const pane = typeof request === 'string' ? request : request?.pane;
+  if (!Object.hasOwn(PANE_META, pane)) return;
+  editingId = pane === 'deadlines' && typeof request.id === 'string' ? request.id : null;
+  activePane = pane;
+  render();
+}
+
+document.querySelectorAll('#sidebarNav .nav-item').forEach(btn => {
+  btn.onclick = () => switchPane(btn.dataset.pane);
 });
 
-window.ccfApi.onSwitchPane((pane) => {
-  if (pane && PANE_META[pane]) { activePane = pane; render(); }
-});
-window.ccfApi.onStateUpdated((s) => { state = s; render(); });
-window.ccfApi.getState().then((s) => { state = s; render(); });
+// Only refresh the data that changed. Clock ticks must never replace editing controls.
+function applyState(next) {
+  const prev = state;
+  state = next;
+  if (!prev) return render();
+  renderSidebar();
+  const changed = (before, after) => JSON.stringify(before) !== JSON.stringify(after);
+  const keysChanged = keys => keys.some(key => changed(prev.preferences[key], state.preferences[key]));
+  const body = byId('pageBody');
+  if (activePane === 'catalog') {
+    if (prev.lastFetchedAt !== state.lastFetchedAt || prev.catalog.length !== state.catalog.length ||
+        keysChanged(['included_conferences','excluded_conferences']) ||
+        changed(prev.catalogDeadlines, state.catalogDeadlines)) return updateCatalog(true);
+    for (const span of body.querySelectorAll('[data-ts]')) {
+      span.textContent = formatRemaining(Number(span.dataset.ts), state.nowMs);
+    }
+  } else if (activePane === 'filters') {
+    const stats = [state.catalog, state.filtered, state.upcoming, state.starred];
+    body.querySelectorAll('.stat-val').forEach((el, i) => { el.textContent = stats[i].length; });
+    if (keysChanged(['categories','included_conferences','excluded_conferences','keywords','hidden_ids'])) {
+      updateFilterControls();
+    }
+  } else if (activePane === 'reminders') updateReminderStatus();
+  else if (activePane === 'deadlines' && (prev.lastFetchedAt !== state.lastFetchedAt ||
+    keysChanged(['custom_deadlines','deadline_overrides']))) updateSavedDeadlines();
+  else if (activePane === 'transfer') updateExportButtons();
+  else if (activePane === 'updates' && changed(prev.softwareUpdate, state.softwareUpdate)) renderUpdates(body);
+}
+
+window.ccfApi.onSwitchPane(switchPane);
+window.ccfApi.onStateUpdated(applyState);
+window.ccfApi.getState().then(s => { if (!state) applyState(s); });

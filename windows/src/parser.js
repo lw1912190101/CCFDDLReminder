@@ -1,11 +1,15 @@
 'use strict';
 
 /**
- * 纯 JS ccfddl.com RSS 解析器、多时区处理、385 会议库聚合、筛选与 ICS 生成器
- * 与 macOS 版 Shared/SharedModels.swift & Shared/CCFDDLParser.swift 保持 100% 行为一致
+ * 纯 JS ccfddl.com RSS 解析器、多时区处理、会议库聚合、筛选与 ICS 生成器
  */
 
 const RSS_URL = 'https://ccfddl.com/conference/deadlines/deadlines_en.xml';
+const MIRROR_URL = 'https://raw.githubusercontent.com/ccfddl/ccfddl.github.io/page/conference/deadlines/deadlines_en.xml';
+const {
+  extractBaseConferenceName, shortConferenceName, formatRemaining, formatCompactRemaining,
+  getUrgency, fmtLocal, displayName,
+} = require('./renderer/format');
 
 const CCF_DOMAINS = [
   { abbr: 'AI', name: '人工智能', shortName: '人工智能' },
@@ -43,6 +47,7 @@ const DEADLINE_TYPE_LABELS = {
   Workshop: '研讨会',
   Deadline: '投稿截止',
   Other: '其他',
+  Custom: '自定义',
 };
 
 const REGIONAL_IANA = {
@@ -93,8 +98,13 @@ const DEFAULT_PREFERENCES = {
   hidden_ids: [],
   widget_starred_only: false,
   skipped_release_version: null,
-  auto_check_updates: true,
+  theme: 'system',
+  list_style: 'scenery',
+  notify_starred: false,
+  custom_deadlines: [],
+  deadline_overrides: {},
   // Windows 专属界面配置
+  auto_check_updates: true,
   taskbar_bar_enabled: true,
   taskbar_bar_x: null,
   taskbar_bar_y: null,
@@ -106,17 +116,59 @@ const DEFAULT_PREFERENCES = {
   launch_at_login: false,
 };
 
-function mergePreferences(saved) {
+const SHARED_KEYS = Object.keys(DEFAULT_PREFERENCES).filter(key =>
+  !/^(taskbar_bar_|desktop_widget_|auto_check_updates|launch_at_login)/.test(key));
+const RANGE = { remind_days_ahead: [1, 365], notify_hour: [0, 23], notify_minute: [0, 59], max_menu_items: [1, 50] };
+const CHOICES = {
+  theme: ['system', 'light', 'dark'], list_style: ['scenery', 'plain'],
+  menubar_display_mode: ['nameAndCountdown', 'countdownOnly', 'iconOnly'],
+  desktop_widget_size: ['small', 'medium', 'large'],
+};
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const validTimestamp = ts => Number.isFinite(ts) && ts > 0 && ts < 253402300800;
+
+function validPreference(key, value) {
+  if (key === 'custom_deadlines') {
+    return Array.isArray(value) && value.every(d => isRecord(d)
+      && typeof d.id === 'string' && /^custom:[\w-]+$/.test(d.id)
+      && typeof d.title === 'string' && d.title.trim() && typeof d.note === 'string'
+      && validTimestamp(d.deadline_ts)) && new Set(value.map(d => d.id)).size === value.length;
+  }
+  if (key === 'deadline_overrides') {
+    return isRecord(value) && Object.values(value).every(d => isRecord(d)
+      && (d.note == null || typeof d.note === 'string')
+      && (d.deadline_ts == null || validTimestamp(d.deadline_ts)));
+  }
+  if (key === 'skipped_release_version') return value == null || typeof value === 'string';
+  if (/_x$|_y$/.test(key)) return value === null || Number.isFinite(value);
+  if (RANGE[key]) return Number.isInteger(value) && value >= RANGE[key][0] && value <= RANGE[key][1];
+  if (CHOICES[key]) return CHOICES[key].includes(value);
+  if (Array.isArray(DEFAULT_PREFERENCES[key])) return Array.isArray(value) && value.every(x => typeof x === 'string');
+  return typeof value === typeof DEFAULT_PREFERENCES[key];
+}
+
+function mergePreferences(saved, strict = false) {
   const base = { ...DEFAULT_PREFERENCES };
-  if (!saved || typeof saved !== 'object') return base;
+  if (!isRecord(saved)) {
+    if (strict) throw new Error('请选择有效的偏好设置 JSON 文件');
+    return base;
+  }
   for (const key of Object.keys(DEFAULT_PREFERENCES)) {
-    if (saved[key] !== undefined && saved[key] !== null) {
-      base[key] = saved[key];
-    } else if (key === 'skipped_release_version' || key.endsWith('_x') || key.endsWith('_y')) {
-      if (saved[key] === null) base[key] = null;
-    }
+    if (!Object.hasOwn(saved, key)) continue;
+    if (validPreference(key, saved[key])) base[key] = saved[key];
+    else if (strict) throw new Error('无效的偏好设置字段 ' + key);
   }
   return base;
+}
+
+// 只交换双端通用设置，保留本机的开机启动、显示器坐标和托盘设置。
+function portablePreferences(saved) {
+  if (!isRecord(saved) || !SHARED_KEYS.some(key => Object.hasOwn(saved, key))) {
+    throw new Error('没有可导入的偏好设置');
+  }
+  const shared = Object.fromEntries(SHARED_KEYS.filter(k => Object.hasOwn(saved, k)).map(k => [k, saved[k]]));
+  mergePreferences(shared, true);
+  return shared;
 }
 
 function decodeXmlEntities(str) {
@@ -192,6 +244,9 @@ function parseDeadlineDate(text) {
   const hour = parseInt(m[5], 10);
   const minute = parseInt(m[6], 10);
   const second = parseInt(m[7], 10);
+  const utc = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day
+      || hour > 23 || minute > 59 || second > 59) return null;
 
   if (upper === 'AOE') {
     return new Date(Date.UTC(year, month - 1, day, hour, minute, second) + 12 * 3600 * 1000);
@@ -278,24 +333,6 @@ function parseConferenceNameAndNote(title) {
   };
 }
 
-function extractBaseConferenceName(conference) {
-  return (conference || '').trim().replace(/\s+20\d{2}$/, '').trim();
-}
-
-function shortConferenceName(conference) {
-  let text = extractBaseConferenceName(conference);
-  const prefixes = ['ACM/IEEE ', 'IEEE/ACM ', 'IEEE/CVF ', 'ACM ', 'IEEE ', 'USENIX ', 'IFIP ', 'SIAM '];
-  for (const p of prefixes) {
-    if (text.startsWith(p) && text.length > p.length + 2) {
-      text = text.slice(p.length);
-      break;
-    }
-  }
-  text = text.trim();
-  if (text.length > 14) return text.slice(0, 13) + '…';
-  return text || conference;
-}
-
 function detectType(title, guid, description, note) {
   const noteLower = (note || '').toLowerCase();
   const gm = (guid || '').match(/-\d{4}-([a-zA-Z_-]+)-\d{4}-/);
@@ -358,7 +395,7 @@ function parseCategory(text) {
 
 function parseCCFLevels(text) {
   const ccfM = (text || '').match(/\bCCF\s+([ABC])\b/i);
-  const coreM = (text || '').match(/\bCORE\s+(A\*|A|B|C)\b/i);
+  const coreM = (text || '').match(/\bCORE\s+(A\*|[ABC])(?=\s|,|$)/i);
   const thcplM = (text || '').match(/\bTHCPL\s+([ABC])\b/i);
   return {
     ccf: ccfM ? ccfM[1].toUpperCase() : null,
@@ -397,6 +434,7 @@ function parseRSS(xmlString) {
 
     const { conference, note } = parseConferenceNameAndNote(title);
     const type = detectType(title, guid, description, note);
+    const raw = description.match(/Deadline\s*\(([^)]+)\):\s*(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2}:\d{2})/);
     let dt = parseDeadlineDate(description);
     if (!dt && pubDate) {
       const parsedPub = Date.parse(pubDate);
@@ -415,6 +453,8 @@ function parseRSS(xmlString) {
       link,
       guid,
       deadline: dt ? dt.toISOString() : null,
+      raw_deadline: raw ? raw[2] + ' ' + raw[3] : null,
+      raw_timezone: raw ? raw[1].trim() : null,
       deadline_ts,
       ...meta,
       note,
@@ -425,7 +465,66 @@ function parseRSS(xmlString) {
   if (!items.length) {
     throw new Error('未从数据源解析到有效会议条目');
   }
-  return items;
+  return disambiguate(items);
+}
+
+// Keep feed titles and GUIDs intact. Only series occurring in multiple domains need a suffix.
+function disambiguate(items) {
+  const categories = new Map();
+  for (const item of items) {
+    const key = (item.base_name || extractBaseConferenceName(item.conference)).toLowerCase();
+    if (!categories.has(key)) categories.set(key, new Set());
+    if (item.category?.abbr) categories.get(key).add(item.category.abbr);
+  }
+  return items.map(item => {
+    const name = item.base_name || extractBaseConferenceName(item.conference);
+    const catalog_name = categories.get(name.toLowerCase()).size > 1 && item.category?.abbr
+      ? name + ' (' + item.category.abbr + ')' : item.catalog_name || name;
+    return item.catalog_name === catalog_name ? item : { ...item, catalog_name };
+  });
+}
+
+function expandLegacySelections(prefs, catalog) {
+  const aliases = new Map();
+  const names = new Set(catalog.map(entry => entry.name.toLowerCase()));
+  for (const entry of catalog) {
+    const match = entry.name.match(/^(.+) \([A-Z]{2,}\)$/);
+    const key = match ? match[1].toLowerCase()
+      : entry.name.toLowerCase().replace(/^(?:acm\/ieee|ieee\/acm|ieee\/cvf|acm|ieee|usenix|ifip|siam) /, '');
+    if (names.has(key)) continue;
+    if (!aliases.has(key)) aliases.set(key, []);
+    aliases.get(key).push(entry.name);
+  }
+  const expanded = { ...prefs };
+  for (const key of ['included_conferences', 'excluded_conferences']) {
+    expanded[key] = [...new Set(prefs[key].flatMap(name => aliases.get(name.trim().toLowerCase()) || name))];
+  }
+  return expanded;
+}
+
+// Never persist local edits into the RSS cache. Changing a deadline preserves its source time and ID.
+function effectiveItems(items, prefs) {
+  const overrides = prefs.deadline_overrides || {};
+  const data = items.map(item => {
+    const id = item.id || item.guid;
+    if (!Object.hasOwn(overrides, id)) return item;
+    const edit = overrides[id];
+    const ts = edit.deadline_ts ?? item.deadline_ts;
+    return {
+      ...item,
+      deadline_ts: ts,
+      deadline: ts ? new Date(ts * 1000).toISOString() : null,
+      note: [item.note, edit.note].filter(Boolean).join(' · ') || null,
+    };
+  });
+  for (const { id, title, deadline_ts, note } of prefs.custom_deadlines || []) {
+    data.push({
+      id, guid: id, title, conference: title, base_name: title, catalog_name: title, type: 'Custom',
+      link: '', deadline_ts, deadline: new Date(deadline_ts * 1000).toISOString(), note,
+      category: { abbr: null, name: null }, ccf: { ccf: null, core: null, thcpl: null },
+    });
+  }
+  return data;
 }
 
 function filterFuture(items, nowMs = Date.now(), maxDays = 365) {
@@ -438,8 +537,8 @@ function filterFuture(items, nowMs = Date.now(), maxDays = 365) {
 
 function buildCatalog(allItems) {
   const map = new Map();
-  for (const item of allItems) {
-    const base = item.base_name || extractBaseConferenceName(item.conference);
+  for (const item of disambiguate(allItems)) {
+    const base = item.catalog_name;
     if (!base) continue;
     const key = base.toLowerCase();
     const ym = (item.conference || '').match(/\b(20\d{2})\b/);
@@ -455,9 +554,9 @@ function buildCatalog(allItems) {
         full_name: (preferNew ? item.full_name : ex.full_name) || ex.full_name || item.full_name,
         category: ex.category && ex.category.abbr ? ex.category : item.category,
         ccf: {
-          ccf: (item.ccf && item.ccf.ccf) || (ex.ccf && ex.ccf.ccf) || null,
-          core: (item.ccf && item.ccf.core) || (ex.ccf && ex.ccf.core) || null,
-          thcpl: (item.ccf && item.ccf.thcpl) || (ex.ccf && ex.ccf.thcpl) || null,
+          ccf: (preferNew && item.ccf?.ccf) || ex.ccf?.ccf || item.ccf?.ccf || null,
+          core: (preferNew && item.ccf?.core) || ex.ccf?.core || item.ccf?.core || null,
+          thcpl: (preferNew && item.ccf?.thcpl) || ex.ccf?.thcpl || item.ccf?.thcpl || null,
         },
         website: preferNew ? (website || ex.website) : (ex.website || website),
         dblp: item.dblp || ex.dblp || null,
@@ -485,12 +584,12 @@ function buildCatalog(allItems) {
   });
 }
 
-function matchesConferenceName(conference, baseName, query) {
+function matchesConferenceName(conference, baseName, query, catalogName) {
   const key = (query || '').trim().toLowerCase();
   if (!key) return false;
   const base = (baseName || extractBaseConferenceName(conference)).toLowerCase();
   const alias = base.replace(/^(?:acm\/ieee|ieee\/acm|ieee\/cvf|acm|ieee|usenix|ifip|siam) /, '');
-  return key === base || key === (conference || '').toLowerCase() || key === alias;
+  return key === base || key === (conference || '').toLowerCase() || key === alias || key === catalogName?.toLowerCase();
 }
 
 function acceptsDeadlineType(types, type) {
@@ -503,8 +602,8 @@ function catalogDeadlines(items, prefs, nowMs = Date.now()) {
   const map = new Map();
   for (const item of items) {
     if (!Number.isFinite(item.deadline_ts) || item.deadline_ts <= nowMs / 1000) continue;
-    if (!acceptsDeadlineType(types, item.type) || hidden.has(item.id || item.guid)) continue;
-    const base = (item.base_name || extractBaseConferenceName(item.conference)).toLowerCase();
+    if (item.type === 'Custom' || !acceptsDeadlineType(types, item.type) || hidden.has(item.id || item.guid)) continue;
+    const base = (item.catalog_name || item.base_name || extractBaseConferenceName(item.conference)).toLowerCase();
     if (!map.has(base) || item.deadline_ts < map.get(base).deadline_ts) map.set(base, item);
   }
   return map;
@@ -525,14 +624,15 @@ function filterConferences(items, prefs, nowMs = Date.now(), respectHidden = tru
       if (!Number.isFinite(item.deadline_ts) || item.deadline_ts <= nowTs) return false;
       const itemId = item.id || item.guid;
       if (hidden.size && hidden.has(itemId)) return false;
+      if (item.type === 'Custom') return true;
 
       if (!acceptsDeadlineType(types, item.type)) return false;
 
       const baseName = item.base_name || extractBaseConferenceName(item.conference);
       if (included.length) {
-        return included.some((q) => matchesConferenceName(item.conference, baseName, q));
+        return included.some((q) => matchesConferenceName(item.conference, baseName, q, item.catalog_name));
       }
-      if (excluded.some((q) => matchesConferenceName(item.conference, baseName, q))) return false;
+      if (excluded.some((q) => matchesConferenceName(item.conference, baseName, q, item.catalog_name))) return false;
 
       const ccf = item.ccf && item.ccf.ccf ? item.ccf.ccf.toUpperCase() : null;
       if (ccf) {
@@ -575,59 +675,22 @@ function getStarred(items, prefs, nowMs = Date.now()) {
     .sort((a, b) => (a.deadline_ts || 0) - (b.deadline_ts || 0));
 }
 
-function formatRemaining(deadlineTs, nowMs = Date.now()) {
-  if (!Number.isFinite(deadlineTs)) return '未知';
-  const delta = deadlineTs - nowMs / 1000;
-  if (delta <= 0) return '已截止';
-  if (delta < 60) return '不足 1 分钟';
-  const sec = Math.floor(delta);
-  const days = Math.floor(sec / 86400);
-  const hours = Math.floor((sec % 86400) / 3600);
-  if (days > 0) return hours > 0 ? `${days} 天 ${hours} 时` : `${days} 天`;
-  if (hours > 0) {
-    const mins = Math.floor((sec % 3600) / 60);
-    return mins > 0 && hours < 6 ? `${hours} 时 ${mins} 分` : `${hours} 小时`;
-  }
-  return `${Math.floor(sec / 60)} 分钟`;
-}
-
-function formatCompactRemaining(deadlineTs, nowMs = Date.now()) {
-  if (!Number.isFinite(deadlineTs)) return '';
-  const delta = deadlineTs - nowMs / 1000;
-  if (delta <= 0) return '已截止';
-  if (delta < 60) return '<1分';
-  const sec = Math.floor(delta);
-  const days = Math.floor(sec / 86400);
-  if (days >= 1) return `${days}天`;
-  const hours = Math.floor(sec / 3600);
-  if (hours >= 1) return `${hours}时`;
-  return `${Math.max(1, Math.floor(sec / 60))}分`;
-}
-
-function getUrgency(deadlineTs, nowMs = Date.now()) {
-  if (!Number.isFinite(deadlineTs)) return 'later';
-  const delta = deadlineTs - nowMs / 1000;
-  if (delta <= 0) return 'expired';
-  if (delta < 3 * 86400) return 'critical';
-  if (delta < 7 * 86400) return 'soon';
-  if (delta < 30 * 86400) return 'upcoming';
-  return 'later';
-}
-
-function buildICS(item, nowMs = Date.now()) {
+function buildEvent(item, nowMs) {
   if (!Number.isFinite(item.deadline_ts)) return null;
   const fmtUtc = (ms) => {
     const d = new Date(ms);
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
   };
-  const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n');
   const dlMs = item.deadline_ts * 1000;
   const levelPrefix = item.ccf && item.ccf.ccf ? `[CCF-${item.ccf.ccf}] ` : '';
   const typeLabel = DEADLINE_TYPE_LABELS[item.type] || item.type;
-  const summary = `${levelPrefix}${item.conference} · ${typeLabel}`;
+  const summary = `${levelPrefix}${displayName(item)} · ${typeLabel}`;
   const url = item.website || item.link || '';
   const descParts = [];
+  descParts.push('本地截止时间：' + fmtLocal(item.deadline_ts));
+  if (item.raw_deadline) descParts.push('原始截止时间：' + [item.raw_timezone, item.raw_deadline].filter(Boolean).join(' '));
   if (item.full_name) descParts.push(item.full_name);
   if (item.note) descParts.push(`备注：${item.note}`);
   if (item.date) descParts.push(`会议日期：${item.date}`);
@@ -636,10 +699,6 @@ function buildICS(item, nowMs = Date.now()) {
 
   const uid = String(item.id || item.guid || item.conference).replace(/\s+/g, '_');
   const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//CCFDDLReminder//Windows//ZH',
-    'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${esc(uid)}@ccfddlreminder`,
     `DTSTAMP:${fmtUtc(nowMs)}`,
@@ -649,13 +708,45 @@ function buildICS(item, nowMs = Date.now()) {
   ];
   if (descParts.length) lines.push(`DESCRIPTION:${esc(descParts.join('\n'))}`);
   if (item.location) lines.push(`LOCATION:${esc(item.location)}`);
-  if (url && /^https?:\/\//i.test(url)) lines.push(`URL:${url}`);
+  if (/^https?:\/\/[^\r\n]+$/i.test(url)) lines.push('URL:' + url);
   lines.push(
-    'BEGIN:VALARM', 'TRIGGER:-P3D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(summary)} 还有 3 天截止`, 'END:VALARM',
-    'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(summary)} 明天截止`, 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'
+    'BEGIN:VALARM', 'TRIGGER;RELATED=END:-P3D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(summary)} 还有 3 天截止`, 'END:VALARM',
+    'BEGIN:VALARM', 'TRIGGER;RELATED=END:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(summary)} 明天截止`, 'END:VALARM',
+    'END:VEVENT'
   );
-  return lines.join('\r\n') + '\r\n';
+  return lines;
+}
+
+// RFC 5545 folding counts UTF-8 octets, including the continuation space.
+function foldLine(line) {
+  let output = '';
+  let size = 0;
+  for (const char of line) {
+    const bytes = Buffer.byteLength(char);
+    if (size + bytes > 75) {
+      output += '\r\n ';
+      size = 1;
+    }
+    output += char;
+    size += bytes;
+  }
+  return output;
+}
+
+function buildICS(item, nowMs = Date.now()) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CCFDDLReminder//Windows//ZH', 'CALSCALE:GREGORIAN'];
+  const seen = new Set();
+  for (const entry of Array.isArray(item) ? item : [item]) {
+    const id = entry.id || entry.guid || entry.conference;
+    if (seen.has(id)) continue;
+    const event = buildEvent(entry, nowMs);
+    if (!event) continue;
+    lines.push(...event);
+    seen.add(id);
+  }
+  if (!seen.size) return null;
+  lines.push('END:VCALENDAR');
+  return lines.map(foldLine).join('\r\n') + '\r\n';
 }
 
 function versionParts(v) {
@@ -684,12 +775,16 @@ function isNewerVersion(candidate, installed) {
 
 module.exports = {
   RSS_URL,
+  MIRROR_URL,
   CCF_DOMAINS,
   DOMAIN_BY_ABBR,
   ALL_DEADLINE_TYPES,
   DEADLINE_TYPE_LABELS,
   DEFAULT_PREFERENCES,
   mergePreferences,
+  portablePreferences,
+  effectiveItems,
+  expandLegacySelections,
   parseDeadlineDate,
   parseConferenceNameAndNote,
   extractBaseConferenceName,

@@ -1,4 +1,6 @@
 :root {
+  color-scheme: light;
+  --serif: "Sitka Display", Cambria, Georgia, serif;
   --bg: #f5f5ef;
   --surface: #faf9f5;
   --card: rgba(255, 255, 255, 0.86);
@@ -20,11 +22,12 @@
   --purple-soft: rgba(124, 58, 237, 0.12);
   --green: #16a34a;
   --input-bg: rgba(15, 23, 42, 0.05);
-  --shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --shadow: 0 3px 11px rgba(13, 36, 34, .20);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
     --bg: #11191a;
     --surface: #141d1e;
     --card: rgba(34, 46, 46, 0.78);
@@ -46,7 +49,7 @@
     --purple-soft: rgba(167, 139, 250, 0.16);
     --green: #4ade80;
     --input-bg: rgba(255, 255, 255, 0.07);
-    --shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+    --shadow: 0 3px 11px rgba(0, 0, 0, .48);
   }
 }
 
@@ -65,7 +68,9 @@ body {
   user-select: none;
 }
 
-button, input, select {
+[hidden] { display:none !important; }
+
+button, input, select, textarea {
   font: inherit;
   color: inherit;
 }
@@ -222,7 +227,7 @@ button, input, select {
 
 .summit-mark { width: 33px; height: 25px; color: var(--accent); flex: none; }
 .hero-title, .hero-big, .w-main-conf, .w-big-num, .wordmark {
-  font-family: Georgia, Cambria, serif;
+  font-family: var(--serif);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .wordmark { font-weight: bold; font-size: 19px; letter-spacing: .4px; }
@@ -244,4 +249,11 @@ input { accent-color: var(--accent); }
   content: "";
   background: linear-gradient(to right, #0005, rgba(0,0,0,.24) 46%, transparent 72%),
               linear-gradient(transparent 50%, rgba(0,0,0,.64));
+}
+
+
+select option { color: var(--text); background: var(--surface); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }

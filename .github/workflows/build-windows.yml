@@ -23,15 +23,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Run Windows parser & store unit tests
         working-directory: windows
-        run: node tests/test.js
+        run: npm test
 
       - name: Install dependencies
         working-directory: windows
-        run: npm install
+        run: npm ci
 
       - name: Build Windows installer and portable exe
         working-directory: windows

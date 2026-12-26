@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>CCF 会议截止提醒</title>
   <link rel="stylesheet" href="styles.css" />
   <style>
@@ -11,7 +12,7 @@
       background: transparent;
       overflow: hidden;
     }
-    body { padding: 6px; }
+    body { padding: 16px; }
     .shell {
       width: 100%;
       height: 100%;
@@ -27,12 +28,18 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 12px 14px 8px;
+      padding: 10px 14px 7px;
     }
     .header-info { flex: 1; min-width: 0; }
     .header-title-row { display: flex; align-items: center; gap: 6px; }
     .tabs-row [data-tab] { transition: none; border: 0; border-radius: 0; font-size: 12px; padding: 5px 8px; background: transparent; }
-    .tabs-row [data-tab].active { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+    .tabs-row [data-tab].active { color:var(--accent); }
+    #tabLine { position:absolute; left:0; bottom:0; height:2px; border-radius:2px; background:var(--accent);
+      pointer-events:none; }
+    #tabLine.ready { transition:transform .22s ease,width .22s ease; }
+    #level { font:inherit; font-size:11px; color:var(--text); border:1px solid var(--border); border-radius:7px; background:var(--input-bg); padding:4px; }
+    #btnSearch { display:flex; padding:5px; }
+    #btnSearch[aria-expanded=true] { background:var(--accent-soft); color:var(--accent); }
     .tabs-row [data-tab]:hover { color: var(--accent); }
     .header-sub { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #btnCatalog { border-radius: 9px; padding: 6px 11px; }
@@ -68,25 +75,8 @@
       outline: none;
       font-size: 12.5px;
     }
-    .tabs-row { display: flex; align-items: center; gap: 5px; }
+    .tabs-row { position:relative; display: flex; align-items: center; gap: 5px; }
     .spacer { flex: 1; }
-    .level-group { display: flex; gap: 3px; }
-    .level-btn {
-      min-width: 22px;
-      padding: 3px 6px;
-      border-radius: 6px;
-      border: none;
-      background: var(--input-bg);
-      color: var(--text-secondary);
-      font-size: 10.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .level-btn.active { background: var(--accent-soft); color: var(--accent); }
-    .level-btn.active-A { background: var(--red-soft); color: var(--red); }
-    .level-btn.active-B { background: var(--accent-soft); color: var(--accent); }
-    .level-btn.active-C { background: var(--teal-soft); color: var(--teal); }
-
     .divider { height: 1px; background: var(--border); flex-shrink: 0; }
 
     .list-wrap {
@@ -111,11 +101,8 @@
       min-height: 202px;
       margin-bottom: 8px;
     }
-    .detail-art { position: relative; isolation: isolate; overflow: hidden; border-radius: 10px;
-      padding: 12px 42% 12px 12px; min-height: 112px; display: flex; flex-direction: column;
-      justify-content: center; color: white; background: #042429; margin-bottom: 7px; }
-    .detail-art strong { font: bold 17px Georgia, serif; margin-bottom: 4px; }
     .hero-top, .hero-actions { display: flex; align-items: center; gap: 15px; }
+    .hero[data-open-id] { cursor:pointer; }
     .hero-top { font-size: 11px; font-weight: 600; letter-spacing: .6px; }
     .hero-meta { display:flex; align-items:center; gap:9px; }
     .hero-meta b { background:#ffffff25; padding:2px 7px; border-radius:5px; font-size:10.5px; }
@@ -127,12 +114,12 @@
     .hero.critical .hero-count-row, .hero.soon .hero-count-row { color: #ffb08a; }
     .hero-big { font-size: 37px; font-weight: 500; line-height: 1.1; }
     .hero-unit { margin-right: 6px; }
-    .hero-date { font-weight: 500; font-size: 11px; margin: 3px 0 13px; }
-    .hero .progress-track { height: 1.5px; background: #ffffff40; overflow: visible; }
-    .hero .progress-fill { position: relative; }
+    .hero-date { text-shadow:0 1px 3px #000; overflow-wrap:anywhere; font-weight: 500; font-size: 11px; margin: 3px 0 13px; }
+    .hero .progress-track { height: 2.5px; background: #ffffff40; overflow: visible; }
+    .hero .progress-fill { position: relative; box-shadow: 0 0 7px #ffc36266; }
     .hero .progress-fill.started::after { content: ""; position: absolute; background: #ffe1ab;
       right: -2px; top: 50%; transform: translateY(-50%); width: 5px; height: 5px; border-radius: 50%; }
-    .hero-actions { min-height: 38px; }
+    .hero-actions { min-height: 38px; gap:10px; flex-wrap:wrap; }
     .hero-actions button { color: white; font-size: 11.5px; border: 0; background: transparent; cursor: pointer; padding: 5px 0; }
     .hero-actions button:hover, .hero-top .icon-btn.starred { color: #ffe1ab; }
 
@@ -161,15 +148,20 @@
       width: 73px; height:44px; border-radius:9px; flex:none; padding:5px 0 0 8px;
       background:#042429; font-size:10px; line-height:1.2; font-weight:600;
     }
-    .calendar-day strong { display:block; font: bold 19px Georgia, serif; }
+    .calendar-day .landscape img { object-position:78% center; }
+    .calendar-day.later .landscape { filter:saturate(.72); }
+    .calendar-day.critical::after, .calendar-day.soon::after {
+      content:""; position:absolute; inset:0 auto 0 0; width:3px; background:#cc482d;
+    }
+    .calendar-day.soon::after { background:#dc8a30; }
+    .calendar-day.plain { background:var(--accent-soft); color:var(--accent); text-shadow:none; padding-left:0; text-align:center; }
+    .calendar-day strong { display:block; font: bold 19px var(--serif); font-variant-numeric:lining-nums tabular-nums; }
     .empty-art {
       background:#042429 url("../../assets/Summit.png") center / cover; width:min(300px,100%); height:144px;
       padding:15px; border-radius:14px; text-align:left; display:flex; flex-direction:column;
       justify-content:flex-end; font-size:12px; margin-bottom:8px;
     }
-    .empty-art strong { font:bold 22px Georgia,serif; line-height:1.3; }
-    .row-card:has(.row-expand) { align-items:flex-start; }
-    .row-card:has(.row-expand) .calendar-day { margin-top:10px; }
+    .empty-art strong { font:bold 22px var(--serif); line-height:1.3; }
     .row-body .badge { font-weight:500; font-size:10px; background:none; color:var(--text-secondary); padding:0; }
     .row-body {
       flex: 1;
@@ -215,23 +207,29 @@
     }
     .row-tools .icon-btn { height:19px; display:flex; align-items:center; }
     @media (hover:hover) {
-      .row-card:not(:hover):not(:focus-within):not(:has(.row-expand)) .row-tools button:not(.starred):not([data-action=expand]) { opacity:0; }
+      .row-card:not(:hover):not(:focus-within):not(.expanded) .row-tools button:not(.starred):not([data-action=expand]) { opacity:0; }
     }
     .icon-btn:hover { background: var(--input-bg); color: var(--text); }
     .icon-btn.starred { color: var(--orange); }
 
     .row-expand {
-      margin-top: 5px;
-      padding-top: 6px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      font-size: 11px;
-      color: var(--text-secondary);
+      margin:0 0 8px; padding:10px 12px; background:var(--input-bg); border-radius:10px;
+      display:flex; flex-direction:column; gap:5px; font-size:11px; color:var(--text-secondary);
+      user-select:text; overflow-wrap:anywhere;
     }
-    .row-expand-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-
+    .row-expand strong { color:var(--text); font-size:12px; }
+    .row-expand-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:3px; }
+    .row-expand-actions .btn { padding:3px 8px; font-size:11px; }
+    .timeline { list-style:none; margin:3px 0; padding-left:5px; max-height:136px; position:relative; overflow-y:auto; }
+    .timeline li { position:relative; display:flex; align-items:baseline; gap:8px; padding:3px 0 3px 12px; border-left:1px solid var(--border-strong); }
+    .timeline li::before { content:""; background:var(--text-tertiary); width:6px; height:6px; border-radius:100%; position:absolute; left:-3.5px; top:9px; }
+    .timeline li.current { color:var(--accent); font-weight:700; }
+    .timeline li.current::before { background:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    .timeline .mono { white-space:nowrap; }
+    .timeline .event-note { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1; }
+    .more { margin:10px auto; color:var(--accent); }
+    .bump { animation:bump .32s ease-out; }
+    @keyframes bump { 40% { transform:scale(1.45); } 75% { transform:scale(.92); } }
     .empty {
       flex: 1;
       display: flex;
@@ -251,7 +249,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 9px 14px;
+      padding: 7px 14px;
       font-size: 11px;
       color: var(--text-secondary);
     }
@@ -283,6 +281,7 @@
         <div id="headerSub" class="header-sub">正在加载…</div>
       </div>
       <div class="header-actions">
+        <button id="btnSearch" class="icon-btn" title="搜索 (Ctrl+F)" aria-controls="searchBox" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg></button>
         <button id="btnCatalog" class="btn btn-primary" title="选择关注或排除的会议">＋ 选会议</button>
         <button id="btnRefresh" class="btn btn-ghost" title="立即更新数据">↻</button>
         <button id="btnSettings" class="btn btn-ghost" title="偏好设置">⚙</button>
@@ -292,9 +291,9 @@
     <div id="updateBanner" class="update-banner" style="display:none;"></div>
 
     <div class="controls">
-      <div class="search-box">
+      <div class="search-box" id="searchBox" hidden>
         <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
-        <input id="searchInput" type="text" placeholder="搜索会议简称、全称、领域或备注…" />
+        <input id="searchInput" type="text" placeholder="搜索简称、别名、领域或备注…" aria-label="搜索会议" />
         <button id="btnClearSearch" class="icon-btn" style="display:none;">✕</button>
       </div>
 
@@ -303,12 +302,11 @@
         <button class="pill" data-tab="upcoming" id="tabUpcoming">临近 0</button>
         <button class="pill" data-tab="starred" id="tabStarred">收藏 0</button>
         <div class="spacer"></div>
-        <div class="level-group">
-          <button class="level-btn active" data-level="">全</button>
-          <button class="level-btn" data-level="A">A</button>
-          <button class="level-btn" data-level="B">B</button>
-          <button class="level-btn" data-level="C">C</button>
-        </div>
+        <select id="level" aria-label="CCF 级别筛选">
+          <option value="">全部级别</option>
+          <option value="A">CCF A</option><option value="B">CCF B</option><option value="C">CCF C</option>
+        </select>
+        <span id="tabLine" aria-hidden="true"></span>
       </div>
 
       <div id="globalSearchHint" style="display:none; font-size:10.5px; color:var(--text-secondary); background:var(--accent-soft); padding:4px 8px; border-radius:6px; justify-content:space-between; align-items:center;">
@@ -325,14 +323,12 @@
       <span id="statusDot" class="status-dot" style="background:var(--green);"></span>
       <span id="footerStatus">就绪</span>
       <div class="footer-links">
-        <button id="footCatalog" class="footer-link">会议库</button>
-        <span>·</span>
-        <button id="footSettings" class="footer-link">设置</button>
-        <span>·</span>
+        <button id="addDeadline" class="footer-link">＋ 个人截止</button>
         <button id="footQuit" class="footer-link">退出</button>
       </div>
     </div>
   </div>
+  <script src="format.js"></script>
   <script src="scenery.js"></script>
   <script src="popover.js"></script>
 </body>

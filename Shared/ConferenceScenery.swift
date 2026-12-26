@@ -31,8 +31,8 @@ struct ConferenceScenery: Hashable {
         var code = Int(key.utf8.reduce(UInt32(2166136261)) { ($0 ^ UInt32($1)) &* 16777619 })
         scene = Self.scenes[code % Self.scenes.count]
         code /= Self.scenes.count
-        hue = code % 55 - 27
-        code /= 55
+        hue = code % 29 - 14
+        code /= 29
         zoom = 1 + Double(1 + code % 16) / 100
         anchor = 0.60 + Double(code / 16 % 4) / 10
     }
@@ -41,6 +41,29 @@ struct ConferenceScenery: Hashable {
 struct ConferenceLandscape: View {
     let conference: String
     var thumbnail = false
+
+    /// The dot uses the same scene as the cover without loading a bitmap for every selected conference.
+    static func swatch(_ conference: String) -> some View {
+        let art = ConferenceScenery(conference)
+        let color: Color
+        switch art.scene {
+        case "glacier": color = Color(red: 0.25, green: 0.60, blue: 0.74)
+        case "karst": color = Color(red: 0.15, green: 0.57, blue: 0.52)
+        case "alpine": color = Color(red: 0.29, green: 0.47, blue: 0.72)
+        case "canyon": color = Color(red: 0.79, green: 0.35, blue: 0.20)
+        case "sakura": color = Color(red: 0.85, green: 0.42, blue: 0.58)
+        case "falls": color = Color(red: 0.27, green: 0.56, blue: 0.36)
+        case "volcano": color = Color(red: 0.78, green: 0.24, blue: 0.15)
+        case "autumn": color = Color(red: 0.84, green: 0.43, blue: 0.13)
+        case "coast": color = Color(red: 0.15, green: 0.53, blue: 0.69)
+        case "dunes": color = Color(red: 0.83, green: 0.59, blue: 0.22)
+        case "winter": color = Color(red: 0.34, green: 0.46, blue: 0.62)
+        default: color = Color(red: 0.55, green: 0.45, blue: 0.68)
+        }
+        return Circle().fill(color.gradient).frame(width: 9, height: 9)
+            .hueRotation(.degrees(Double(art.hue)))
+            .accessibilityHidden(true)
+    }
 
     private static let images: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
@@ -71,7 +94,7 @@ struct ConferenceLandscape: View {
                 if let image = image(for: art.scene) {
                     Image(nsImage: image).resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height,
-                               alignment: geo.size.width < geo.size.height * 1.5 ? .trailing : .center)
+                               alignment: thumbnail || geo.size.width < geo.size.height * 1.5 ? .trailing : .center)
                         .scaleEffect(art.zoom, anchor: UnitPoint(x: art.anchor, y: 0.5))
                         .hueRotation(.degrees(Double(art.hue)))
                 }
